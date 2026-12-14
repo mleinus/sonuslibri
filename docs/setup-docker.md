@@ -8,10 +8,6 @@ This page takes you through it step by step: [Unraid](#on-unraid) first, then
 [plain Docker](#with-docker) and [Docker Compose](#with-docker-compose). What to do once it
 runs is in the [user guide](guide/README.md).
 
-> **While the image is private.** Until the first release, `ghcr.io/mleinus/sonuslibri:edge`
-> needs a GitHub sign-in to download. [Signing the server in](#signing-in-to-githubs-registry)
-> is one command, done once. You can also [build the image yourself](#building-the-image-yourself).
-
 ## What you need
 
 - A computer that runs Docker: an Unraid server, or any Linux computer.
@@ -71,17 +67,12 @@ step's fields.
 Under **Show more settings** are the speech models folder, `PUID`/`PGID` (`99`/`100`), the
 time zone, and **Forgot the password** (leave empty).
 
-### 3. Sign in to GitHub's registry (while the image is private)
-
-Open the Unraid **Terminal** (the `>_` icon at the top right) and run the
-[sign-in command](#signing-in-to-githubs-registry) once. Skip this when the image is public.
-
-### 4. Start it
+### 3. Start it
 
 Click **Apply**. Unraid downloads the image and starts the container. When it
 shows as started, click its icon and choose **WebUI**.
 
-### 5. The first visit
+### 4. The first visit
 
 The page opens with a short setup, one screen at a time:
 
@@ -116,7 +107,7 @@ docker run -d --name sonuslibri --hostname sonuslibri -p 8080:8080 \
 - Leave out `--device /dev/sr0` on a computer without a CD drive.
 
 Then open `http://<the computer's name or address>:8080` and go through
-[the first visit](#5-the-first-visit).
+[the first visit](#4-the-first-visit).
 
 `--hostname sonuslibri` gives the container the same name each time it is made. The program
 marks the library as in use under that name and knows its own mark again after a crash or a
@@ -132,22 +123,6 @@ the `#` off the `devices` lines if the computer has a CD drive, and run:
 ```bash
 docker compose up -d
 ```
-
-## Signing in to GitHub's registry
-
-Needed only while the image is private.
-
-1. On GitHub, open **Settings** → **Developer settings** → **Personal access tokens** →
-   **Tokens (classic)** → **Generate new token (classic)**. Tick only **read:packages** and
-   make the token.
-2. On the server, run the line below with your GitHub name, and paste the token when it asks
-   for a password:
-
-```bash
-docker login ghcr.io -u YOUR-GITHUB-NAME
-```
-
-Docker remembers the sign-in, so this is done once per server.
 
 ## Checking that it works
 
