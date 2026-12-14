@@ -127,6 +127,49 @@ import AudiobookEngine
     }
 }
 
+/// Books that are their own audiobook are put right once for each library (`mendMadeBooks`):
+/// the settings list the libraries that are done.
+@MainActor @Suite struct MadeBooksMendedOncePerLibrary {
+    private let detailsKey = "madeDetailsReadFor", stateKey = "madeStateCheckedFor"
+
+    /// Pictures and demo books open a fresh library at every run. Remembered, each run would
+    /// add a folder that is soon gone to the lists.
+    @Test func aThrowawayLibraryLeavesTheListsAlone() async {
+        _ = FakePlatform.installed
+        let kept = ["/Volumes/Books/Audiobooks"]
+        let store = MemorySettingsStore([detailsKey: kept, stateKey: kept])
+        let library = Library.throwaway()
+        defer { try? FileManager.default.removeItem(at: library.root) }
+        #expect(library.isThrowaway)
+        let engine = LibraryEngine(library: library)
+        await engine.mendMadeBooks(settings: store)?.value
+        #expect(store.stringArray(forKey: detailsKey) == kept && store.stringArray(forKey: stateKey) == kept)
+        engine.closeLibrary()
+    }
+
+    /// The person's library is mended once and remembered, so not again. Throwaway libraries
+    /// remembered before they were told apart drop out of the lists, gone or not.
+    @Test func aLibraryIsMendedOnceAndThrowawayOnesAreForgotten() async {
+        _ = FakePlatform.installed
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("engine-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gone = Library.throwaway(), still = Library.throwaway()
+        try? FileManager.default.removeItem(at: gone.root)
+        defer { try? FileManager.default.removeItem(at: still.root) }
+        let elsewhere = "/Volumes/Books/Audiobooks"
+        let store = MemorySettingsStore([detailsKey: [gone.root.path, elsewhere, still.root.path], stateKey: [still.root.path]])
+        let engine = LibraryEngine(library: Library(root: root))
+        #expect(!engine.library.isThrowaway)
+        let mending = engine.mendMadeBooks(settings: store)
+        #expect(mending != nil)
+        await mending?.value
+        #expect(store.stringArray(forKey: detailsKey) == [elsewhere, engine.library.root.path])
+        #expect(store.stringArray(forKey: stateKey) == [engine.library.root.path])
+        #expect(engine.mendMadeBooks(settings: store) == nil)
+        engine.closeLibrary()
+    }
+}
+
 @MainActor @Suite struct DriveChecks {
     /// A lookup takes a while. What it found is shown with the offsets as they are stored when
     /// it ends, not as they were when it began.

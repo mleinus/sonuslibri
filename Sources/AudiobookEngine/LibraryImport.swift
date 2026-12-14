@@ -32,12 +32,22 @@ extension LibraryEngine {
     /// before 2026-12-08 were read without them, though their files carry both. And books
     /// that count as changed though they hold just what their file holds are up to date
     /// again: until then, the cover moving into the book's folder counted as a change.
-    package func mendMadeBooks() {
+    /// The libraries done are listed in `settings`; the work, when there is any, is returned.
+    @discardableResult
+    package func mendMadeBooks(settings defaults: any SettingsStore = Platform.settings) -> Task<Void, Never>? {
+        // Pictures and demo books open a fresh library at every run: remembered, each run would
+        // add a folder that is soon gone to the lists.
+        guard !library.isThrowaway else { return nil }
         let detailsKey = "madeDetailsReadFor", stateKey = "madeStateCheckedFor", root = library.root.path
-        let defaults = Platform.settings
-        let fill = !(defaults.stringArray(forKey: detailsKey) ?? []).contains(root)
-        let restamp = !(defaults.stringArray(forKey: stateKey) ?? []).contains(root)
-        guard fill || restamp else { return }
+        // Throwaway libraries remembered before they were told apart drop out of the lists.
+        func done(_ key: String) -> Bool {
+            let listed = defaults.stringArray(forKey: key) ?? []
+            let kept = listed.filter { !Library.isThrowaway($0) }
+            if kept.count < listed.count { defaults.set(kept, forKey: key) }
+            return kept.contains(root)
+        }
+        let fill = !done(detailsKey), restamp = !done(stateKey)
+        guard fill || restamp else { return nil }
         let own = data.books.filter { book in
             book.readsItsAudiobook && ((fill && (book.metadata.narratedBy.isEmpty || book.metadata.description.isEmpty))
                                        || (restamp && book.createdState == .detailsChanged))
@@ -47,7 +57,7 @@ extension LibraryEngine {
             for path in book.chapters.flatMap(\.files).map(\.storedName) where !paths.contains(path) { paths.append(path) }
             return (book.id, paths.map { URL(fileURLWithPath: $0) }, book.coverArtName)
         }
-        Task(priority: .utility) {
+        return Task(priority: .utility) {
             var tags: [UUID: BookTags] = [:]
             var held: [UUID: (Metadata, [String])] = [:]
             var unread = false
