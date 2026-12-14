@@ -1,0 +1,65 @@
+# The image people run (Dockerfile), kept as ghcr.io/mleinus/sonuslibri:edge for Intel/AMD
+# (x86-64) Linux. Built when a release is tagged (v1.1.0) or by hand (Actions → Image → Run
+# workflow), not on every merge: a build of about ten minutes uses up the included minutes
+# fast. No ARM build is published; the Dockerfile still builds on an ARM computer for anyone
+# who wants one. The package is private, like the repository, until the first release.
+name: Image
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Built and loaded here first, so a broken image is never pushed.
+      - name: Build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          provenance: false
+          tags: ${{ env.IMAGE }}:edge
+          cache-from: type=gha,scope=image-amd64
+          cache-to: type=gha,mode=max,scope=image-amd64
+
+      # The image answers before it is offered to anyone.
+      - name: Try it
+        run: |
+          docker run -d --name try -p 8080:8080 "$IMAGE:edge"
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/api/about; then echo; break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:8080/api/about | grep -q '"name":"SonusLibri"'
+          docker exec try sonuslibri tools
+          docker logs try
+
+      - name: Publish edge
+        run: docker push "$IMAGE:edge"

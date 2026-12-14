@@ -1,0 +1,25 @@
+# SonusLibri with Docker Compose: `docker compose up -d`, then open http://<this computer>:8080.
+# docs/setup-docker.md explains each line.
+services:
+  sonuslibri:
+    image: ghcr.io/mleinus/sonuslibri:edge
+    container_name: sonuslibri
+    # A name that stays the same, so the program knows its own library again after a crash.
+    hostname: sonuslibri
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      PUID: "1000"   # the account that owns the folders below: `id -u`
+      PGID: "1000"   # and its group: `id -g`
+      TZ: "Etc/UTC"
+    volumes:
+      - ./config:/config            # settings and the password
+      - ./library:/library          # the working library: ripped discs, added files
+      - ./audiobooks:/audiobooks    # made audiobooks (your audiobook server's folder)
+      - ./music:/music              # made music
+      - ./models:/models            # speech models, fetched in Settings
+      - ./input:/input              # audio to add; end the line with :ro to keep it untouched
+    # A CD drive, when the computer has one:
+    # devices:
+    #   - /dev/sr0:/dev/sr0

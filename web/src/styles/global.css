@@ -1,0 +1,148 @@
+@layer reset, tokens, base, controls, shell, views;
+
+@layer reset {
+  *, ::before, ::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+}
+
+@layer tokens {
+  :root {
+    color-scheme: light dark;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --serif: ui-serif, "New York", Georgia, serif;
+
+    /* The whole page is one soft surface; raised and sunk parts are that surface lit from the top left. */
+    --surface: light-dark(oklch(0.945 0.008 275), oklch(0.235 0.012 275));
+    --raised: light-dark(oklch(0.972 0.006 275), oklch(0.275 0.014 275));
+    --sunk: light-dark(oklch(0.915 0.010 275), oklch(0.195 0.012 275));
+    --line: light-dark(oklch(0.86 0.012 275), oklch(0.34 0.014 275));
+    --text: light-dark(oklch(0.25 0.03 275), oklch(0.95 0.008 275));
+    --muted: light-dark(oklch(0.45 0.03 275), oklch(0.76 0.02 275));
+
+    --accent: light-dark(oklch(0.50 0.22 278), oklch(0.76 0.13 282));
+    --accent-fill: linear-gradient(135deg, oklch(0.53 0.22 275), oklch(0.56 0.22 305));
+    --accent-soft: color-mix(in oklch, var(--accent) 16%, var(--surface));
+    --good: light-dark(oklch(0.48 0.13 155), oklch(0.80 0.15 155));
+    --warn: light-dark(oklch(0.50 0.13 70), oklch(0.83 0.13 80));
+    --bad: light-dark(oklch(0.52 0.20 25), oklch(0.76 0.15 25));
+
+    --glow: light-dark(oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.05));
+    --shade: light-dark(oklch(0.45 0.05 275 / 0.22), oklch(0 0 0 / 0.5));
+    --raise-1: -2px -2px 5px var(--glow), 2px 3px 6px var(--shade);
+    --raise-2: -5px -5px 12px var(--glow), 6px 8px 18px var(--shade);
+    /* Lifted toward the pointer: the card the pointer is on. */
+    --raise-3: -7px -7px 16px var(--glow), 10px 14px 30px var(--shade);
+    --sink: inset 2px 2px 5px var(--shade), inset -2px -2px 4px var(--glow);
+
+    --r-s: 8px;
+    --r-m: 12px;
+    --r-l: 18px;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+}
+
+@layer base {
+  body { font: 14px/1.45 var(--font); color: var(--text); background: var(--surface); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent-soft); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  a { color: var(--accent); cursor: pointer; text-underline-offset: 2px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+  .grow { flex: 1; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  /* Words for screen readers alone, where the picture says it to the eye. */
+  .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+}
+
+@layer controls {
+  /* A button is a raised piece of the surface; pressing sinks it. Variants change only its fill and ink. */
+  .btn {
+    --fill: var(--raised); --ink: var(--text);
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 34px; padding: 0 14px; border-radius: var(--r-m);
+    background: var(--fill); color: var(--ink); box-shadow: var(--raise-1); white-space: nowrap;
+    transition: box-shadow 150ms var(--ease), translate 150ms var(--ease), filter 150ms;
+    &:hover { filter: brightness(1.05); }
+    &:active { box-shadow: var(--sink); translate: 0 1px; }
+    &.primary { --fill: var(--accent-fill); --ink: white; font-weight: 600; }
+    &.danger { --ink: var(--bad); }
+    &.plain { --fill: transparent; box-shadow: none; &:hover { background: var(--sunk); } }
+    &.icon { padding: 0; width: 34px; border-radius: 50%; }
+    &.large { min-height: 44px; padding: 0 22px; font-size: 15px; }
+    /* The ways to bring a book in: the first thing a newcomer should see. */
+    &.lead { min-height: 40px; padding: 0 16px; font-weight: 600; svg { color: var(--accent); } }
+    &:disabled { --fill: var(--surface); --ink: var(--muted); opacity: 0.6; cursor: default; box-shadow: none; filter: none; translate: none; font-weight: 400; }
+  }
+  .badge { min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: white; font-size: 11px; font-weight: 700; display: grid; place-items: center; margin: -16px -10px 0 -10px; }
+
+  /* Radio buttons shown as a sunk track with a raised thumb. */
+  .segments {
+    display: inline-flex; padding: 3px; border-radius: var(--r-m); background: var(--sunk); box-shadow: var(--sink);
+    label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 9px; color: var(--muted); cursor: pointer; }
+    input { position: absolute; opacity: 0; pointer-events: none; }
+    label:has(:checked) { background: var(--raised); color: var(--text); font-weight: 600; box-shadow: var(--raise-1); }
+    label:has(:focus-visible) { outline: 2px solid var(--accent); }
+  }
+
+  .field {
+    min-height: 34px; width: 100%; min-width: 0; padding: 0 11px; border: 0; border-radius: var(--r-s); background: var(--sunk); box-shadow: var(--sink);
+    &::placeholder { color: var(--muted); }
+  }
+  textarea.field { padding-block: 8px; min-height: 96px; resize: vertical; display: block; }
+  .tags {
+    display: flex; flex-wrap: wrap; gap: 5px; padding: 5px; height: auto;
+    span { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 9px; border-radius: 6px; background: var(--raised); box-shadow: var(--raise-1); font-size: 13px; }
+    button { display: grid; color: var(--muted); svg { width: 12px; height: 12px; } }
+    input { flex: 1; min-width: 60px; border: 0; background: none; outline: 0; padding: 0 4px; }
+    &:focus-within { outline: 2px solid var(--accent); }
+  }
+  .search {
+    display: flex; align-items: center; gap: 8px; padding-left: 12px; border-radius: 999px; background: var(--sunk); box-shadow: var(--sink); color: var(--muted);
+    input { border: 0; background: none; outline: 0; min-height: 34px; width: 100%; color: var(--text); }
+    &:focus-within { outline: 2px solid var(--accent); }
+  }
+
+  input.switch {
+    appearance: none; width: 40px; height: 24px; margin: 0; padding: 3px; border-radius: 12px; background: var(--sunk); box-shadow: var(--sink); cursor: pointer; flex: none; display: grid; align-items: center; transition: background 160ms;
+    &::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--raised); box-shadow: var(--raise-1); transition: translate 160ms var(--ease); }
+    &:checked { background: var(--accent-fill); }
+    &:checked::before { translate: 16px 0; background: white; }
+  }
+
+  progress {
+    appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--sunk); box-shadow: var(--sink);
+    &::-webkit-progress-bar { background: transparent; }
+    &::-webkit-progress-value { background: var(--accent-fill); border-radius: 4px; }
+    &::-moz-progress-bar { background: var(--accent-fill); border-radius: 4px; }
+    &.thin { height: 4px; }
+  }
+
+  .panel { background: var(--raised); border-radius: var(--r-l); box-shadow: var(--raise-2); }
+  .well { background: var(--sunk); border-radius: var(--r-m); box-shadow: var(--sink); }
+  .state {
+    display: inline-flex; align-items: center; gap: 6px;
+    &.good { color: var(--good); }
+    &.warn { color: var(--warn); }
+    &.bad { color: var(--bad); }
+    &.now { color: var(--accent); font-weight: 600; }
+    svg { width: 16px; height: 16px; }
+  }
+  /* A book with no picture yet shows its first letter, as in the Mac app. */
+  .cover {
+    aspect-ratio: 1; display: grid; place-items: center; container-type: inline-size; overflow: hidden; color: oklch(0.97 0.01 90);
+    background: linear-gradient(150deg, color-mix(in oklch, var(--tint) 80%, white), var(--tint) 55%, color-mix(in oklch, var(--tint) 65%, black));
+    span { font: 500 52cqw/1 var(--serif); }
+  }
+  /* Here and not in the component, so a place that shows covers small can say so: the component's own styles would win over every layer. */
+  img.cover { display: block; width: 100%; object-fit: cover; background: var(--sunk); }
+}
+

@@ -1,0 +1,49 @@
+{
+  "book" : {
+    "buildOptions" : {
+      "audio" : {
+        "channels" : 1,
+        "dataRate" : 64000,
+        "encoder" : "aac",
+        "passthrough" : true,
+        "preset" : "source",
+        "sampleRate" : 32000
+      },
+      "format" : "m4b",
+      "partStyle" : "chapters"
+    },
+    "chapters" : [
+      {
+        "files" : [
+          {
+            "bitRate" : 64000,
+            "channels" : 1,
+            "duration" : 3600,
+            "formatDescriptionCount" : 1,
+            "formatID" : 1633772320,
+            "id" : "8CAEF0F4-B63C-44AB-AF39-2DC6E0A0C7AE",
+            "name" : "Whole.m4a",
+            "sampleRate" : 32000,
+            "storedName" : "Whole.m4a"
+          }
+        ],
+        "id" : "C3BBC902-1237-4AAD-B9FD-8EF522C2CB46",
+        "name" : "Whole"
+      }
+    ],
+    "id" : "49465E13-1963-464F-B335-D9A90AEC9920",
+    "metadata" : {
+      "author" : "Another Author",
+      "comments" : "",
+      "copyright" : "",
+      "description" : "",
+      "encodedBy" : "",
+      "encodedWith" : "SonusLibri 1.0, macOS 27.0",
+      "genre" : "Audiobooks",
+      "lyrics" : "",
+      "narratedBy" : "",
+      "title" : "A Second Book"
+    }
+  },
+  "version" : 1
+}

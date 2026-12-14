@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>SonusLibri</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.sonuslibri.app</string>
+	<key>CFBundleName</key>
+	<string>SonusLibri</string>
+	<key>CFBundleDisplayName</key>
+	<string>SonusLibri</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.lifestyle</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>SonusLibri reads the tracks you select in Music so it can add them to your library.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>SonusLibri listens to your books on this Mac to find where their chapters begin.</string>
+	<!-- Many CDDB servers (like freedb.dbpoweramp.com) only answer over plain http, and
+	     servers the person adds in Settings → CDs may too. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

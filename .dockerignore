@@ -1,0 +1,22 @@
+# What the Linux build doesn't read stays out of the builder: the Mac app, build output,
+# documents and working folders.
+.git
+.github
+.build
+.superpowers
+.claude
+Build
+Resources
+docs
+shots
+tools
+unraid
+Sources/SonusLibri
+Sources/PlatformMac
+Sources/Plugins/Mac
+Package.resolved
+*.md
+mechanics.json
+docker-compose.yml
+# The page arrives packed in Sources/SonusLibriServer/WebFiles.swift.
+web

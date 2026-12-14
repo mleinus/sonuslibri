@@ -1,0 +1,343 @@
+/* The window: a toolbar over the sidebar, the library and the book's panel, as in the Mac app. */
+@layer shell {
+  .app {
+    --side: 208px; --inspect: 340px;
+    display: grid; height: 100dvh;
+    grid-template: "bar bar bar" auto "side main inspect" minmax(0, 1fr) "player player player" auto / var(--side) minmax(0, 1fr) var(--inspect);
+    transition: grid-template-columns 220ms var(--ease);
+    &[data-side="off"] { --side: 0px; }
+    &[data-inspect="off"] { --inspect: 0px; }
+  }
+  .bar {
+    grid-area: bar; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 10px 14px;
+    .right { justify-content: flex-end; }
+    .search { width: 220px; }
+  }
+  @media (max-width: 1560px) { .bar .search { width: 150px; } }
+  @media (max-width: 1320px) { .bar .right .btn:not(.primary) .label { display: none; } }
+  .side {
+    grid-area: side; overflow: hidden auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 2px;
+    h3 { font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 14px 10px 4px; white-space: nowrap; }
+    button {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: var(--r-s); text-align: left; white-space: nowrap;
+      &:hover { background: var(--sunk); }
+      &[aria-current="page"] { background: var(--raised); box-shadow: var(--raise-1); font-weight: 600; color: var(--accent); }
+      small { margin-left: auto; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+    }
+  }
+  .main { grid-area: main; min-width: 0; overflow: hidden auto; background: var(--sunk); box-shadow: var(--sink); border-radius: var(--r-l) var(--r-l) 0 0; }
+  .inspect {
+    grid-area: inspect; overflow: hidden auto; padding: 0 14px 14px; display: grid; align-content: start; gap: 16px;
+    > * { min-width: 300px; }
+    /* The book's next step stays in view however far the panel is scrolled. */
+    .next { position: sticky; top: 0; z-index: 1; padding: 2px 0 12px; background: var(--surface); .btn { width: 100%; } &:empty { display: none; } }
+    .who { text-align: center; display: grid; gap: 2px; overflow-wrap: anywhere; h2 { font-size: 16px; font-weight: 650; } }
+    .well { width: 200px; height: 200px; min-width: 0; margin: 0 auto; overflow: hidden; }
+    section { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
+    header { display: flex; justify-content: space-between; align-items: baseline; h3 { font-size: 13px; font-weight: 600; } }
+    dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px 10px; align-items: center; }
+    dt { color: var(--muted); text-align: right; }
+    .short { width: 46px; text-align: center; padding: 0; flex: none; }
+  }
+  /* Help: the user guide in the book panel's place, a little wider. Opened from a dialog
+     (.over), it lies above the dimmed page at the right, inside the dialog. */
+  .bar .btn.icon[aria-pressed="true"] { box-shadow: var(--sink); color: var(--accent); }
+  .app:has(> .help:not(.over)) { --inspect: 380px; }
+  .help {
+    gap: 0; padding: 0 18px 24px; align-content: start;
+    > * { min-width: 0; }
+    .help-top { position: sticky; top: 0; z-index: 1; display: grid; gap: 10px; padding: 2px 0 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .help-bar { display: flex; align-items: center; gap: 4px; h2 { flex: 1; font-size: 16px; font-weight: 650; } }
+    .search { width: auto; }
+    .help-nav {
+      display: flex; align-items: center; gap: 2px; margin: 0 -8px;
+      .btn.plain { min-height: 30px; padding: 0 8px; font-size: 13px; }
+      .btn.icon { width: 30px; padding: 0; }
+      .page { gap: 4px; font-weight: 600; svg { width: 14px; height: 14px; color: var(--muted); transition: rotate 200ms var(--ease); } &[aria-expanded="true"] svg { rotate: 180deg; } }
+    }
+    article {
+      display: grid; gap: 10px; padding-top: 16px; font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere;
+      h2 { font-size: 19px; font-weight: 680; line-height: 1.25; text-wrap: balance; }
+      h3 { font-size: 13.5px; font-weight: 650; margin-top: 10px; scroll-margin-top: 140px; }
+      ul { list-style: disc; padding-left: 18px; display: grid; gap: 4px; }
+      ol { list-style: decimal; padding-left: 20px; display: grid; gap: 4px; }
+      b, .strong { font-weight: 650; }
+      code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4px; border-radius: 4px; background: var(--sunk); }
+      pre { padding: 8px 10px; border-radius: var(--r-s); background: var(--sunk); white-space: pre-wrap; code { padding: 0; background: none; } }
+    }
+    .link { white-space: normal; text-align: left; }
+    .opts {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 0;
+      > div { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line); }
+      > div:first-child { border-top: 0; padding-top: 0; }
+      > div:last-child { padding-bottom: 0; }
+      dt { font-weight: 600; color: var(--text); text-align: left; }
+    }
+    .more {
+      display: grid; gap: 8px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line);
+      h3 { font-size: 12px; font-weight: 600; color: var(--muted); }
+      ul { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+      .link { font-size: 13px; }
+    }
+    .hits {
+      display: grid; gap: 2px; padding-top: 12px;
+      p.small { padding: 0 8px 6px; }
+      button {
+        display: grid; gap: 1px; width: 100%; padding: 8px; border-radius: var(--r-s); text-align: left; font-size: 13px; line-height: 1.45;
+        &:hover { background: var(--raised); box-shadow: var(--raise-1); }
+        b { font-weight: 600; } span { color: var(--muted); } mark { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+      }
+    }
+    .toc {
+      display: grid; gap: 2px; padding-top: 12px;
+      button {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 8px; border-radius: var(--r-s); text-align: left; font-size: 13.5px;
+        &:hover { background: var(--raised); box-shadow: var(--raise-1); }
+        &[aria-current="page"] { font-weight: 600; color: var(--accent); }
+        small { color: var(--muted); font-size: 12px; font-weight: 400; }
+      }
+    }
+  }
+  .help.over { position: fixed; inset: 58px 0 0 auto; width: min(380px, 100vw); margin: 0; border: 0; padding-top: 14px; overflow: auto; background: var(--surface); color: var(--text); box-shadow: var(--raise-2); border-radius: var(--r-l) 0 0 0; }
+  .help.over .help-top { padding-top: 0; }
+  dialog .ask-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .checklist li {
+    display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; font-size: 13px; overflow-wrap: anywhere;
+    svg { width: 16px; height: 16px; margin-top: 2px; }
+  }
+  /* A checklist line's mark, wherever the line is shown. */
+  :is(.checklist li, .chapters .mark) {
+    svg { color: var(--muted); }
+    &[data-state="done"] svg { color: var(--good); }
+    &[data-state="attention"] svg { color: var(--warn); }
+    &:is([data-state="review"], [data-state="busy"]) svg { color: var(--accent); }
+  }
+  .link { color: var(--accent); font-weight: 550; white-space: nowrap; border-radius: 4px; &:hover { text-decoration: underline; } &:disabled { color: var(--muted); text-decoration: none; cursor: default; } }
+  .toast { position: fixed; left: 50%; bottom: 28px; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 14px; max-width: min(640px, calc(100vw - 24px)); padding: 10px 12px 10px 18px; }
+  .toast progress { width: 140px; }
+  .drop { position: fixed; inset: 12px; z-index: 6; display: grid; place-items: center; border: 3px dashed var(--accent); border-radius: var(--r-l); background: color-mix(in oklch, var(--surface) 86%, transparent); font-size: 20px; font-weight: 650; pointer-events: none; }
+  dialog.ask {
+    margin: auto; width: min(460px, calc(100vw - 32px)); padding: 22px; border: 0; border-radius: var(--r-l); background: var(--raised); color: var(--text); box-shadow: var(--raise-2);
+    &.wide { width: min(620px, calc(100vw - 32px)); }
+    &::backdrop { background: color-mix(in oklch, var(--shade) 45%, transparent); }
+    h2 { font-size: 16px; font-weight: 650; margin-bottom: 6px; }
+    p { color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+    .row { margin-top: 18px; justify-content: flex-end; flex-wrap: wrap; }
+    label { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  }
+  /* Narrow windows start with the side panels closed; their toolbar buttons still open them. */
+  @media (max-width: 1180px) { .app:not([data-inspect="on"]) { --inspect: 0px; } }
+  @media (max-width: 820px) {
+    .app:not([data-side="on"]) { --side: 0px; }
+    .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+    .bar .search, .bar .label { display: none; }
+    .cards { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); --gap: 12px; }
+    /* Help covers the page's right side instead of narrowing it further. */
+    .app:has(> .help:not(.over)) { --inspect: 0px; }
+    .help:not(.over) { position: fixed; inset: 0 0 0 auto; z-index: 3; width: min(380px, 100vw); padding-top: 12px; background: var(--surface); box-shadow: var(--raise-2); }
+  }
+}
+
+@layer views {
+  .sub {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px; position: sticky; top: 0; z-index: 1; background: var(--sunk);
+    h1 { font-size: 15px; font-weight: 650; }
+  }
+  .body { padding: 6px 16px 22px; display: grid; gap: 18px; align-content: start; }
+  .body h2 { font-size: 13px; font-weight: 650; color: var(--muted); padding: 6px 2px 0; }
+
+  /* Library: the Mac app's cards */
+  .cards { --gap: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: var(--gap); align-items: start; }
+  .card {
+    display: grid; gap: 3px; padding-bottom: 12px; text-align: center; overflow: hidden; cursor: pointer; position: relative;
+    transition: scale 200ms var(--ease), box-shadow 200ms var(--ease);
+    .remove { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity 150ms; }
+    &:hover .remove, &:focus-within .remove { opacity: 1; }
+    @media (hover: none) { .remove { opacity: 1; } }
+    /* The card under the pointer comes forward, as in the Mac app: 8% larger, which stays
+       within the gap to its neighbours, over them, and further from the surface. With
+       reduced motion only the shadow says it. */
+    &:hover { z-index: 1; box-shadow: var(--raise-3); }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) { &:hover { scale: 1.08; } }
+    &[aria-selected="true"] { outline: 3px solid var(--accent); outline-offset: -1px; }
+    .cover { margin-bottom: 8px; }
+    b, > span { padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    b { font-weight: 650; }
+    > span { font-size: 13px; }
+    .series { min-height: 19px; color: var(--muted); font-size: 12.5px; }
+    .steps { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+    .unfolds { justify-self: center; }
+  }
+  /* The chapters line: it shows the book's chapters under it, and its arrow points the way
+     they will go (down to show, up to hide). */
+  .unfolds {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; color: var(--accent); font-weight: 550; font-variant-numeric: tabular-nums;
+    &:hover { background: var(--sunk); }
+    svg { width: 12px; height: 12px; transition: rotate 200ms var(--ease); }
+    &[aria-expanded="true"] svg { rotate: 180deg; }
+  }
+  /* A row's chapters, under it: a tray a step lighter than the library, edged inward, with a
+     point toward its card. */
+  :is(.cards > .unfolded, .list .unfolded .chapters) { padding: 16px 18px; border-radius: var(--r-l); background: var(--surface); box-shadow: var(--sink); }
+  .cards > .unfolded {
+    grid-column: 1 / -1; position: relative;
+    /* The point sits over the middle of the card in column --column of --columns. */
+    &::before {
+      content: ""; position: absolute; top: -9px; width: 20px; height: 10px; background: var(--surface); clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      left: calc((100% + var(--gap)) / var(--columns) * (var(--column) + 0.5) - var(--gap) / 2 - 10px);
+    }
+    @media (prefers-reduced-motion: no-preference) { animation: unfold 220ms var(--ease); }
+  }
+  @keyframes unfold { from { opacity: 0; translate: 0 -6px; } }
+  .chapters {
+    display: grid; gap: 12px;
+    header { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    hgroup { flex: 1; min-width: 0; display: grid; gap: 2px; }
+    h3 { font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    hgroup p { display: flex; align-items: center; gap: 6px; }
+    .mark svg { width: 14px; height: 14px; display: block; }
+    .btn { min-height: 30px; padding: 0 12px; font-size: 13px; }
+    .btn.icon { width: 30px; padding: 0; }
+    > p { max-width: 70ch; }
+  }
+  /* Chapters filled down the columns, as many columns as the panel's --count and width allow. */
+  .lines {
+    list-style: none; margin: 0; padding: 0; columns: var(--count) 260px; column-gap: 28px;
+    li {
+      display: grid; grid-template-columns: 28px minmax(22px, auto) minmax(0, 1fr) auto; align-items: center; gap: 8px;
+      min-height: 30px; break-inside: avoid; font-size: 13px;
+    }
+    .btn.icon { width: 28px; min-height: 28px; color: var(--muted); svg { width: 14px; height: 14px; } }
+    [aria-pressed="true"] { color: var(--accent); }
+    .number { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .time { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+    .on .name { color: var(--accent); font-weight: 600; }
+    .inset { padding-left: 20px; }
+    .disc { grid-template-columns: 28px auto auto minmax(0, 1fr) auto; .state svg { width: 14px; height: 14px; } }
+    .disc:not(:first-child) { margin-top: 6px; }
+  }
+  /* The chapters found and waiting: when each begins, and its name. */
+  .chapters > .lines:not(:has(.btn)) li { grid-template-columns: 62px minmax(0, 1fr); .time { order: -1; } }
+  .step {
+    width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: var(--raise-1); color: var(--muted); position: relative;
+    svg { width: 15px; height: 15px; }
+    &[data-state="done"] { color: var(--good); }
+    &[data-state="part"] { color: var(--warn); }
+    &[data-state="next"] { color: var(--accent); }
+    &[data-state="next"]::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  }
+  /* A pull-down button: a `<details>` whose panel hangs under it (lib/menu.ts closes it). */
+  .menu {
+    position: relative;
+    summary { list-style: none; svg { width: 14px; height: 14px; } }
+    summary::-webkit-details-marker { display: none; }
+    .panel { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; min-width: 220px; padding: 8px 12px 10px; display: grid; gap: 2px; }
+    &.start .panel { right: auto; left: 0; }
+    .item { padding: 6px 8px; margin: 0 -8px; border-radius: var(--r-s); text-align: left; }
+    .item:hover, .item:focus-visible { background: var(--surface); }
+  }
+  .empty {
+    min-height: 60vh; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 24px;
+    h1 { font-size: 24px; font-weight: 680; }
+    p { max-width: 46ch; color: var(--muted); }
+  }
+
+  /* Tables: the library as a list */
+  .list {
+    width: 100%; border-collapse: collapse;
+    th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); }
+    td { padding: 8px 12px; border-bottom: 1px solid color-mix(in oklch, var(--line) 55%, transparent); max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .num { text-align: right; width: 1%; max-width: none; font-variant-numeric: tabular-nums; }
+    .art { width: 52px; max-width: none; .cover { width: 28px; border-radius: 6px; } }
+    tbody tr:not(.group) { cursor: pointer; }
+    .group th { padding-top: 16px; color: var(--text); font-size: 13px; font-weight: 650; }
+    tr[aria-selected="true"] td { background: var(--accent-soft); }
+    .unfolds { color: inherit; font-weight: 400; }
+    tr.unfolded td { max-width: none; overflow: visible; white-space: normal; padding: 4px 12px 16px 52px; }
+  }
+  /* A book's outline: chapters with their files folded under them. */
+  .book {
+    .sub h1 { font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+    .tools { flex-wrap: wrap; padding-top: 0; }
+    [aria-label="Move up"] svg { rotate: 180deg; }
+  }
+  .outline {
+    td:first-child { width: 46px; padding-right: 0; }
+    .name { flex: 1; min-width: 0; padding: 4px 6px; border: 0; border-radius: 6px; background: none; text-overflow: ellipsis; &:hover { background: var(--sunk); } &:focus { background: var(--sunk); box-shadow: var(--sink); } }
+    .fold svg { transition: rotate 160ms var(--ease); rotate: -90deg; }
+    .fold[aria-expanded="true"] svg { rotate: 0deg; }
+    .art { width: 26px; height: 26px; border-radius: 5px; object-fit: cover; }
+    .file td { background: color-mix(in oklch, var(--sunk) 55%, transparent); .row { padding-left: 34px; color: var(--muted); } }
+    .hearing td { color: var(--accent); font-weight: 600; }
+    .group .row { white-space: nowrap; }
+    .over td { box-shadow: inset 0 2px 0 var(--accent); }
+    .btn.icon { width: 28px; min-height: 28px; svg { width: 15px; height: 15px; } }
+  }
+  .player {
+    grid-area: player; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); align-items: center; gap: 18px; padding: 8px 14px; border-top: 1px solid var(--line);
+    .now { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left; .cover { width: 40px; border-radius: 6px; flex: none; } span { display: grid; min-width: 0; } b, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    .scrub input { flex: 1; min-width: 60px; accent-color: var(--accent); }
+    .primary { width: 40px; min-height: 40px; }
+  }
+  dialog.ask .stack { display: grid; gap: 4px; align-items: stretch; }
+  dialog.ask code { font: 12.5px ui-monospace, monospace; }
+  @media (max-width: 820px) {
+    .player { grid-template-columns: minmax(0, 1fr) auto; .scrub { grid-column: 1 / -1; } }
+  }
+  /* A view about one job: Import CD, reviewing found chapters. */
+  .task {
+    .sub h1 { font-size: 17px; font-weight: 650; }
+    .body > * { max-width: 760px; width: 100%; }
+    .job { padding: 18px 20px; display: grid; gap: 10px; h2 { font-size: 15px; font-weight: 650; color: var(--text); padding: 0; } }
+    .found {
+      padding: 20px; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px; align-items: center;
+      .art { aspect-ratio: 1; border-radius: var(--r-m); background: var(--sunk); box-shadow: var(--sink); display: grid; place-items: center; color: var(--accent); svg { width: 44px; height: 44px; } }
+      .what { display: grid; gap: 8px; h2 { font-size: 19px; font-weight: 680; color: var(--text); padding: 0; overflow-wrap: anywhere; } .row { flex-wrap: wrap; margin-top: 4px; } }
+    }
+    .line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 6px 16px; align-items: center; > .switch, > .row { justify-self: end; } }
+    .short { width: 64px; text-align: center; }
+    .list .name { width: 100%; padding: 4px 6px; border: 0; border-radius: 6px; background: none; &:hover, &:focus { background: var(--sunk); } }
+    .list input[type="checkbox"] { accent-color: var(--accent); }
+    .list caption { caption-side: top; text-align: left; padding: 12px 14px 4px; font-weight: 650; }
+    .list .off td:not(:first-child) { opacity: 0.5; }
+    .list .btn.icon { width: 28px; min-height: 28px; svg { width: 15px; height: 15px; } }
+    .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    .body > h3 { font-size: 12px; font-weight: 650; color: var(--muted); text-transform: none; margin: 8px 2px -4px; }
+    .jobs {
+      list-style: none; padding: 0; margin: 0; display: grid; gap: 8px;
+      li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; }
+      li > div { grid-column: 2; display: grid; gap: 5px; min-width: 0; }
+      li > :first-child:is(div) { grid-column: 1 / 3; }
+      .cover { width: 44px; border-radius: 6px; }
+      b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    .row.wrap { flex-wrap: wrap; }
+    .empty h2 { font-size: 18px; color: var(--text); }
+  }
+  .btn.lead .badge { margin: 0 0 0 2px; }
+
+  /* The discs of a set, one dot each: in the book, being read, still to come.
+     `ol.set`, so the dots keep their shape inside panels that lay their own lists out. */
+  ol.set {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 10px 0; padding: 0; list-style: none;
+    li {
+      inline-size: 30px; block-size: 30px; border-radius: 50%; display: grid; grid-template-columns: none; place-items: center; gap: 0;
+      font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--surface); box-shadow: var(--raise-1);
+    }
+    .now { background: var(--accent-fill); color: white; font-weight: 700; }
+    .done { background: var(--good); color: var(--surface); box-shadow: none; }
+  }
+  /* What the server is doing now, in the middle of the toolbar. */
+  .pill {
+    display: flex; align-items: center; gap: 10px; max-width: min(420px, 38vw); padding: 5px 6px 5px 14px; border-radius: 999px; background: var(--sunk); box-shadow: var(--sink); font-size: 13px;
+    .words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+    progress { width: 80px; flex: none; }
+    .btn.icon { width: 24px; min-height: 24px; svg { width: 12px; height: 12px; } }
+  }
+  @media (max-width: 820px) {
+    .task .found { grid-template-columns: minmax(0, 1fr); .art { display: none; } }
+    .task .line { grid-template-columns: minmax(0, 1fr); > .switch, > .row { justify-self: start; } }
+    .pill progress { display: none; }
+  }
+}

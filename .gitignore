@@ -1,0 +1,15 @@
+# Build output
+.build/
+Build/
+*.xcodeproj/
+.swiftpm/
+
+# Pictures taken with --screenshot
+shots/
+
+# macOS
+.DS_Store
+
+# The Linux build keeps its packages' versions in linux/Package.resolved; the copy beside
+# Package.swift is put there for a build and means nothing on the Mac.
+/Package.resolved

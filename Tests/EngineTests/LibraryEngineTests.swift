@@ -1,0 +1,141 @@
+import Foundation
+import Testing
+import AudiobookCore
+import AudiobookEngine
+
+/// The library as the engine keeps it: edits are written into the library folder, another
+/// engine reads them back, and Undo and Redo walk through the edits.
+@MainActor @Suite struct LibraryKeptByTheEngine {
+    private func newRoot() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("engine-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    @Test func aTitledBookIsWrittenAndReadBackByAnotherEngine() {
+        _ = FakePlatform.installed
+        let root = newRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = LibraryEngine(library: Library(root: root))
+        #expect(engine.lockHolder == nil)
+        engine.edit { d in
+            d.books[0].metadata.title = "Seitsemän veljestä"
+            d.books[0].metadata.author = "Aleksis Kivi"
+        }
+        engine.closeLibrary()
+
+        let again = LibraryEngine(library: Library(root: root))
+        #expect(again.data.books.map(\.metadata.title) == ["Seitsemän veljestä"])
+        #expect(again.data.books.map(\.metadata.author) == ["Aleksis Kivi"])
+        #expect(again.data.books[0].folderName != nil)
+        again.closeLibrary()
+    }
+
+    @Test func undoAndRedoWalkThroughTheEdits() {
+        _ = FakePlatform.installed
+        let root = newRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = LibraryEngine(library: Library(root: root))
+        #expect(!engine.canUndo && !engine.canRedo)
+        engine.edit { $0.books[0].metadata.title = "First" }
+        engine.edit { $0.books[0].metadata.title = "Second" }
+        engine.undo()
+        #expect(engine.data.books[0].metadata.title == "First" && engine.canRedo)
+        engine.redo()
+        #expect(engine.data.books[0].metadata.title == "Second" && !engine.canRedo)
+        engine.closeLibrary()
+    }
+
+    @Test func aLibraryOpenInAnotherCopyOfTheProgramIsOnlyRead() throws {
+        _ = FakePlatform.installed
+        let root = newRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = LibraryEngine(library: Library(root: root))
+        first.edit { $0.books[0].metadata.title = "Kept" }
+        first.closeLibrary()
+        // Another computer has it open: its lock is fresh, and not this program's.
+        let lock = LibraryLock(pid: 1, host: "another-computer", date: Date())
+        try JSONEncoder().encode(lock).write(to: Library(root: root).staging.appendingPathComponent("lock.json"))
+        let second = LibraryEngine(library: Library(root: root))
+        #expect(second.lockHolder?.host == "another-computer" && second.alert != nil)
+        second.edit { $0.books[0].metadata.title = "Not kept" }
+        second.closeLibrary()
+        try FileManager.default.removeItem(at: Library(root: root).staging.appendingPathComponent("lock.json"))
+        let third = LibraryEngine(library: Library(root: root))
+        #expect(third.data.books.map(\.metadata.title) == ["Kept"])
+        third.closeLibrary()
+    }
+
+    /// A program that runs on for months (the server) can't wait for its end: a removed book's
+    /// audio is deleted once the removal is too old to take back, and no step brings back a
+    /// book whose audio is gone.
+    @Test func aRemovedBooksAudioIsDeletedOnceItCanNoLongerComeBack() throws {
+        _ = FakePlatform.installed
+        let root = newRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = LibraryEngine(library: Library(root: root))
+        engine.edit { $0.books[0].metadata.title = "Going" }
+        engine.writeLibrary()
+        let id = engine.data.books[0].id
+        let folder = try #require(engine.data.books[0].folderName)
+        let fm = FileManager.default
+        engine.removeBooks([id])
+        engine.writeLibrary()
+        engine.settleRemovals(olderThan: 600)
+        #expect(fm.fileExists(atPath: folder) && engine.canUndo, "just removed: it can still come back")
+        engine.settleRemovals(olderThan: 600, now: Date().addingTimeInterval(601))
+        #expect(!fm.fileExists(atPath: folder), "its folder is gone")
+        let parked = (try? fm.contentsOfDirectory(atPath: Library(root: root).staging.appendingPathComponent("Removed").path)) ?? []
+        #expect(parked.isEmpty, "and not kept somewhere else: \(parked)")
+        engine.undo()
+        #expect(!engine.data.books.contains { $0.id == id }, "nothing brings back a book without its audio")
+        engine.closeLibrary()
+    }
+
+    @Test func aRemovedBookBroughtBackKeepsItsAudio() throws {
+        _ = FakePlatform.installed
+        let root = newRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = LibraryEngine(library: Library(root: root))
+        engine.edit { $0.books[0].metadata.title = "Back Again" }
+        engine.writeLibrary()
+        let id = engine.data.books[0].id
+        let folder = try #require(engine.data.books[0].folderName)
+        engine.removeBooks([id])
+        engine.writeLibrary()
+        engine.undo()
+        engine.writeLibrary()
+        engine.settleRemovals(olderThan: 600, now: Date().addingTimeInterval(601))
+        #expect(FileManager.default.fileExists(atPath: folder) && engine.data.books.contains { $0.id == id })
+        engine.closeLibrary()
+    }
+
+    @Test func removedBooksLeaveTheLibraryAndTheirFolderGoesWhenItCloses() {
+        _ = FakePlatform.installed
+        let root = newRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = LibraryEngine(library: Library(root: root))
+        engine.edit { $0.books[0].metadata.title = "Going" }
+        engine.writeLibrary()
+        let id = engine.data.books[0].id
+        let folder = engine.data.books[0].folderName
+        #expect(folder.map { FileManager.default.fileExists(atPath: $0) } == true)
+        engine.removeBooks([id])
+        #expect(!engine.data.books.contains { $0.id == id })
+        engine.undo()
+        #expect(engine.data.books.contains { $0.id == id })
+        engine.closeLibrary()
+        #expect(LibraryEngine(library: Library(root: root)).data.books.map(\.metadata.title) == ["Going"])
+    }
+}
+
+@MainActor @Suite struct DriveChecks {
+    /// A lookup takes a while. What it found is shown with the offsets as they are stored when
+    /// it ends, not as they were when it began.
+    @Test func anOffsetSetWhileALookupRanIsKept() {
+        let looked = [ConnectedDrive(name: "HAND SET", offset: nil, state: .notListed),
+                      ConnectedDrive(name: "FOUND", offset: 6, state: .found),
+                      ConnectedDrive(name: "NOT LISTED", offset: 102, state: .notListed),
+                      ConnectedDrive(name: "UNKNOWN", offset: nil, state: .unreachable)]
+        let shown = DriveCheck.settled(looked, stored: ["HAND SET": 667, "FOUND": 6, "NOT LISTED": 102])
+        #expect(shown == [ConnectedDrive(name: "HAND SET", offset: 667, state: .remembered), looked[1], looked[2], looked[3]])
+    }
+}

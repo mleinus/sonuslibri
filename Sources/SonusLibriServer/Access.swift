@@ -1,0 +1,157 @@
+import Foundation
+import Hummingbird
+import HTTPTypes
+import Synchronization
+import AudiobookCore
+
+/// The people signed in: each has a token only sign-in hands out, kept in a cookie the page's
+/// own scripts can't read. Sessions last until sign-out or until the program stops.
+package final class Sessions: Sendable {
+    package static let cookie = "sonuslibri_session"
+    private let tokens = Mutex<Set<String>>([])
+
+    /// A new session's token: 32 bytes from the system's random source, in hex.
+    package func start() -> String {
+        var random = SystemRandomNumberGenerator()
+        let token = (0..<4).map { _ in String(random.next() as UInt64, radix: 16).leftPadded(to: 16) }.joined()
+        tokens.withLock { _ = $0.insert(token) }
+        return token
+    }
+
+    package func end(_ token: String) { tokens.withLock { _ = $0.remove(token) } }
+    package func endAll(except kept: String? = nil) { tokens.withLock { $0 = $0.filter { $0 == kept } } }
+    package func holds(_ token: String?) -> Bool { token.map { held in tokens.withLock { $0.contains(held) } } ?? false }
+
+    /// The session token among a request's cookies.
+    static func token(in cookies: String?) -> String? {
+        for pair in (cookies ?? "").split(separator: ";") {
+            let parts = pair.trimmingCharacters(in: .whitespaces).split(separator: "=", maxSplits: 1)
+            if parts.count == 2, parts[0] == cookie { return String(parts[1]) }
+        }
+        return nil
+    }
+}
+
+/// Who may use the server: how the page is protected, and which requests are the program's
+/// own page asking.
+package struct Access: Sendable {
+    package static let choiceKey = "server.access"
+    package static let setupDoneKey = "server.setupDone"
+    /// Names the server may be asked for by, beyond the ones it takes by itself.
+    package static let hostNamesKey = "server.hostNames"
+
+    package enum Choice: String, Sendable {
+        case password
+        /// Without a password, chosen on purpose.
+        case open
+    }
+
+    let options: ServerOptions
+    package let sessions = Sessions()
+    let tries = Tries()
+    let checking = OneAtATime()
+
+    package init(options: ServerOptions) { self.options = options }
+
+    /// What anyone may ask, signed in or not: who the program is, the page itself (which asks
+    /// for the password), and signing in.
+    static func isForEveryone(_ path: String) -> Bool {
+        path == "/" || path == "/api/about" || path == "/api/session" || path.hasPrefix("/assets/")
+    }
+
+    /// Whether a request comes from someone signed in: a person's session, or a program's token.
+    func knows(_ request: Request) -> Bool {
+        if sessions.holds(Sessions.token(in: request.headers[.cookie])) { return true }
+        guard let sent = request.headers[.authorization], sent.hasPrefix("Bearer ") else { return false }
+        return ProgramToken.matches(String(sent.dropFirst(7)), secrets: options.secrets)
+    }
+
+    /// What only a person signed in with the password may ask, never a program with a token:
+    /// setup and access whole, and any change to settings, plugins or speech models. Nil for a
+    /// path written in a way no page of the program writes it (doubled slashes, escaped or
+    /// capital letters): nothing is guessed about where such a path would lead.
+    static func isForAPerson(_ path: String, _ method: HTTPRequest.Method) -> Bool? {
+        guard path.hasPrefix("/"), !path.contains("//"), !path.contains("%"), !path.contains("\\") else { return nil }
+        let parts = path.split(separator: "/")
+        guard let first = parts.first, first.lowercased() == "api" else { return false }
+        guard first == "api", parts.count > 1, parts[1] == parts[1].lowercased() else { return nil }
+        let area = parts[1]
+        if area == "setup" || area == "access" { return true }
+        return method != .get && method != .head && ["settings", "plugins", "speech"].contains(String(area))
+    }
+
+    package var choice: Choice? { options.settings.string(forKey: Self.choiceKey).flatMap(Choice.init) }
+    package var setupDone: Bool { options.settings.bool(forKey: Self.setupDoneKey) }
+
+    package var name: String {
+        if options.isLocalOnly { return "local" }
+        return choice?.rawValue ?? "undecided"
+    }
+
+    /// Listening beyond this computer with the choice not made: only setup is answered.
+    var waitsForChoice: Bool { !options.isLocalOnly && choice == nil }
+
+    /// A host as asked for, without its port, in small letters; an IPv6 address without brackets.
+    static func hostName(_ host: String) -> String {
+        let host = host.lowercased()
+        if host.hasPrefix("["), let end = host.firstIndex(of: "]") { return String(host[host.index(after: host.startIndex)..<end]) }
+        if let colon = host.lastIndex(of: ":"), host[host.index(after: colon)...].allSatisfy(\.isNumber), host.firstIndex(of: ":") == colon {
+            return String(host[..<colon])
+        }
+        return host
+    }
+
+    /// Whether a request asking for this host is answered.
+    ///
+    /// A page on another site can point a name of its own at this computer and so reach the
+    /// server from the person's browser. With a password such a page has no session. Without
+    /// one, the name it asks for is what gives it away: such a name is a public one, so only
+    /// addresses and names that can't be public are taken.
+    func answers(host: String) -> Bool {
+        let name = Self.hostName(host)
+        if ["localhost", "127.0.0.1", "::1"].contains(name) { return true }
+        if options.isLocalOnly { return false }
+        if choice == .password { return true }
+        if name.isEmpty { return false }
+        let isAddress = name.contains(":") || (name.split(separator: ".").count == 4 && name.allSatisfy { $0.isNumber || $0 == "." })
+        let isHomeName = !name.contains(".") || [".local", ".lan", ".home", ".home.arpa", ".internal"].contains { name.hasSuffix($0) }
+        return isAddress || isHomeName || (options.settings.stringArray(forKey: Self.hostNamesKey) ?? []).contains(name)
+    }
+}
+
+/// Lets through only what the program's own page (or a person's own tool) asks.
+struct Gate<Context: RequestContext>: RouterMiddleware {
+    let access: Access
+
+    func handle(_ request: Request, context: Context, next: (Request, Context) async throws -> Response) async throws -> Response {
+        let host = request.headers[HTTPField.Name("Host")!] ?? request.head.authority ?? ""
+        guard access.answers(host: host) else {
+            return refusal(.forbidden, "This server doesn't answer to the name “\(Access.hostName(host))”. Open it by its address, or add the name in Settings, Access.")
+        }
+        // A browser says which page asks. The program's own page is at the host it asks.
+        if let origin = request.headers[.origin] {
+            let from = origin.split(separator: "/", omittingEmptySubsequences: true).dropFirst().first.map { $0.lowercased() }
+            guard from == host.lowercased() else {
+                return refusal(.forbidden, "Only SonusLibri's own page may ask this.")
+            }
+        }
+        let path = request.uri.path
+        if access.waitsForChoice {
+            guard Access.isForEveryone(path) || path == "/api/setup" || path.hasPrefix("/api/setup/") else {
+                return refusal(.forbidden, "First choose in setup how this page is protected: with a password, or without one on purpose.")
+            }
+        } else if !access.options.isLocalOnly, access.choice == .password, !Access.isForEveryone(path) {
+            // With a password, the session is the whole protection: no name asked for and no
+            // origin lets a request in without one.
+            if !access.sessions.holds(Sessions.token(in: request.headers[.cookie])) {
+                guard access.knows(request) else { return refusal(.unauthorized, "Sign in first.") }
+                // A program's token is for using the server: who gets in, what the server runs
+                // and where it sends things stay with a person who knows the password.
+                guard Access.isForAPerson(path, request.method) == false else {
+                    return refusal(.forbidden, "A program's token can't change how the server is set up. Do that on the server's own page, signed in with the password.")
+                }
+            }
+        }
+        return try await next(request, context)
+    }
+}

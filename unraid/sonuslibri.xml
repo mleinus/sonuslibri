@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>SonusLibri</Name>
+  <Repository>ghcr.io/mleinus/sonuslibri:edge</Repository>
+  <Registry>https://ghcr.io/mleinus/sonuslibri</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/mleinus/sonuslibri/issues</Support>
+  <Project>https://github.com/mleinus/sonuslibri</Project>
+  <Overview>Makes audiobooks (.m4b) from CDs and audio files: rips discs and checks them against AccurateRip, finds chapters and book details, and writes the finished book where your audiobook server reads it. Open the WebUI to set it up. FFmpeg and whisper.cpp are inside; speech models are fetched in Settings.</Overview>
+  <Category>MediaApp:Books MediaApp:Music Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL/>
+  <Icon>https://raw.githubusercontent.com/mleinus/sonuslibri/master/Resources/AppIcon-1024.png</Icon>
+  <ExtraParams>--hostname sonuslibri</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>A CD drive is optional. Pass it in as the device below; without one, leave that field empty.</Requires>
+  <Config Name="Web page" Target="8080" Default="8080" Mode="tcp" Description="Where the page is opened." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Settings" Target="/config" Default="/mnt/user/appdata/sonuslibri" Mode="rw" Description="Settings, the password and logs." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/sonuslibri</Config>
+  <Config Name="Library" Target="/library" Default="/mnt/user/appdata/sonuslibri/library" Mode="rw" Description="The working library: ripped discs and added files, until a book is made." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/sonuslibri/library</Config>
+  <Config Name="Audiobooks" Target="/audiobooks" Default="" Mode="rw" Description="Where made audiobooks go: the folder your audiobook server (Audiobookshelf, Plex, Jellyfin) reads." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="Music" Target="/music" Default="" Mode="rw" Description="Where made music albums go. Leave empty if you make only audiobooks." Type="Path" Display="always" Required="false" Mask="false"/>
+  <Config Name="Audio to add" Target="/input" Default="" Mode="ro" Description="A folder of audio files to make books from. Read-only: nothing in it is changed." Type="Path" Display="always" Required="false" Mask="false"/>
+  <Config Name="Speech models" Target="/models" Default="/mnt/user/appdata/sonuslibri/models" Mode="rw" Description="Whisper models for hearing chapter headings, fetched in Settings (75 MB to 3 GB each)." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/sonuslibri/models</Config>
+  <Config Name="CD drive" Default="/dev/sr0" Description="The optical drive, for ripping CDs. Leave empty without one." Type="Device" Display="always" Required="false" Mask="false">/dev/sr0</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Description="The account files are made as (Unraid: 99, nobody)." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Description="Its group (Unraid: 100, users)." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="Time zone" Target="TZ" Default="Etc/UTC" Description="For the times in logs and file dates." Type="Variable" Display="advanced" Required="false" Mask="false">Etc/UTC</Config>
+  <Config Name="Forgot the password" Target="RESET_PASSWORD" Default="" Description="Set to 1 and start once to clear a forgotten password; then empty it again." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

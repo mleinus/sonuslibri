@@ -1,0 +1,77 @@
+{
+  "book" : {
+    "buildOptions" : {
+      "audio" : {
+        "channels" : 1,
+        "dataRate" : 64000,
+        "encoder" : "aac",
+        "passthrough" : true,
+        "preset" : "source",
+        "sampleRate" : 32000
+      },
+      "format" : "m4b",
+      "partStyle" : "chapters"
+    },
+    "chapters" : [
+      {
+        "files" : [
+          {
+            "bitRate" : 64000,
+            "channels" : 1,
+            "duration" : 600,
+            "formatDescriptionCount" : 1,
+            "formatID" : 1633772320,
+            "id" : "B2237799-D210-4661-8090-D1AE7B46499A",
+            "name" : "01 Track.m4a",
+            "sampleRate" : 32000,
+            "storedName" : "01 Track.m4a"
+          },
+          {
+            "bitRate" : 64000,
+            "channels" : 1,
+            "duration" : 601.5,
+            "formatDescriptionCount" : 1,
+            "formatID" : 1633772320,
+            "id" : "E5669DB5-D8E3-4E20-B833-A8E9FEF42A51",
+            "name" : "02 Track.m4a",
+            "sampleRate" : 32000,
+            "storedName" : "02 Track.m4a"
+          }
+        ],
+        "id" : "ACB53734-8930-49A2-93E4-CBE33B17D930",
+        "name" : "Ensimmäinen luku"
+      },
+      {
+        "files" : [
+          {
+            "bitRate" : 64000,
+            "channels" : 1,
+            "duration" : 59.25,
+            "formatDescriptionCount" : 1,
+            "formatID" : 1633772320,
+            "id" : "A257BC8A-2341-4046-ABED-52BEE5BED571",
+            "name" : "03 Track.m4a",
+            "sampleRate" : 32000,
+            "storedName" : "03 Track.m4a"
+          }
+        ],
+        "id" : "7EC265E5-1616-43E5-A1C6-24FBB4491D0B",
+        "name" : "Toinen luku"
+      }
+    ],
+    "id" : "7E339B35-76BB-4901-A431-A461E3EFEC0F",
+    "metadata" : {
+      "author" : "Kirjailija Ääkkönen",
+      "comments" : "",
+      "copyright" : "",
+      "description" : "",
+      "encodedBy" : "",
+      "encodedWith" : "SonusLibri 1.0, macOS 27.0",
+      "genre" : "Audiobooks",
+      "lyrics" : "",
+      "narratedBy" : "Lukija Öhman",
+      "title" : "Tähtien äänet"
+    }
+  },
+  "version" : 1
+}
