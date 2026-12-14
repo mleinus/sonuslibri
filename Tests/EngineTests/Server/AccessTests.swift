@@ -308,6 +308,25 @@ import AudiobookEngine
             #expect(!Password.reset(settings: server.options.settings, secrets: server.options.secrets), "nothing to clear the second time")
         }
     }
+
+    /// `sonuslibri reset-password` run in the container beside the server is another program:
+    /// it clears the password file, but the settings the server read at its start still say
+    /// "password". Setup asks again all the same, and nobody is shut out.
+    @Test func aPasswordClearedBesideTheRunningServerLetsSetupAskAgain() async throws {
+        try await TestServer.withServer(listen: "0.0.0.0") { client, server in
+            let chosen = try await client.ask(.post, "/api/setup/access", json: ["choice": "password", "password": "unohtuva salasana"])
+            let cookie = try #require(Self.cookie(chosen))
+            server.options.secrets.setSecret(nil, for: Password.service)
+            let about = try await client.ask(.get, "/api/about")
+            #expect(about.json["access"] as? String == "undecided", "setup asks again how the page is protected")
+            #expect(try await client.ask(.get, "/api/state", cookie: cookie).status == .forbidden)
+            let again = try await client.ask(.post, "/api/setup/access", json: ["choice": "password", "password": "uusi pitkä salasana"])
+            #expect(again.status == .ok)
+            let signedIn = try await client.ask(.post, "/api/session", json: ["password": "uusi pitkä salasana"])
+            #expect(signedIn.status == .ok, "the new password signs in")
+            #expect(try await client.ask(.get, "/api/state", cookie: cookie).status == .unauthorized, "the session from before the reset has ended")
+        }
+    }
 }
 
 /// A clock a test moves by hand.

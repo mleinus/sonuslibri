@@ -26,7 +26,7 @@ Core code reaches it through `AudioProbe.probe`, `AudioWriter.write(to:)` and
 |---|---|---|
 | `AudioEngine` | `MacAudioEngine`: AVFoundation, AudioToolbox | FFmpeg (libavformat, libavcodec) |
 | Reading CDs (`DiscReader` plugin) | `MacDiscReader` (`MacPlugins`): cddafs volumes and `.TOC.plist` | libcdio / libcdio-paranoia |
-| Books and Music hand-off (`OutputTarget` plugins) | `BooksAppTarget`, `MusicAppTarget` (`MacPlugins`) | a folder, or none |
+| Books hand-off (`OutputTarget` plugin) | `BooksAppTarget` (`MacPlugins`) | a folder, or none |
 | The Music selection (`AudioSource` plugin) | `MusicSelectionSource` (`MacPlugins`): Apple Events | none |
 | Removed books | the Trash | the library's `.sonuslibri/Removed` folder (built in) |
 | Other files put away (`Trash.move`) | the Trash | a `.sonuslibri-removed` folder beside the file (built in) |

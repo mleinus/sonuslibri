@@ -175,7 +175,6 @@
         {#if listens !== null}
           <label class="line">Find chapters while importing<input type="checkbox" class="switch" checked={listens} onchange={(event) => { listens = event.currentTarget.checked; setting('listenWhileRipping', listens) }} /></label>
         {/if}
-        <label class="line">This is a music CD<input type="checkbox" class="switch" checked={session.music} onchange={(event) => set({ music: event.currentTarget.checked })} /></label>
         <label class="line">Keep an exact copy (Apple Lossless)<input type="checkbox" class="switch" checked={session.lossless} onchange={(event) => set({ lossless: event.currentTarget.checked })} /></label>
         <label class="line">Import the whole disc as one file<input type="checkbox" class="switch" checked={session.asSingleFile} onchange={(event) => set({ asSingleFile: event.currentTarget.checked })} /></label>
       </section>

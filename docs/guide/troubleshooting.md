@@ -578,9 +578,8 @@ Include:
    it. The words are the best clue; please don't retype them from memory.
 3. **Which version**: the Mac app or the web page in Docker, and, for Docker, whether it is on
    Unraid or plain Docker, and how the folders and the CD drive are passed in.
-4. **Which book, disc or file**: for a disc, what kind (an audiobook set, or music) and what
-   the rip notes said ("AccurateRip: …", "CTDB: …"). For a file, its format (`.mp3`, `.m4b`,
-   `.flac`) and size.
+4. **Which book, disc or file**: for a disc, what the rip notes said ("AccurateRip: …",
+   "CTDB: …"). For a file, its format (`.mp3`, `.m4b`, `.flac`) and size.
 5. **On the web page**: what the browser says, and the container's log (on Docker,
    `docker logs sonuslibri`; the settings folder `/config` also keeps logs).
 6. **For making and sending**: the quality chosen, whether the book is in one file or several

@@ -77,6 +77,28 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// Stop drops the book being made; a book made before it in the same run stays made.
+    @Test func stoppingKeepsTheBooksAlreadyMade() async throws {
+        let author = "Author \(UUID().uuidString.prefix(6))"
+        let (engine, _, root) = try await engineWithABook("Made Before", author: author)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = engine.data.books[0].id
+        let second = try await add("Slow After", author: author, to: engine)
+        engine.createAudiobooks([first, second])
+        #expect(await FakePlatform.wait { FakeAudioEngine.shared.written(under: folder(of: author)).count == 2 })
+        engine.activity?.canceled = true
+        #expect(await FakePlatform.wait { engine.activity == nil })
+        let made = try #require(engine.data.books.first { $0.id == first })
+        let files = try #require(engine.createdFilesInPlace(made))
+        #expect(made.createdState == .upToDate && files.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+        #expect(engine.data.books.first { $0.id == second }?.createdState == .notCreated)
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: folder(of: author).appendingPathComponent("Slow After").path)) ?? []
+        #expect(left.isEmpty, "the stopped book leaves nothing: \(left)")
+        #expect(engine.status?.text == "Creating “Slow After” was stopped; “Made Before” was made before it")
+        #expect(await FakePlatform.wait { FakeTarget.shared.delivered("Made Before") == files }, "the made book is still handed on")
+        engine.closeLibrary()
+    }
+
     @Test func booksQueuedWhileOneIsMadeAreMadeAfterIt() async throws {
         let author = "Author \(UUID().uuidString.prefix(6))"
         let (engine, _, root) = try await engineWithABook("Queue One", author: author)

@@ -201,7 +201,8 @@ extension EngineServer {
                 guard id == CDImportSession.noEdition || session.editions.contains(where: { $0.id == id }) else { throw Asked.missing("That isn't one of the CD sets found.") }
                 session.edition = id
             }
-            if asked.has("music") { session.music = try asked.bool("music") }
+            // Discs are ripped as audiobooks only for now (owner, December 2026): "music" isn't
+            // taken (`session.music = try asked.bool("music")` brings it back).
             if asked.has("lossless") { session.lossless = try asked.bool("lossless") }
             if asked.has("asSingleFile") { session.asSingleFile = try asked.bool("asSingleFile") }
             if asked.has("unattended") { session.unattended = try asked.bool("unattended") }

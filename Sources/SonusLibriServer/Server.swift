@@ -78,7 +78,7 @@ package struct ServerOptions: Sendable {
 
 package enum ServerInfo {
     package static let name = "SonusLibri"
-    package static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0" }
+    package static var version: String { AppVersion.current }
     package static var system: String {
         #if os(Linux)
         "Linux"
@@ -212,8 +212,9 @@ package func runServer(engine: LibraryEngine, options: ServerOptions) async thro
     await endWork(of: engine)
 }
 
-/// A removed book's audio is deleted once its removal is too old to take back: the program
-/// runs for months, so it can't wait for its own end as the Mac app does.
+/// A removed book's audio, and the working audio cleared from a made book, is deleted once
+/// the step is too old to take back: the program runs for months, so it can't wait for its
+/// own end as the Mac app does.
 private struct LettingGo: Service {
     let engine: LibraryEngine
     /// How long a removal can be taken back, in seconds.

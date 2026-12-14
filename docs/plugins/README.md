@@ -98,7 +98,7 @@ plugins for something.
 | `EditionFinder` | for the CD sets of a book | A disc's book is known | Finna, Suomalainen Kirjakauppa |
 | `CoverProvider` | for a book's covers | A CD set is known; Choose Cover in the side panel | AudioSilo, Audible, Apple Books, Open Library, Finna, Suomalainen Kirjakauppa |
 | `AudioSource` | for audio files to add | Its menu item | Music Selection |
-| `OutputTarget` | to take finished files | After creating an audiobook | Send to Books, Send to Music; Audiobookshelf, Plex, Jellyfin |
+| `OutputTarget` | to take finished files | After creating an audiobook | Send to Books; Audiobookshelf |
 | `BookTool` | to change a book | Its menu item (Audiobook ▸ Book Tools) | — (example: Number Chapters) |
 | `SpeechRecogniser` | for the words spoken in a file, with their times | Find Chapters by Listening; a disc is ripped; a book is prepared | Speech Recognition (the Mac's own) or Whisper on the Mac, chosen in Settings → AI Models; Whisper, Speech Server, Speech Command on Linux |
 
@@ -127,9 +127,9 @@ plugins for something.
 - **A module per group of plugins.** Each group is a module of its own that depends only on
   `AudiobookCore`: `CDPlugins` (Disc Databases, Track Length Check, AccurateRip, careful reading's
   logic), `CataloguePlugins` (AudioSilo, Audible, Apple Books, Open Library), `FinnishPlugins` (Finna and
-  Suomalainen Kirjakauppa, a regional add-on), `ServerPlugins` (Audiobookshelf, Plex, Jellyfin),
+  Suomalainen Kirjakauppa, a regional add-on), `ServerPlugins` (Audiobookshelf),
   `ExamplePlugins` (docs only, not in the app); on the Mac `MacPlugins` (macOS CD Reader, Careful
-  CD Reader, Speech Recognition, Books, Music, Music Selection), and on Linux `PlatformTools`
+  CD Reader, Speech Recognition, Books, Music Selection), and on Linux `PlatformTools`
   (CD Drive, Whisper, Speech Server, Speech Command). A new plugin can go in one of these or in
   a module of its own: add the target in `Package.swift` (the program depends on it) and the
   plugin to `BuiltInPlugins.all` or `LinuxPlatform.plugins`, or both.

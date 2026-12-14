@@ -55,7 +55,7 @@ import CDPlugins
             #expect(AppSettings.shared.notifyAfterCD == !before)
             let after = try await client.ask(.get, "/api/settings")
             #expect(Self.settings(after)["notifyAfterCD"]?["value"] as? Bool == !before)
-            // Music is ripped as music on a disc's page, not set in Settings.
+            // What discs are ripped as, and music's own quality, aren't set in Settings.
             #expect(all["ripMode"] == nil && all["musicLossless"] == nil && all["musicImportAudio"] == nil && all["cdLossless"] != nil)
 
             let colour = AppSettings.shared.chapterArtBackgroundHex

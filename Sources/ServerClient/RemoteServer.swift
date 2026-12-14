@@ -63,7 +63,7 @@ package struct RemoteServer: Equatable, Sendable {
         case not(String)
     }
 
-    /// An address as people write it: "mediaserver:8080", "192.168.1.30:18081/",
+    /// An address as people write it: "mediaserver:8080", "192.168.1.30:9090/",
     /// "https://books.example". Without "http://" or "https://", a server at home is asked
     /// plainly and one out on the internet over https. A token is never sent in the clear
     /// to a server that isn't at home.

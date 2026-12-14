@@ -215,7 +215,7 @@ struct QueuePane: View {
                 Button("Stop", role: .destructive) { activity.canceled = true }
                     .disabled(activity.canceled)
                     .help(activity.resumable ? "Stop ripping; what is ripped is kept, and the disc continues when it is inserted again"
-                          : "Stop this work and drop what it has made so far")
+                          : "Stop this work; what is half done is dropped, and books already finished are kept")
             }
             .padding(.vertical, 4)
         }

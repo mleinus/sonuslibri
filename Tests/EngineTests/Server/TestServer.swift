@@ -36,6 +36,9 @@ import SonusLibriServer
         options.settings = MemorySettingsStore()
         options.secrets = MemorySecretsStore()
         if let access { options.settings.set(access, forKey: Access.choiceKey) }
+        // A page protected by a password has one kept: a choice of "password" without one is
+        // a reset password, which setup asks about again.
+        if access == "password" { options.secrets.setSecret(Password.hashed("testien salasana", rounds: 1000), for: Password.service) }
         let server = EngineServer(engine: engine, options: options)
         try await server.application().test(.router) { client in try await body(client, server) }
     }

@@ -179,6 +179,8 @@ package final class LibraryEngine {
     private var removedFolders: [UUID: URL] = [:]
     /// The audio in the library that made books had before it was cleared, by book.
     package private(set) var clearedAudio: [UUID: [String]] = [:]
+    /// When each book's audio was cleared, for `settleRemovals`.
+    private var clearedAt: [UUID: Date] = [:]
     /// What those books listed in their folders: when the same book is added again its folder is
     /// taken, not trashed, and only the files nothing lists any more go.
     private var removedFiles: [UUID: [String]] = [:]
@@ -360,6 +362,7 @@ package final class LibraryEngine {
         library.trash(files: audioToTrashAtQuit, notIn: listed)
         for path in audiobooksToTrashAtQuit { try? Trash.move(URL(fileURLWithPath: path)) }
         clearedAudio = [:]
+        clearedAt = [:]
         audioKeptOnRemove = []
         removedAudiobooks = [:]
         removedFolders = [:]
@@ -399,6 +402,7 @@ package final class LibraryEngine {
     /// for months. It is deleted, and the steps that would bring such a book back are forgotten.
     package func settleRemovals(olderThan age: TimeInterval, now: Date = Date()) {
         guard lockHolder == nil else { return }
+        settleClearedAudio(olderThan: age, now: now)
         let kept = Set(data.books.map(\.id))
         let due = Set(removedAt.filter { !kept.contains($0.key) && now.timeIntervalSince($0.value) >= age }.keys)
         guard !due.isEmpty else { return }
@@ -414,6 +418,29 @@ package final class LibraryEngine {
             library.delete(removed: folder, files: files, keeping: listed)
         }
         func bringsBack(_ state: LibraryData) -> Bool { state.books.contains { due.contains($0.id) } }
+        undoStack.removeAll(where: bringsBack)
+        redoStack.removeAll(where: bringsBack)
+    }
+
+    /// The same for the working audio of made books that was cleared (`keepAsAudiobooks`):
+    /// what no book lists again is deleted, and the steps that would list it again are forgotten.
+    /// Audio Undo brought back stays noted, so a Redo that clears it again lets it go later.
+    private func settleClearedAudio(olderThan age: TimeInterval, now: Date) {
+        let due = clearedAt.filter { now.timeIntervalSince($0.value) >= age }.keys
+        guard !due.isEmpty else { return }
+        let listed = Set(data.books.flatMap(Library.listedPaths))
+        var gone: Set<String> = []
+        for id in due {
+            let paths = clearedAudio[id] ?? []
+            let going = paths.filter { !listed.contains($0) }
+            library.delete(files: going, keeping: listed)
+            gone.formUnion(going)
+            let staying = paths.filter(listed.contains)
+            clearedAudio[id] = staying.isEmpty ? nil : staying
+            clearedAt[id] = staying.isEmpty ? nil : now
+        }
+        guard !gone.isEmpty else { return }
+        func bringsBack(_ state: LibraryData) -> Bool { state.books.contains { Library.listedPaths(of: $0).contains(where: gone.contains) } }
         undoStack.removeAll(where: bringsBack)
         redoStack.removeAll(where: bringsBack)
     }
@@ -1821,7 +1848,8 @@ extension LibraryEngine {
 
     /// Gives made books the audiobook they were made into as their audio (`chapters`, by
     /// book), in one step that Undo takes back. The audio they had in the library is noted
-    /// (`clearedAudio`) and goes to the Trash when the app quits, unless a book lists it again.
+    /// (`clearedAudio`) and goes to the Trash when the app quits, unless a book lists it again;
+    /// the server lets it go sooner (`settleRemovals`).
     package func keepAsAudiobooks(_ chapters: [UUID: [Chapter]]) {
         guard !chapters.isEmpty else { return }
         let root = library.root.path + "/"
@@ -1829,6 +1857,7 @@ extension LibraryEngine {
             clearedAudio[book.id, default: []] += Library.listedPaths(of: book).filter { path in
                 path.hasPrefix(root) && book.chapters.contains { $0.files.contains { $0.storedName == path } }
             }
+            clearedAt[book.id] = Date()
         }
         edit { d in
             for i in d.books.indices {

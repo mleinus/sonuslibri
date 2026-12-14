@@ -17,7 +17,6 @@ services:
       - ./config:/config            # settings and the password
       - ./library:/library          # the working library: ripped discs, added files
       - ./audiobooks:/audiobooks    # made audiobooks (your audiobook server's folder)
-      - ./music:/music              # made music
       - ./models:/models            # speech models, fetched in Settings
       - ./input:/input              # audio to add; end the line with :ro to keep it untouched
     # A CD drive, when the computer has one:

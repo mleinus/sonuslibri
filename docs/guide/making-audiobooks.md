@@ -27,8 +27,6 @@ Good to know:
 - When a book is done, the sound chosen in Settings plays. On the Mac the status display says
   "Created “The Lantern Road”: 1 file" and clicking it shows the files. On the web page, the
   made files are listed in the book's **Audiobook** section, each a link that downloads it.
-- A book made with **Format** set to Music (`.m4a`) goes to the music folder, not the audiobooks
-  folder.
 
 ## Audiobook Options
 
@@ -46,7 +44,6 @@ setting in Settings → Output decides that).
 | **Quality** | How the sound is encoded: see [Quality](#quality). The menu shows each quality's bit rate and sample rate | **Same as Source** |
 | **Keep files as they are** (Mac) | Joins the files without encoding them again, when they allow it: see [When audio is encoded again](#when-audio-is-encoded-again). Greyed out when the files can't be joined, or when levelling | On |
 | **Level the volume** (**Even out the loudness** on the web page) | Brings every disc or file to the same loudness: see [Level the volume](#level-the-volume) | Follows **Level the volume of new books** in Settings → Output (off) |
-| **Format** | **Audiobook (.m4b)** or **Music (.m4a)** (on the web page, **Audio (.m4a)**) | **Audiobook (.m4b)** |
 | **Encoder** (Mac) | **AAC**, or **HE-AAC** for the smallest files. Changing it turns a fixed quality into **Custom…** | **AAC** |
 | **Long Books** (**Files** on the web page) | How a long book is split into files: see [Long books](#long-books) | **Split at File Ends** |
 | **Parts** | How many files the book is made into: see [Long books](#long-books). Not offered for **One File per Chapter** | Automatic, by the book's length |
@@ -189,13 +186,13 @@ in [Settings → General](settings.md#general).
 
 ## Where audiobooks are made
 
-[Settings → Output](settings.md#output) chooses the folder (**Audiobooks go to**, **Music
-files go to**) and how folders and files are named. By default a book in a series goes in
+[Settings → Output](settings.md#output) chooses the folder (**Audiobooks go to**) and how
+folders and files are named. By default a book in a series goes in
 `Author/Series/Book 2 - Title/`, the layout audiobook servers read series from, and one in no
 series in `Author/Title/`; the file is `Title.m4b`, or `Title, Part 2.m4b` for a book in
 several files. On the Mac the audiobooks folder starts as the Desktop, and it can be set to
-**Ask Each Time**: you then choose the folder once per kind of file, for all the books made in
-one go. On Linux it is always the folder mounted as `/audiobooks`.
+**Ask Each Time**: you then choose the folder once, for all the books made in one go. On Linux
+it is always the folder mounted as `/audiobooks`.
 
 The **Folders** and **File Names** patterns change the names with tags:
 
@@ -224,7 +221,7 @@ added) is chosen by **Once an audiobook is made → What it was made from** in
 |---|---|
 | **Ask Each Time** | You are asked after each book: **Clear Working Audio**, **Clear and Trash Added Files** (Mac) or **Clear and Remove Added Files** (web page), or **Keep Everything**. Tick **Do this every time** to make your answer the setting |
 | **Keep Them** | The audio is kept, so the book can be changed and made again |
-| **Clear the Working Audio** | The working audio goes to the Trash when the app quits (Undo brings it back until then). The files you added stay where they were |
+| **Clear the Working Audio** | On the Mac, the working audio goes to the Trash when the app quits. On the web page, it is deleted from the server ten minutes after it is cleared. Until then Undo brings it back. The files you added stay where they were |
 | **Clear It and Trash the Added Files Too** | Also moves the files the book was added from to the Trash at once |
 
 The default is **Ask Each Time**. If the book is set to be removed once sent (see [Send to
@@ -244,7 +241,7 @@ sidebar entry shows the count.
 | **Run** / **Pause** | **Run**: what waits is done one after another. **Pause**: the work running now finishes and nothing else starts |
 | **Clear…** | Takes everything that waits out of the queue, after asking. What runs now goes on; chapters already found stay |
 | ✕ | Takes one waiting item out of the queue (on the web page, only a batch of files waiting to be added) |
-| **Stop** | Ends the work running now and drops what it has made so far; books waiting behind it are taken out too. A disc being ripped keeps what is ripped and continues when it is put in again |
+| **Stop** | Ends the work running now. The book being made is dropped, with what it has written so far; books already made in the same run stay made. Books waiting behind it are taken out too. A disc being ripped keeps what is ripped and continues when it is put in again |
 | **Review…** | Opens the review of a book whose chapters were found |
 | **Create All Not Yet Created** (web page) | Queues every book that has audio and no audiobook yet |
 
@@ -260,23 +257,21 @@ with its own bar and time left, as "Book 2 of 3".
 ## Send to Server
 
 Made audiobooks can go on to the server your players read from. **Settings → Services**
-starts empty: **Add Service** adds **Audiobookshelf**, **Plex** or **Jellyfin**, each with only
-what it needs.
+starts empty: **Add Service** adds **Audiobookshelf**, with only what it needs.
 
 | Setting | What it does |
 |---|---|
-| **Send books by** (Audiobookshelf) | **Uploading them** (default): needs only the address and token. **Copying them into its folder**: needs the server's library folder |
+| **Send books by** | **Uploading them** (default): needs only the address and token. **Copying them into its folder**: needs the server's library folder |
 | **Address** | Where the server answers, as you open it in a browser |
-| **API token** (Audiobookshelf), **Plex token**, **API key** (Jellyfin) | The server's key. On the Mac, it is kept in the Keychain. On Linux, it is kept in the server's settings folder. A saved key is never shown again, only replaced or removed |
-| **Library** (Audiobookshelf, uploading) | The book library uploads go to. **Check Connection** lists them |
-| **Library folder** | The folder the server reads. Plex and Jellyfin always use it; Audiobookshelf only when copying |
+| **API token** | The server's key. On the Mac, it is kept in the Keychain. On Linux, it is kept in the server's settings folder. A saved key is never shown again, only replaced or removed |
+| **Library** (uploading) | The book library uploads go to. **Check Connection** lists them |
+| **Library folder** (copying) | The folder the server reads |
 | **Check Connection** | Asks the server whether the address and key work, and checks the folder is there |
 | **Send each new audiobook here** | The switch. It can be turned on once what the server needs is filled in |
 | **Remove Service** | Stops sending there and takes it out of Settings; its address and key are kept |
 
 Audiobookshelf gets each book as `Author/Series/Book 2 - Title`, with `cover.jpg` and a details
-file; Plex and Jellyfin get `Author/Title` with `cover.jpg`, and read the rest from the book's
-tags. When an address and key are set, the server is asked to scan afterwards. Sending a book
+file. When an address and key are set, the server is asked to scan afterwards. Sending a book
 again replaces the files of the same name.
 
 **New audiobooks** go by themselves to each server whose switch is on, one book at a time,
@@ -297,8 +292,8 @@ While it sends, each book has its own bar in the status display (on the web page
 and the [Queue](#queue)), as "Sending “The Lantern Road” to Audiobookshelf", with **Stop**.
 Afterwards the status says "Sent “The Lantern Road” to Audiobookshelf".
 
-On the Mac, **Send to Books** and **Send to Music** (Settings → Output → **After creating**, both
-on by default) add each made audiobook to the Books app, and each made `.m4a` to the Music app.
+On the Mac, **Send to Books** (Settings → Output → **After creating**, on by default) adds each
+made audiobook to the Books app.
 
 ## Notifications
 

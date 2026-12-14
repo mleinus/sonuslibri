@@ -66,7 +66,7 @@ feature needs. Each is a [plugin](addons.md) that can be switched off.
 | **Open Library** (openlibrary.org) | Fetch Metadata, Choose Cover | The search words, an ISBN |
 | **Finna** (finna.fi) | Fetch Metadata, Choose Cover, a disc's CD set | The search words |
 | **Hugging Face** (huggingface.co) | You download a Whisper model (Settings → AI Models on the Mac, Tools on Linux) | The model's name |
-| Your **Audiobookshelf**, **Plex**, **Jellyfin** | A book is sent there | The audiobook, its cover and details |
+| Your **Audiobookshelf** | A book is sent there | The audiobook, its cover and details |
 | Your **Speech Server** (Linux, if you set one up) | Chapters are found by listening | The sound of the book, to that server only |
 
 **Suomalainen Kirjakauppa** gives details and covers of Finnish books.

@@ -242,7 +242,7 @@ package enum DiscLookup {
 
     package static let clientName = "SonusLibriForMac"
     package static var clientVersion: String {
-        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let short = AppVersion.current
         var parts = short.split(separator: ".").map(String.init)
         while parts.count < 3 { parts.append("0") }
         return "v" + parts.joined(separator: ".")

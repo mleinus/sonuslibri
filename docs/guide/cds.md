@@ -24,10 +24,10 @@ On the Mac, open **Import CD** with ⇧⌘I, with the disc button in the toolbar
 it shows that a disc is in the drive.
 
 The disc's table of contents is looked up in the disc databases (MusicBrainz and gnudb at
-first) to find its name and track names. For an audiobook, the book's CD sets are looked up in
-the catalogues too: which set the disc belongs to, how many discs it has, who reads it, and a
-large cover. Only the disc's table of contents and the book's title and author are sent. Every
-detail can be changed before you import. A disc nobody knows is simply typed in.
+first) to find its name and track names. The book's CD sets are looked up in the catalogues
+too: which set the disc belongs to, how many discs it has, who reads it, and a large cover.
+Only the disc's table of contents and the book's title and author are sent. Every detail can
+be changed before you import. A disc nobody knows is simply typed in.
 
 With **Import the next disc of a set as soon as it's inserted** on, the discs after the first
 of a book already in the library rip by themselves, without Import CD. See
@@ -40,11 +40,10 @@ On the Mac, the window has these parts:
 
 | Choice | What it does |
 |---|---|
-| **Rip as** (**Audiobook** or **Music**) | An audiobook disc becomes a disc of a book, in audiobook quality, with CD sets looked up in the catalogues and the tags of an audiobook. A music CD becomes an album, one `.m4a` file per track, in the music folder. Each keeps its own quality |
 | **Drive** (**This Mac** or the server's name) | Shown only when [a drive on another computer](#a-drive-on-another-computer-mac) is set up. Chooses which drive is read |
 | **Disc information** | Which answer from the disc databases names the disc. **Don't Use Disc Information** leaves the title, author and track names for you to type. The choice is remembered for this disc |
-| **Title** / **Album**, **Author** / **Artist** | The book's (or album's) name and author. They are looked up and filled in; change them when a service names the disc wrongly |
-| **Read by** | The reader. Audiobooks only |
+| **Title**, **Author** | The book's name and author. They are looked up and filled in; change them when a service names the disc wrongly |
+| **Read by** | The reader |
 | **Disc** *n* **of** *N* | The disc's number in its set and how many discs the set has. Leave the second box empty when you don't know: the program then can't ask for the rest of the set |
 | **Edition** | Shown when the catalogues list CD sets of this book. Choose the one you have: it fills in the number of discs, the reader and the cover. **Don't Use Library Details** ignores them. The line under the form says when you must choose one |
 | **Add to** | **New Book**, or a book already in the library. A disc of a set goes into the set's book |
@@ -76,7 +75,6 @@ On the web page, Import CD is a page with a few parts:
 | **Find Editions** | Looks the title up in the catalogues that know CD sets |
 | **Start by itself when a disc goes in** | Imports each disc as soon as it is worked out, with no click. Use it for a box of discs |
 | **Find chapters while importing** | The same as **Analyse each audiobook disc for chapters once it's ripped** in settings |
-| **This is a music CD** | Rips an album instead of a book |
 | **Keep an exact copy (Apple Lossless)** | An exact copy instead of AAC |
 | **Import the whole disc as one file** | One file for the disc instead of one per track |
 | The track table | **Import** ticks and a name for each track |

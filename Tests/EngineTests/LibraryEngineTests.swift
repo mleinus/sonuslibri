@@ -90,6 +90,37 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// The same for the working audio cleared from a made book: deleted once the clearing is
+    /// too old to take back, and Undo no longer gives the book audio that is gone.
+    @Test func clearedWorkingAudioIsDeletedOnceItCanNoLongerComeBack() throws {
+        _ = FakePlatform.installed
+        let root = newRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = LibraryEngine(library: Library(root: root))
+        engine.edit { $0.books[0].metadata.title = "Cleared" }
+        engine.writeLibrary()
+        let id = engine.data.books[0].id
+        let folder = try #require(engine.data.books[0].folderName)
+        let audio = URL(fileURLWithPath: folder).appendingPathComponent("1.mp3").path
+        try Data("audio".utf8).write(to: URL(fileURLWithPath: audio))
+        let working = AudioFile(name: "1.mp3", storedName: audio, duration: 60, formatID: 0, formatDescriptionCount: 1,
+                                bitRate: 64_000, channels: 2, sampleRate: 44_100, originalPath: "/x/1.mp3")
+        engine.edit { $0.books[0].chapters = [Chapter(name: "One", files: [working])] }
+        var made = working
+        made.storedName = "/Volumes/Out/Cleared.m4b"
+        engine.keepAsAudiobooks([id: [Chapter(name: "Opening", files: [made])]])
+        let fm = FileManager.default
+        engine.settleRemovals(olderThan: 600)
+        #expect(fm.fileExists(atPath: audio) && engine.clearedAudio[id] == [audio], "just cleared: it can still come back")
+        engine.settleRemovals(olderThan: 600, now: Date().addingTimeInterval(601))
+        #expect(!fm.fileExists(atPath: audio) && engine.clearedAudio[id] == nil, "the working audio is gone")
+        #expect(fm.fileExists(atPath: folder), "the book's own folder stays")
+        engine.undo()
+        let after = engine.data.books.first { $0.id == id }?.chapters.flatMap(\.files).map(\.storedName) ?? []
+        #expect(!after.contains(audio), "nothing gives the book audio that is gone: \(after)")
+        engine.closeLibrary()
+    }
+
     @Test func aRemovedBookBroughtBackKeepsItsAudio() throws {
         _ = FakePlatform.installed
         let root = newRoot()
@@ -136,7 +167,7 @@ import AudiobookEngine
     /// add a folder that is soon gone to the lists.
     @Test func aThrowawayLibraryLeavesTheListsAlone() async {
         _ = FakePlatform.installed
-        let kept = ["/Volumes/Books/Audiobooks"]
+        let kept = ["/Volumes/Shelf/Audiobooks"]
         let store = MemorySettingsStore([detailsKey: kept, stateKey: kept])
         let library = Library.throwaway()
         defer { try? FileManager.default.removeItem(at: library.root) }
@@ -156,7 +187,7 @@ import AudiobookEngine
         let gone = Library.throwaway(), still = Library.throwaway()
         try? FileManager.default.removeItem(at: gone.root)
         defer { try? FileManager.default.removeItem(at: still.root) }
-        let elsewhere = "/Volumes/Books/Audiobooks"
+        let elsewhere = "/Volumes/Shelf/Audiobooks"
         let store = MemorySettingsStore([detailsKey: [gone.root.path, elsewhere, still.root.path], stateKey: [still.root.path]])
         let engine = LibraryEngine(library: Library(root: root))
         #expect(!engine.library.isThrowaway)
