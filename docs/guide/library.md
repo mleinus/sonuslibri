@@ -26,7 +26,9 @@ The player sits at the foot of the window. See [The player](#the-player).
 
 On the Mac, the window's name is the library's name and its folder is shown under it. If another
 copy of SonusLibri has the same library open, this window is **Read only** and the middle of the
-toolbar says which computer has it open.
+toolbar says which computer has it open. On the web page, a message says which computer has it
+open, and that changes aren't saved and discs can't be imported. The server works on the
+library again once it is restarted after the other copy has closed it.
 
 On the web page, the sidebar and the book panel hide themselves in a narrow window. The
 **Sidebar** and **Details** buttons in the toolbar show or hide them.

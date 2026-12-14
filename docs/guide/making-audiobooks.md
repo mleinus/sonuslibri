@@ -193,9 +193,9 @@ in [Settings → General](settings.md#general).
 files go to**) and how folders and files are named. By default a book in a series goes in
 `Author/Series/Book 2 - Title/`, the layout audiobook servers read series from, and one in no
 series in `Author/Title/`; the file is `Title.m4b`, or `Title, Part 2.m4b` for a book in
-several files. On the Mac the audiobooks folder starts as the Desktop. On Linux, it is the
-folder mounted as `/audiobooks`. If the folder is set to **Ask Each Time**, you choose
-it once per kind of file, for all the books made in one go.
+several files. On the Mac the audiobooks folder starts as the Desktop, and it can be set to
+**Ask Each Time**: you then choose the folder once per kind of file, for all the books made in
+one go. On Linux it is always the folder mounted as `/audiobooks`.
 
 The **Folders** and **File Names** patterns change the names with tags:
 

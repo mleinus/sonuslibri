@@ -2,7 +2,7 @@
 # (x86-64) Linux. Built when a release is tagged (v1.1.0) or by hand (Actions → Image → Run
 # workflow), not on every merge: a build of about ten minutes uses up the included minutes
 # fast. No ARM build is published; the Dockerfile still builds on an ARM computer for anyone
-# who wants one. The package is private, like the repository, until the first release.
+# who wants one.
 name: Image
 
 on:
