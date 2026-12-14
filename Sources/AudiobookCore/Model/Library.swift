@@ -266,6 +266,14 @@ package struct Library {
             removeIfEmpty(folder.deletingLastPathComponent())
             return
         }
+        delete(files: files, keeping: kept)
+    }
+
+    /// Deletes books' files that nothing lists any more (`kept` are the paths still listed):
+    /// plain files inside the library only, never its own record.
+    package func delete(files: [String], keeping kept: Set<String>) {
+        let fm = FileManager.default
+        let keptPaths = Set(kept.map { Self.real($0) ?? URL(fileURLWithPath: $0).standardizedFileURL.path })
         for path in Set(files) where holds(path) {
             guard let real = Self.real(path), !isOwn(real), !keptPaths.contains(real),
                   (try? fm.attributesOfItem(atPath: path))?[.type] as? FileAttributeType == .typeRegular else { continue }

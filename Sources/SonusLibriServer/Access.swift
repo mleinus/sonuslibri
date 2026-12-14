@@ -80,7 +80,14 @@ package struct Access: Sendable {
         return method != .get && method != .head && ["settings", "plugins", "speech"].contains(String(area))
     }
 
-    package var choice: Choice? { options.settings.string(forKey: Self.choiceKey).flatMap(Choice.init) }
+    /// How the page is protected. A password chosen but no longer kept counts as nothing chosen:
+    /// `sonuslibri reset-password`, run beside the running server, clears the password file,
+    /// while the settings this server read at its start still say "password". Setup then asks
+    /// again, instead of shutting everyone out.
+    package var choice: Choice? {
+        let kept = options.settings.string(forKey: Self.choiceKey).flatMap(Choice.init)
+        return kept == .password && !options.secrets.hasSecret(for: Password.service) ? nil : kept
+    }
     package var setupDone: Bool { options.settings.bool(forKey: Self.setupDoneKey) }
 
     package var name: String {

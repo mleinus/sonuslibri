@@ -61,9 +61,7 @@ Where made audiobooks are put, and what their folders and files are called.
 | **File names** | A pattern for the file names, built from tags |
 | **Level the volume of new books** | Off at first. [Levels](making-audiobooks.md#level-the-volume) every disc and file of a new book to −18 LUFS, so the reader doesn't get louder or quieter between discs. Each book's own Audiobook Options can choose otherwise |
 | **Audiobooks go to** (Mac) | Where made audiobooks (M4B) are written: **A Folder…** (shown as the folder chosen; your Desktop at first) or **Ask Each Time** |
-| **Music files go to** (Mac) | The same for music (M4A): **Music's Own Folder**, **Ask Each Time** or **A Folder…**. Your Music folder at first |
 | **Send to Books** (Mac) | Adds each finished audiobook to the Books app. On at first |
-| **Send to Music** (Mac) | Adds finished M4A files to the Music app's library. On at first |
 
 **Folders** and **File names** are patterns. Tags are inserted from the **Add Tag** menu (the
 **+** button on the Mac): **Author**, **Title**, **Series**, **Number in Series**, **Narrator**,
@@ -87,7 +85,6 @@ On the web page, the **Folders** card lists where the server keeps things:
 |---|---|
 | **Library** | The library. Set when the server was started |
 | **Audiobooks** | Where made audiobooks are written. Can be changed here unless it was given when the program was started |
-| **Music** | The same for music |
 | **Source: …** | A folder of audio the server may add files from. Set when the server was started; it can be read-only |
 
 Each folder has a tick, or a warning that says why it can't be written to (for a folder that
@@ -98,19 +95,19 @@ is the account that needs access to the folders.
 
 ![Settings → Services on the Mac](images/mac-settings-services.png)
 
-Services are the servers made audiobooks are sent to: **Audiobookshelf**, **Plex** and
-**Jellyfin**. The tab starts empty. See also [Sending to a server](making-audiobooks.md#send-to-server).
+Services are the servers made audiobooks are sent to: **Audiobookshelf**. The tab starts
+empty. See also [Sending to a server](making-audiobooks.md#send-to-server).
 
 | Setting | What it does |
 |---|---|
 | **Add Service** | A menu of the services not added yet. A service you pick appears with its settings and is switched on. With none added, a message says which can be added |
 | **Remove Service** | Stops sending to the service and takes it out of the tab. Its address and key are kept, should it be added again |
-| **Send books by** (Audiobookshelf) | **Uploading them** (needs only the address and token) or **Copying them into its folder** (needs the server's library folder open on this computer) |
+| **Send books by** | **Uploading them** (needs only the address and token) or **Copying them into its folder** (needs the server's library folder open on this computer) |
 | **Address** | Where the server answers, as you open it in a browser |
-| **API token** (Audiobookshelf), **Plex token** (Plex), **API key** (Jellyfin) | The key SonusLibri uses with the server. The help text says where to find it on that server. It is never shown again, and can be replaced. On the Mac, it is kept in the Mac's keychain; **Save** keeps it and **Remove** takes it away. On the web page, it is kept on the server; **Forget** takes it away |
-| **Library** (Audiobookshelf, uploading) | The Audiobookshelf book library uploads go to. **Check Connection** lists them; pick one |
-| **Library folder** | The folder the server's book library reads, as this computer sees it (a shared folder from the server). Used for Plex and Jellyfin, and for Audiobookshelf when copying. On the Mac, **Choose…** opens a folder panel |
-| **Check Connection** | Asks the server whether the address and key work, or, for a copying service, whether the library folder is there. A line says what it found |
+| **API token** | The key SonusLibri uses with the server. The help text says where to find it on that server. It is never shown again, and can be replaced. On the Mac, it is kept in the Mac's keychain; **Save** keeps it and **Remove** takes it away. On the web page, it is kept on the server; **Forget** takes it away |
+| **Library** (uploading) | The Audiobookshelf book library uploads go to. **Check Connection** lists them; pick one |
+| **Library folder** | The folder the server's book library reads, as this computer sees it (a shared folder from the server). Used when copying. On the Mac, **Choose…** opens a folder panel |
+| **Check Connection** | Asks the server whether the address and key work, and, when copying, whether the library folder is there. A line says what it found |
 | **Send each new audiobook here** | The service's switch: each new audiobook is sent there once it is made. It can't be switched on until what the service needs is filled in; a line says what is missing |
 
 On the Mac, books made earlier can be sent from the library: select them and click **Send** in
@@ -216,7 +213,7 @@ is looked up. See also [CD settings](cds.md#cd-settings).
 
 | Setting | What it does |
 |---|---|
-| **Importing → Rip as Apple Lossless (an exact copy of the disc)** | Off at first. An exact copy instead of AAC, several times as large. Discs are ripped as audiobooks, in the audiobook quality unless this is on. A music CD can be ripped as music when you import it |
+| **Importing → Rip as Apple Lossless (an exact copy of the disc)** | Off at first. An exact copy instead of AAC, several times as large. Discs are ripped as audiobooks, in the audiobook quality unless this is on |
 | **Eject each CD when it's imported** | On at first |
 | **Import the next disc of a set as soon as it's inserted** | On at first. A disc of a set already in the library rips without Import CD |
 | **Analyse each audiobook disc for chapters once it's ripped** | On at first. While the next disc rips, the last one is heard for chapter headings, so Find Chapters has them ready when the set is in |

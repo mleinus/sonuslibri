@@ -103,7 +103,7 @@
         <p class="muted">Switch on the drives SonusLibri should watch for audio CDs.</p>
         <Drives bind:drives={setup.drives.drives} locked={setup.drives.locked} />
       {:else if step === 'folders'}
-        <p class="muted">Where the library, the finished audiobooks and music are kept.</p>
+        <p class="muted">Where the library and the finished audiobooks are kept.</p>
         <Folders bind:folders={setup.folders.folders} account={setup.folders.account} locked={setup.folders.locked} />
         {#if stuck}<p class="state bad small">A folder SonusLibri must write to can't be written. Put that right, then check again.</p>{/if}
       {/if}

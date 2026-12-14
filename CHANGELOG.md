@@ -2,6 +2,28 @@
 
 What changed in SonusLibri, newest first.
 
+## 1.1 (preview)
+
+### Fixes
+
+- **Stop keeps the books already made.** Stopping a run that makes several books drops only
+  the book being made; the ones finished before it stay made, and are sent on and cleared as
+  made books are.
+- **On the web page, cleared working audio leaves the server.** Clear the Working Audio deletes
+  it ten minutes after it is cleared (Undo brings it back until then); before, it stayed on
+  the server's disk.
+- **`sonuslibri reset-password` works with the container running.** The page now asks again
+  how it is protected; before, nobody could sign in until the container was restarted.
+- The Mac app and the Linux server say the same version; the server always said 1.0.
+
+### Only what is tested
+
+- Only audiobooks (.m4b) are made: the Format choice, ripping a CD as music, the music folder
+  and Send to Music are gone for now. A book or disc saved as music is made as an audiobook.
+- Sending to Plex and Jellyfin is gone for now; Audiobookshelf stays. A Plex or Jellyfin
+  service already set up is kept, but not shown or sent to.
+- The Docker and Unraid setups no longer have a `/music` folder.
+
 ## 1.0 (preview)
 
 ### Help inside the app

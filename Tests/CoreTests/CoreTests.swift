@@ -116,9 +116,10 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
         let earlier = #"{"audio":{"preset":10,"encoder":0,"dataRate":64000,"channels":1,"sampleRate":32000,"passthrough":true},"#
             + #""format":0,"partStyle":20,"partLength":12,"evenParts":true}"#
         let options = try JSONDecoder().decode(AudiobookOptions.self, from: Data(earlier.utf8))
-        #expect(options.format == .m4a && options.partStyle == .perChapter && options.audio.preset == .custom)
+        // Music (.m4a) is made as an audiobook for now, but kept as it was saved.
+        #expect(options.format == .m4b && options.partStyle == .perChapter && options.audio.preset == .custom)
         let saved = String(decoding: try JSONEncoder().encode(options), as: UTF8.self)
-        #expect(saved.contains(#""partStyle":"per-chapter""#) && saved.contains(#""encoder":"aac""#))
+        #expect(saved.contains(#""partStyle":"per-chapter""#) && saved.contains(#""encoder":"aac""#) && saved.contains(#""format":"m4a""#))
         let rename = try JSONDecoder().decode(RenameOptions.self, from: Data(#"{"format":"Chapter %c# of %cc"}"#.utf8))
         #expect(rename.format == "Chapter {number} of {count}")
     }

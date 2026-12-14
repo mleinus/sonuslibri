@@ -14,8 +14,7 @@ runs is in the [user guide](guide/README.md).
   The image is made for Intel/AMD (x86-64) processors.
 - Space for the working library: a ripped disc takes about 50 MB as AAC, or about 300 MB as
   Apple Lossless, until its book is made. A Whisper speech model takes 150 MB to 1.6 GB.
-- A shared folder your audiobook server (Audiobookshelf, Plex, Jellyfin) reads, for the
-  finished books.
+- A shared folder your audiobook server (such as Audiobookshelf) reads, for the finished books.
 - A CD or DVD drive in the server, if you want to rip discs there.
 
 ## The folders
@@ -28,7 +27,6 @@ on your server.
 | `/config` | Settings, the password, logs | yes |
 | `/library` | The working library: ripped discs and added files, until a book is made | yes |
 | `/audiobooks` | Finished audiobooks: the folder your audiobook server reads | yes |
-| `/music` | Finished music albums, if you rip music CDs | no |
 | `/input` | Audio files to make books from. Read-only is fine: nothing in it is changed | no |
 | `/models` | Whisper speech models, fetched in Settings | if you want chapters found by listening |
 | `/dev/sr0` | The CD drive, passed in as a device | if you rip CDs |
@@ -60,7 +58,6 @@ step's fields.
 | **Settings** | Leave as is (`/mnt/user/appdata/sonuslibri`) |
 | **Library** | Leave as is, or a share with room for the discs you are working on |
 | **Audiobooks** | The share your audiobook server reads, for example `/mnt/user/media/audiobooks` |
-| **Music** | A music share, or empty if you make only audiobooks |
 | **Audio to add** | A share you drop audio files into, or empty |
 | **CD drive** | `/dev/sr0` if the server has a drive. Empty it if not |
 
@@ -96,7 +93,7 @@ On any Linux computer with Docker. Make a folder for SonusLibri, go into it, and
 docker run -d --name sonuslibri --hostname sonuslibri -p 8080:8080 \
   -e PUID=$(id -u) -e PGID=$(id -g) -e TZ=Etc/UTC \
   -v ./config:/config -v ./library:/library -v ./audiobooks:/audiobooks \
-  -v ./music:/music -v ./models:/models -v ./input:/input:ro \
+  -v ./models:/models -v ./input:/input:ro \
   --device /dev/sr0 \
   ghcr.io/mleinus/sonuslibri:edge
 ```

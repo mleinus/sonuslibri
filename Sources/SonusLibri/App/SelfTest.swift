@@ -2803,8 +2803,8 @@ enum SelfTest {
                "every plugin has a major.minor.patch version (\(all.filter { !$0.hasValidVersion }.map(\.id)))")
         expect(all.allSatisfy(\.isAppsOwn) && !TestTool().isAppsOwn, "the built-in plugins are the app's own")
         let builtIn = Plugins.registry
-        expect(!all.contains { $0.id.hasPrefix("example.") } && all.count == 18,
-               "the app has its 18 own plugins and none of the examples of docs/plugins (got \(all.count))")
+        expect(!all.contains { $0.id.hasPrefix("example.") } && all.count == 15,
+               "the app has its 15 own plugins and none of the examples of docs/plugins (got \(all.count))")
         expect(builtIn.enabled((any SpeechRecogniser).self).map(\.id) == ["mac-speech"] && ChapterListener.isOffered,
                "speech: the Mac's own recogniser is the one that is on, so listening is offered")
         expect(all.first { $0.id == "mac-speech" }.map { $0.settings.isEmpty && $0.section != .services } == true,
@@ -2816,9 +2816,9 @@ enum SelfTest {
         expect(builtIn.plugins((any DiscReader).self).count == 2 && builtIn.plugins((any DiscInfoProvider).self).count == 1
                && builtIn.plugins((any RipChecker).self).count == 4 && builtIn.plugins((any BookInfoProvider).self).count == 6
                && builtIn.plugins((any EditionFinder).self).map(\.id) == ["finna", "suomalainen"]
-               && builtIn.plugins((any OutputTarget).self).map(\.id) == ["books-app", "music-app", "audiobookshelf", "plex", "jellyfin"]
+               && builtIn.plugins((any OutputTarget).self).map(\.id) == ["books-app", "audiobookshelf"]
                && builtIn.plugins((any AudioSource).self).isEmpty,
-               "the built-in plugins: two CD readers (one careful), disc databases, four rip checks, six catalogues (two finding CD sets), Books and Music, three home servers, and no Add Music for now")
+               "the built-in plugins: two CD readers (one careful), disc databases, four rip checks, six catalogues (two finding CD sets), Books, Audiobookshelf, and for now no Add Music, Send to Music, Plex or Jellyfin")
         expect(DiscDatabasesPlugin().stored.storageKey("services") == "discServices"
                && TestTool().stored.storageKey("loud") == "plugin.selftest.tool.loud",
                "plugin settings are stored as plugin.<id>.<key>, or under the key they had before")
@@ -3078,9 +3078,9 @@ enum SelfTest {
         let earlier = #"{"audio":{"preset":10,"encoder":0,"dataRate":64000,"channels":1,"sampleRate":32000,"passthrough":true},"#
             + #""format":0,"partStyle":5,"partLength":12,"evenParts":false}"#
         let read = try? JSONDecoder().decode(AudiobookOptions.self, from: Data(earlier.utf8))
-        expect(read?.format == .m4a && read?.partStyle == .betweenChapters && read?.audio.encoder == .aac
+        expect(read?.format == .m4b && read?.partStyle == .betweenChapters && read?.audio.encoder == .aac
                && read?.audio.preset == .custom && read?.audio.sampleRate == 32_000,
-               "options saved as numbers by earlier versions are read; a quality made differently now shows as Custom")
+               "options saved as numbers by earlier versions are read (music, for now, as an audiobook); a quality made differently now shows as Custom")
         let earlierSource = try? JSONDecoder().decode(AudioSettings.self, from: Data(#"{"preset":40,"encoder":10}"#.utf8))
         expect(earlierSource?.preset == .source && earlierSource?.encoder == .heAAC, "an earlier Same as Source is read as it")
         let saved = (try? JSONEncoder().encode(AudiobookOptions(partStyle: .perChapter))).map { String(decoding: $0, as: UTF8.self) } ?? ""

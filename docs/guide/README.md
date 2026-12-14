@@ -2,7 +2,7 @@
 
 SonusLibri turns audiobook CDs and audio files into audiobooks: one `.m4b` file (or a few,
 for long books) with chapters, a cover and the book's details, ready for Apple Books,
-Audiobookshelf, Plex, BookPlayer and other players.
+Audiobookshelf, BookPlayer and other players.
 
 ![The library on the Mac](images/mac-library.png)
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What a book is made into: format, quality and how it is split; the files once made,
+  // What a book is made into: quality and how it is split; the files once made,
   // to download, and sending them to a home server.
   import { api } from '../lib/api'
   import { attempt } from '../lib/actions'
@@ -33,12 +33,6 @@
 
 {#if choices}
   <div class="form">
-    <label>Format
-      <select class="field" value={options.format} onchange={(event) => set({ format: event.currentTarget.value as AudiobookOptions['format'] })}>
-        <option value="m4b">Audiobook (.m4b)</option>
-        <option value="m4a">Audio (.m4a)</option>
-      </select>
-    </label>
     <label>Quality
       <select class="field" value={options.audio.preset} onchange={(event) => { const choice = choices!.presets.find((one) => one.id === event.currentTarget.value); if (choice) set({ audio: chosen(options.audio, choice) }) }}>
         {#each choices.presets as preset (preset.id)}<option value={preset.id}>{preset.title}</option>{/each}

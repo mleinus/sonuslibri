@@ -133,7 +133,8 @@ extension EngineServer {
 
     // MARK: Setup
 
-    /// The folders the program keeps things in, each with whether it can be written to.
+    /// The folders the program keeps things in, each with whether it can be written to. Only
+    /// audiobooks are made for now (owner, December 2026), so the music folder isn't among them.
     func foldersShown() -> [[String: Any]] {
         func entry(_ id: String, _ label: String, _ url: URL, fixed: Bool, mustWrite: Bool, readOnly: Bool = false) -> [String: Any] {
             let why = readOnly ? "It was named as read-only when the program was started." : FolderCheck.whyNotWritable(url, making: false)
@@ -144,7 +145,6 @@ extension EngineServer {
         var folders = [
             entry("library", "Library", options.library ?? engine.library.root, fixed: true, mustWrite: true),
             entry("audiobooks", "Audiobooks", options.audiobooks ?? URL(fileURLWithPath: s.audiobookPath, isDirectory: true), fixed: options.audiobooks != nil, mustWrite: true),
-            entry("music", "Music", options.music ?? URL(fileURLWithPath: s.musicPath, isDirectory: true), fixed: options.music != nil, mustWrite: false),
         ]
         for source in options.sources.enumerated() {
             folders.append(entry("source.\(source.offset)", "Source: \(source.element.lastPathComponent)", source.element, fixed: true, mustWrite: false,
@@ -173,7 +173,7 @@ extension EngineServer {
         if let why = access.whyLocked { throw HTTPError(.forbidden, message: why) }
     }
 
-    /// Takes a folder for made audiobooks or music, once it is seen that it can be written to.
+    /// Takes a folder for made audiobooks, once it is seen that it can be written to.
     private func take(_ sent: Any?, fixed: URL?, flag: String, set: (String) -> Void) throws {
         guard let sent else { return }
         if let fixed { throw Asked.cannot("That folder (\(fixed.path)) was given when the program was started (\(flag)), so it is changed there.") }
@@ -268,17 +268,13 @@ extension EngineServer {
             return ["drives": await server.drivesShown()]
         }
 
-        // The folders: all checked by writing to them; one for audiobooks or music taken when
-        // the program wasn't started with one.
+        // The folders: all checked by writing to them; the one for audiobooks taken when the
+        // program wasn't started with one.
         action(router, "/api/setup/folders") { asked in
             let server = asked.server, s = AppSettings.shared
             try server.take(asked.body["audiobooks"], fixed: server.options.audiobooks, flag: "--audiobooks") {
                 s.audiobookLocation = .path
                 s.audiobookPath = $0
-            }
-            try server.take(asked.body["music"], fixed: server.options.music, flag: "--music") {
-                s.musicLocation = .path
-                s.musicPath = $0
             }
             let folders = server.foldersShown()
             if let unwritable = folders.first(where: { $0["mustWrite"] as? Bool == true && $0["canWrite"] as? Bool == false }) {

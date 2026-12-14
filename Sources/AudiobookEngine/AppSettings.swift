@@ -232,7 +232,9 @@ package final class AppSettings {
         sourceCleanup = SourceCleanup(rawValue: defaults.string(forKey: "sourceCleanup") ?? "") ?? .ask
         afterSending = AfterSending(rawValue: defaults.string(forKey: "afterSending") ?? "") ?? .keep
         listenWhileRipping = defaults.object(forKey: "listenWhileRipping") as? Bool ?? true
-        ripMode = RipMode(rawValue: defaults.string(forKey: "ripMode") ?? "") ?? .audiobook
+        // Discs are only ripped as audiobooks for now (owner, December 2026): a saved choice of
+        // music is read as audiobook. Music comes back by reading "ripMode" here again.
+        ripMode = .audiobook
         musicImportAudio = defaults.data(forKey: "musicImportAudio").flatMap { try? JSONDecoder().decode(AudioSettings.self, from: $0) }
             ?? { var music = AudioSettings(passthrough: false); music.applyPreset(.music); return music }()
         musicLossless = defaults.object(forKey: "musicLossless") as? Bool ?? false

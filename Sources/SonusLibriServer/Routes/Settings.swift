@@ -234,7 +234,7 @@ extension EngineServer {
             ]),
             ("cds", "CDs", [
                 SettingsGroup(title: "Importing",
-                              note: "Discs are ripped as audiobooks, in the audiobook quality unless Apple Lossless is on, and sets of discs are looked up in the catalogues. A music CD can be ripped as music on its disc's page.",
+                              note: "Discs are ripped as audiobooks, in the audiobook quality unless Apple Lossless is on, and sets of discs are looked up in the catalogues.",
                               settings: discs),
             ]),
             ("services", "Services", []),

@@ -30,8 +30,10 @@ enum LinuxPlatform {
         SuomalainenPlugin(),
         // Services
         HomeServerTarget(.audiobookshelf),
-        HomeServerTarget(.plex),
-        HomeServerTarget(.jellyfin),
+        // Off for now (owner, December 2026), as in the Mac app's BuiltInPlugins: sending to
+        // Plex and Jellyfin isn't tested yet.
+        // HomeServerTarget(.plex),
+        // HomeServerTarget(.jellyfin),
     ] + speech
 
     nonisolated static let registry = PluginRegistry(plugins)

@@ -132,9 +132,9 @@ struct GreenSwitchStyle: ToggleStyle {
     }
 }
 
-/// Settings → Services: the servers made audiobooks are sent to (Audiobookshelf, Plex,
-/// Jellyfin). Only those added are shown, each with its settings and a switch that sends each
-/// new audiobook there; with none added, there is only the way to add one.
+/// Settings → Services: the servers made audiobooks are sent to (Audiobookshelf). Only those
+/// added are shown, each with its settings and a switch that sends each new audiobook there;
+/// with none added, there is only the way to add one.
 struct ServicesSettings: View {
     private var plugins: Plugins { .shared }
 
@@ -307,7 +307,7 @@ struct DiscLookupSettings: View {
             } header: {
                 Text("Importing")
             } footer: {
-                Text("Discs are ripped as audiobooks, in the audiobook quality unless Apple Lossless is on, and sets of discs are looked up in the catalogues. A music CD can be ripped as music in Import CD.")
+                Text("Discs are ripped as audiobooks, in the audiobook quality unless Apple Lossless is on, and sets of discs are looked up in the catalogues.")
                     .font(.caption)
                     .foregroundStyle(.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -461,11 +461,8 @@ struct SettingsView: View {
                 Section("Audiobooks (M4B)") {
                     locationPicker("Audiobooks go to", location: $s.audiobookLocation, path: $s.audiobookPath, allowMusicMedia: false)
                 }
-                Section("Music (M4A)") {
-                    locationPicker("Music files go to", location: $s.musicLocation, path: $s.musicPath, allowMusicMedia: true)
-                }
                 Section("After creating") {
-                    // Apps on this Mac (Books, Music); servers are in Services.
+                    // Apps on this Mac (Books); servers are in Services.
                     ForEach(Plugins.registry.plugins((any OutputTarget).self).filter { $0.section != .services }, id: \.id) { target in
                         Toggle(isOn: Binding(get: { Plugins.shared.isOn(target) }, set: { Plugins.shared.setOn(target, $0) })) {
                             VStack(alignment: .leading, spacing: 2) {

@@ -57,9 +57,6 @@ struct AudiobookOptionsSheet: View {
                     }
                 }
                 Divider()
-                Picker("Format:", selection: $options.format) {
-                    ForEach(OutputFormat.allCases.reversed()) { Text($0.title).tag($0) }
-                }
                 Picker("Encoder:", selection: Binding(get: { options.audio.encoder }, set: { e in
                     options.audio.encoder = e
                     // A fixed quality with another encoder is a custom one.

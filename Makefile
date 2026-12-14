@@ -5,7 +5,7 @@ APP      := Build/$(APP_NAME).app
 BIN      := .build/release/SonusLibri
 ARCH     := $(shell uname -m)
 
-.PHONY: all app release web test check-core check-engine check-libs check-size test-linux lock-linux compare-linux screenshot clean image run-linux try-image
+.PHONY: all app release web test check-version check-core check-engine check-libs check-size test-linux lock-linux compare-linux screenshot clean image run-linux try-image
 
 all: app
 
@@ -35,8 +35,12 @@ release: app
 	cd Build && ditto -c -k --norsrc --noextattr --noqtn --keepParent $(APP_NAME).app $(APP_NAME).zip
 	@echo "Build/$(APP_NAME).zip"
 
-test: check-core check-engine app check-libs check-size
+test: check-version check-core check-engine app check-libs check-size
 	SONUSLIBRI_FIXTURES="$(CURDIR)/Tests/Fixtures" "$(APP)/Contents/MacOS/SonusLibri" --self-test
+
+# One version for the Mac app and the Linux server: Info.plist says what AppVersion.swift says.
+check-version:
+	@tools/check-version.sh
 
 # The Mac app links what it always linked: nothing another system needs (FFmpeg, a web
 # server) finds its way in. tools/mac-libs.txt is the kept list; change it on purpose only.

@@ -41,12 +41,12 @@ extension RippingDiscs {
         #expect(RemoteServer(address: "http://kirjat.example.com", token: "abc") == nil)
         #expect(RemoteServer.whyNot(address: "http://kirjat.example.com", token: "abc")?.contains("https") == true)
         #expect(RemoteServer(address: "http://kirjat.example.com", token: "") != nil, "nothing secret is sent")
-        for home in ["192.168.1.20:8080", "172.20.0.4", "nas.local:8080", "nas.lan", "localhost:8080", "[fd00::1]:8080", "http://192.168.1.30:18081"] {
+        for home in ["192.168.1.20:8080", "172.20.0.4", "nas.local:8080", "nas.lan", "localhost:8080", "[fd00::1]:8080", "http://192.168.1.30:9090"] {
             #expect(RemoteServer(address: home, token: "abc")?.base.scheme == "http", "\(home)")
         }
         #expect(RemoteServer.whyNot(address: "mediaserver:8080", token: "abc") == nil && RemoteServer.whyNot(address: "", token: "") == nil)
         #expect(RemoteServer.whyNot(address: "pal velin", token: "") != nil)
-        #expect(RemoteServer(address: "192.168.1.30:18081/", token: "")?.base.absoluteString == "http://192.168.1.30:18081")
+        #expect(RemoteServer(address: "192.168.1.30:9090/", token: "")?.base.absoluteString == "http://192.168.1.30:9090")
         #expect(RemoteServer(address: "", token: "x") == nil && RemoteServer(address: "ftp://palvelin", token: "") == nil)
         #expect(RemoteServer(address: "pal velin", token: "") == nil)
         let asked = RemoteServer(address: "mediaserver:8080", token: " abc ")?.request("POST", "/api/discs/rip", body: ["a": 1])

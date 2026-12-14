@@ -298,7 +298,7 @@ package struct Metadata: Codable, Hashable {
     /// "Encoded with" starts as the app's name, version and system version.
     package static var defaultEncodedWith: String {
         let v = ProcessInfo.processInfo.operatingSystemVersion
-        let app = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let app = AppVersion.current
         #if os(macOS)
         let system = "macOS"
         #elseif os(Windows)
@@ -646,7 +646,14 @@ private final class EncoderRateCache: Sendable {
 package struct AudiobookOptions: Codable, Hashable {
     /// New books keep the source files' quality.
     package var audio = AudioSettings(preset: .source)
-    package var format: OutputFormat = .m4b
+    /// Only audiobooks (.m4b) are made for now (owner, December 2026): a book saved, ripped or
+    /// set as music (.m4a) is made as an audiobook. What was saved stays in `savedFormat`, so
+    /// music comes back by returning that here.
+    package var format: OutputFormat {
+        get { .m4b }
+        set { savedFormat = newValue }
+    }
+    private var savedFormat: OutputFormat = .m4b
     package var partStyle: PartStyle = .betweenFiles
     /// How many files the book is made into, as chosen on the Parts slider; nil lets its length
     /// decide (`automaticPartCount`). Either way never fewer than the longest part every player
@@ -655,6 +662,8 @@ package struct AudiobookOptions: Codable, Hashable {
     /// Level the volume (#11): every disc and file brought to one loudness when the book is
     /// created. nil follows Settings → Output (`levelByDefaultKey`); a book's own choice wins.
     package var levelVolume: Bool?
+
+    private enum CodingKeys: String, CodingKey { case audio, savedFormat = "format", partStyle, partCount, levelVolume }
 
     /// Where Settings keeps whether books are levelled unless they say otherwise.
     package static let levelByDefaultKey = "levelVolume"

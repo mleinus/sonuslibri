@@ -16,8 +16,8 @@ web page, the switch in the service's heading).
 |---|---|
 | **Metadata** | AudioSilo, Audible, Apple Books, Open Library, Finna, Suomalainen Kirjakauppa |
 | **CDs** | Disc Databases, Track Length Check, AccurateRip, CUETools Database. On the Mac, also the macOS CD Reader and Careful CD Reader. On Linux, also the CD Drive |
-| **Services** | Audiobookshelf, Plex, Jellyfin, each added with **Add Service** (on the web page also the speech plugins Whisper, Speech Server and Speech Command, whose models are in **Tools**) |
-| **Output** (Mac) | **Send to Books** and **Send to Music**, under **After creating** |
+| **Services** | Audiobookshelf, added with **Add Service** (on the web page also the speech plugins Whisper, Speech Server and Speech Command, whose models are in **Tools**) |
+| **Output** (Mac) | **Send to Books**, under **After creating** |
 
 On the Mac, the Metadata tab lists its plugins under **Catalogues**, and the CDs tab under
 **Reading and checking discs**. The Mac's own speech recognition has no switch.

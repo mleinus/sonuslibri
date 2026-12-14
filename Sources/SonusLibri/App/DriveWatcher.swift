@@ -239,32 +239,26 @@ final class DriveWatcher: NSObject {
         connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
     }
 
-    /// The settings form: what CDs are ripped as, each mode's quality and lossless choice,
-    /// ejecting and notifications.
+    /// The settings form: the quality and lossless choice, listening, ejecting and
+    /// notifications. Discs are ripped as audiobooks only for now (owner, December 2026): the
+    /// choice of music, with its quality and lossless choice, is left out.
     private func apply(_ form: [String: String]) {
         let s = AppSettings.shared
-        if let mode = form["mode"].flatMap(RipMode.init(rawValue:)) { s.ripMode = mode }
         if let preset = form["audiobookQuality"].flatMap(QualityPreset.init(rawValue:)) {
             var audio = doc.data.importAudio
             audio.applyPreset(preset)
             doc.data.importAudio = audio
         }
-        if let preset = form["musicQuality"].flatMap(QualityPreset.init(rawValue:)) {
-            var audio = s.musicImportAudio
-            audio.applyPreset(preset)
-            s.musicImportAudio = audio
-        }
         // Unticked boxes aren't sent: the form's own field says the whole form came.
         if form["form"] == "settings" {
             s.cdLossless = form["audiobookLossless"] != nil
-            s.musicLossless = form["musicLossless"] != nil
             s.ejectAfterCD = form["eject"] != nil
             s.listenWhileRipping = form["listen"] != nil
             s.notifyAfterCD = form["notify"] != nil
             if s.notifyAfterCD { Notifier.shared.requestPermission() }
         }
         doc.cdImport.followSettings()
-        note("Settings changed: ripping as \(s.ripMode.title.lowercased()).")
+        note("Settings changed.")
     }
 
     private func statusJSON() -> Data {
@@ -332,16 +326,10 @@ final class DriveWatcher: NSObject {
         \(waiting.isEmpty ? "" : "<h2>Sets waiting for discs</h2><section><ul>\(waiting)</ul></section>")
         <h2>Settings</h2>
         <form method="post" action="/settings"><input type="hidden" name="form" value="settings">
-        <fieldset><legend>Rip discs as</legend>
-        <label><input type="radio" name="mode" value="audiobook"\(checked(s.ripMode == .audiobook))> Audiobook: audiobook quality, CD sets from the catalogues</label>
-        <label><input type="radio" name="mode" value="music"\(checked(s.ripMode == .music))> Music: music quality, one file per track</label></fieldset>
         <fieldset><legend>Audiobook discs</legend>
         <label>Quality<select name="audiobookQuality">\(options(doc.data.importAudio, match: true))</select></label>
         <label><input type="checkbox" name="audiobookLossless"\(checked(s.cdLossless))> Apple Lossless (an exact copy)</label>
         <label><input type="checkbox" name="listen"\(checked(s.listenWhileRipping))> Find chapters by listening to each disc once it's ripped</label></fieldset>
-        <fieldset><legend>Music discs</legend>
-        <label>Quality<select name="musicQuality">\(options(s.musicImportAudio, match: true))</select></label>
-        <label><input type="checkbox" name="musicLossless"\(checked(s.musicLossless))> Apple Lossless (an exact copy)</label></fieldset>
         <fieldset><legend>When a disc is done</legend>
         <label><input type="checkbox" name="eject"\(checked(s.ejectAfterCD))> Eject it</label>
         <label><input type="checkbox" name="notify"\(checked(s.notifyAfterCD))> Show a notification</label></fieldset>

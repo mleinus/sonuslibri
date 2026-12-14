@@ -34,13 +34,18 @@ enum BuiltInPlugins {
         // music is wanted again.
         // MusicSelectionSource(),
         BooksAppTarget(),
-        MusicAppTarget(),
+        // Off for now (owner, December 2026): only audiobooks are made, so Send to Music comes
+        // back with music.
+        // MusicAppTarget(),
         // Listening: Apple's speech recognition (no settings, so it isn't listed in Settings)
         MacSpeech(),
         // Services
         HomeServerTarget(.audiobookshelf),
-        HomeServerTarget(.plex),
-        HomeServerTarget(.jellyfin),
+        // Off for now (owner, December 2026): sending to Plex and Jellyfin isn't tested yet.
+        // A saved Plex or Jellyfin service is then neither offered nor sent to; its settings
+        // are kept for when these lines come back.
+        // HomeServerTarget(.plex),
+        // HomeServerTarget(.jellyfin),
     ]
 
     nonisolated static let registry: PluginRegistry = {

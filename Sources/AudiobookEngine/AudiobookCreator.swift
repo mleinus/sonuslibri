@@ -131,6 +131,9 @@ package enum AudiobookCreator {
             var written: [Written] = []
             var current = ""
             var made: [UUID] = []
+            var madeTitle = ""
+            // The files of the books already made: Stop drops only what comes after them.
+            var finished = 0
             do {
                 for (j, job) in jobs.enumerated() {
                     var book = job.book
@@ -177,6 +180,8 @@ package enum AudiobookCreator {
                     doc.markCreated(book.id, files: written[firstOfBook...].map(\.url), key: Book.createdKey(of: book, parts: parts))
                     doc.creatingBooks.removeAll { $0 == book.id }
                     made.append(book.id)
+                    madeTitle = current
+                    finished = written.count
                 }
                 doc.creatingBooks = []
                 if written.isEmpty {
@@ -190,9 +195,18 @@ package enum AudiobookCreator {
                 doc.creatingBooks = []
                 doc.activity = nil
                 if case WriterError.canceled = error {
-                    for item in written { try? FileManager.default.removeItem(at: item.url) }
-                    doc.status = StatusNote(text: "Creating “\(current)” was stopped")
+                    // The book being made is dropped; those made before it in this run stay
+                    // made, and go on as made books do (sent, added to Books, cleared).
+                    for item in written[finished...] { try? FileManager.default.removeItem(at: item.url) }
                     doc.queuedAudiobooks = []
+                    if made.isEmpty {
+                        doc.status = StatusNote(text: "Creating “\(current)” was stopped")
+                    } else {
+                        let kept = Array(written[..<finished])
+                        finish(doc: doc, written: kept, books: made, title: made.count == 1 ? madeTitle : nil)
+                        let before = made.count == 1 ? "“\(madeTitle)” was made before it" : "\(made.count) audiobooks were made before it"
+                        doc.status = StatusNote(text: "Creating “\(current)” was stopped; \(before)", files: kept.map(\.url))
+                    }
                 } else {
                     doc.alert = WindowAlert(title: "“\(current)” couldn't be created", message: error.localizedDescription)
                     doc.status = StatusNote(text: "“\(current)” couldn't be created")

@@ -37,11 +37,9 @@ target; the files stay where they are.
 
 Settings → Output → After creating has a switch per target.
 
-Built in: Send to Books (M4B), Send to Music (M4A) (`MacPlugins`), and one service per home
-server, Audiobookshelf, Plex and Jellyfin (`HomeServerTarget` in `ServerPlugins`, portable;
-Settings → Services). Audiobookshelf gets each book uploaded (`POST /api/upload`, the files,
-`cover.jpg` and `metadata.json` in one form) or copied into its folder; Plex and Jellyfin get it
-copied into their library folder; each server is asked to scan with its own key
-(`HomeServerAPI`). Example:
+Built in: Send to Books (`MacPlugins`), and the Audiobookshelf service (`HomeServerTarget` in
+`ServerPlugins`, portable; Settings → Services). Audiobookshelf gets each book uploaded
+(`POST /api/upload`, the files, `cover.jpg` and `metadata.json` in one form) or copied into its
+folder, and is asked to scan with its key (`HomeServerAPI`). Example:
 `ChapterListFile` writes `Book.chapters.txt` beside each file, reading the chapters back with
 `AudioProbe.probe(file).chapters`.

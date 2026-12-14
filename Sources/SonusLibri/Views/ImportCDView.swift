@@ -15,14 +15,9 @@ struct ImportCDView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Import CD").font(.headline)
-                Spacer()
-                // Each keeps its own quality; audiobooks are also looked for as CD sets.
-                SegmentedBar("Rip as", selection: $session.music, options: [(false, "Audiobook"), (true, "Music")])
-                .help("Audiobook: audiobook quality, CD sets from the catalogues, tagged as an audiobook. Music: music quality, one file per track.")
-                .disabled(session.importing)
-            }
+            // Discs are ripped as audiobooks only for now (owner, December 2026): the Audiobook /
+            // Music switch (`session.music`) is left out.
+            Text("Import CD").font(.headline)
             if remote.server != nil {
                 // A server's drive beside this Mac's: the disc is ripped where the drive is.
                 SegmentedBar("Drive", selection: $remote.chosen, options: [(false, "This Mac"), (true, remote.name)])
