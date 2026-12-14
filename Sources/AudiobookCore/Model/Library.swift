@@ -23,14 +23,35 @@ package struct Library {
     /// and books are recognised by their folders' paths.
     package init(root: URL) {
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        // realpath, not resolvingSymlinksInPath: that one turns /private/var back into /var.
-        if let real = realpath(root.path, nil) {
-            self.root = URL(fileURLWithPath: String(cString: real), isDirectory: true)
-            free(real)
-        } else {
-            self.root = root.standardizedFileURL
-        }
+        self.root = Self.realPath(root.path).map { URL(fileURLWithPath: $0, isDirectory: true) } ?? root.standardizedFileURL
     }
+
+    /// A path with its links followed, or nil when nothing is there. realpath, not
+    /// resolvingSymlinksInPath: that one turns /private/var back into /var.
+    private static func realPath(_ path: String) -> String? {
+        guard let real = realpath(path, nil) else { return nil }
+        defer { free(real) }
+        return String(cString: real)
+    }
+
+    /// What a throwaway library's folder is called, before a number of its own.
+    package static let throwawayPrefix = "SonusLibri Demo "
+
+    /// A fresh library in the temporary folder, for pictures (`--screenshot`) and demo books,
+    /// so they never write into the person's. The settings keep nothing about it.
+    package static func throwaway() -> Library {
+        Library(root: FileManager.default.temporaryDirectory.appendingPathComponent(throwawayPrefix + UUID().uuidString, isDirectory: true))
+    }
+
+    /// Whether a library folder is a throwaway one (`throwaway()`), still there or not.
+    package static func isThrowaway(_ path: String) -> Bool {
+        let folder = URL(fileURLWithPath: path)
+        guard folder.lastPathComponent.hasPrefix(throwawayPrefix),
+              let temporary = realPath(FileManager.default.temporaryDirectory.path) else { return false }
+        return realPath(folder.deletingLastPathComponent().path) == temporary
+    }
+
+    package var isThrowaway: Bool { Self.isThrowaway(root.path) }
 
     package var staging: URL { root.appendingPathComponent(Self.stateFolder, isDirectory: true) }
 
@@ -42,13 +63,8 @@ package struct Library {
         let raw = path.split(separator: "/", omittingEmptySubsequences: true)
         guard path.hasPrefix("/"), let name = raw.last, !raw.contains(where: { $0 == ".." || $0 == "." }) else { return false }
         if (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType == .typeSymbolicLink { return false }
-        func real(_ p: String) -> String? {
-            guard let r = realpath(p, nil) else { return nil }
-            defer { free(r) }
-            return String(cString: r)
-        }
-        guard let folder = real(raw.dropLast().map(String.init).reduce("") { $0 + "/" + $1 }.ifEmpty("/")),
-              let base = real(root.path) else { return false }
+        guard let folder = Self.realPath(raw.dropLast().map(String.init).reduce("") { $0 + "/" + $1 }.ifEmpty("/")),
+              let base = Self.realPath(root.path) else { return false }
         return (folder + "/" + name).hasPrefix(base + "/")
     }
     /// Added audio and pictures waiting in the staging folder for their book to be written.

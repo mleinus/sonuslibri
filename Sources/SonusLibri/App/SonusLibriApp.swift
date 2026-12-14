@@ -30,10 +30,7 @@ final class DocumentRegistry {
         if let i = args.firstIndex(of: "--library"), i + 1 < args.count {
             return Library(root: URL(fileURLWithPath: args[i + 1], isDirectory: true))
         }
-        if DemoBooks.requested || args.contains("--screenshot") {
-            let temp = FileManager.default.temporaryDirectory.appendingPathComponent("SonusLibri Demo \(UUID().uuidString)", isDirectory: true)
-            return Library(root: temp)
-        }
+        if DemoBooks.requested || args.contains("--screenshot") { return Library.throwaway() }
         let path = AppSettings.shared.cdRipFolder
         if path.isEmpty { Library.moveEarlierDefaultFolder() }
         return Library(root: path.isEmpty ? Library.defaultRoot : URL(fileURLWithPath: path, isDirectory: true))
