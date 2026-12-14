@@ -18,6 +18,17 @@ package final class FileSecretsStore: SecretsStore {
     }
 
     package func hasSecret(for service: String) -> Bool { secret(for: service) != nil }
+    /// Only a file read and understood says a secret isn't kept: one missing, unreadable or
+    /// damaged says nothing either way.
+    package func surelyLacks(_ service: String) -> Bool {
+        lock.withLock { _ in
+            let fm = FileManager.default
+            guard let url = [file, earlier].first(where: { fm.fileExists(atPath: $0.path) }),
+                  let data = try? Data(contentsOf: url),
+                  let all = try? JSONDecoder().decode([String: String].self, from: data) else { return false }
+            return all[service] == nil
+        }
+    }
 
     package func secret(for service: String) -> String? { lock.withLock { _ in read()[service] } }
 

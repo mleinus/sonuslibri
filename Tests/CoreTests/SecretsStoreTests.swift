@@ -30,6 +30,22 @@ import ServerPlugins
         #expect(FileSecretsStore(file: file).secret(for: "a") == nil)
     }
 
+    /// What tells the server its password was cleared on purpose: only a file read and
+    /// understood that keeps none. A missing or damaged file says nothing either way.
+    @Test func onlyAReadableFileSaysASecretIsSurelyNotKept() throws {
+        let file = newFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = FileSecretsStore(file: file)
+        #expect(!store.surelyLacks("a"), "no file: nothing is known")
+        store.setSecret("abc", for: "a")
+        #expect(!store.surelyLacks("a"))
+        FileSecretsStore(file: file).setSecret(nil, for: "a")
+        #expect(store.surelyLacks("a"), "cleared by another program: surely not kept")
+        try Data("{ not json".utf8).write(to: file)
+        #expect(!store.surelyLacks("a") && !store.hasSecret(for: "a"), "a damaged file: nothing is known")
+        #expect(MemorySecretsStore().surelyLacks("a"))
+    }
+
     @Test func fileIsOwnerOnly() throws {
         let file = newFile()
         defer { try? FileManager.default.removeItem(at: file) }

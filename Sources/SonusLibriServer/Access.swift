@@ -80,13 +80,14 @@ package struct Access: Sendable {
         return method != .get && method != .head && ["settings", "plugins", "speech"].contains(String(area))
     }
 
-    /// How the page is protected. A password chosen but no longer kept counts as nothing chosen:
-    /// `sonuslibri reset-password`, run beside the running server, clears the password file,
-    /// while the settings this server read at its start still say "password". Setup then asks
-    /// again, instead of shutting everyone out.
+    /// How the page is protected. A password chosen but surely no longer kept counts as nothing
+    /// chosen: `sonuslibri reset-password`, run beside the running server, clears it from the
+    /// secrets file, while the settings this server read at its start still say "password".
+    /// Setup then asks again, instead of shutting everyone out. A secrets file that can't be
+    /// read leaves the page locked: it doesn't open setup to everyone on the network.
     package var choice: Choice? {
         let kept = options.settings.string(forKey: Self.choiceKey).flatMap(Choice.init)
-        return kept == .password && !options.secrets.hasSecret(for: Password.service) ? nil : kept
+        return kept == .password && options.secrets.surelyLacks(Password.service) ? nil : kept
     }
     package var setupDone: Bool { options.settings.bool(forKey: Self.setupDoneKey) }
 
