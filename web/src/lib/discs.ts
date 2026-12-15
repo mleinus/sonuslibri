@@ -1,4 +1,5 @@
-import type { Activity } from './types'
+import type { OutlineRow } from './outline'
+import type { Activity, Book, Chapter, DiscCheck, TrackCheck } from './types'
 
 export interface DiscTrack {
   number: number
@@ -99,4 +100,40 @@ export function discDots(count: number | null | undefined, done: number[], now: 
     if (count || state !== 'todo') dots.push({ number, state })
   }
   return dots
+}
+
+/// Beside a disc's light: how many of its tracks are in doubt ("2 may have errors"), or the
+/// first thing found for a disc checked before its tracks were kept.
+export function doubtNote(check: DiscCheck | undefined): string {
+  if (!check || check.level === 'good') return ''
+  if (check.tracks?.length) return `${check.tracks.length} may have errors`
+  return check.notes[0] ?? ''
+}
+
+/// What a track in doubt is said to have: "Doesn't match AccurateRip or CUETools".
+export function doubtText(track: TrackCheck): string {
+  const differing = track.services.filter((one) => one.verdict === 'differs').map((one) => one.service)
+  const text = [...(differing.length ? [`doesn't match ${differing.join(' or ')}`] : []), ...track.found].join('; ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/// The tracks in doubt a chapter holds, by the disc and track of its files.
+export function doubtsOf(book: Book, chapter: Chapter): TrackCheck[] {
+  const found = chapter.files.flatMap((file) =>
+    file.disc === undefined || file.track === undefined ? [] : (book.discChecks?.[file.disc]?.tracks ?? []).filter((one) => one.track === file.track),
+  )
+  return [...new Set(found)]
+}
+
+/// Where a disc's track begins in the book, how long it is, and the chapter it is in;
+/// undefined when no file is that track (a disc kept as one file).
+export function trackStart(rows: OutlineRow[], disc: number, track: number): { row: OutlineRow; at: number; seconds: number } | undefined {
+  for (const row of rows) {
+    let at = row.start
+    for (const file of row.chapter.files) {
+      if (file.disc === disc && file.track === track) return { row, at, seconds: file.duration }
+      at += file.duration
+    }
+  }
+  return undefined
 }

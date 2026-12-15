@@ -399,6 +399,68 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
     private func be16(_ v: Int) -> Data { withUnsafeBytes(of: UInt16(v).bigEndian) { Data($0) } }
 }
 
+/// What is said of a disc whose checks found something: the tracks with the same finding
+/// together, each database's verdict for each track, and what to do.
+@Suite struct DiscReports {
+    let book = UUID()
+
+    /// Two tracks that neither database agrees with, read carefully already: three lines.
+    @Test func twoTracksNeitherDatabaseAgreesWith() {
+        let problems = [14, 15].flatMap { track in
+            ["AccurateRip", "CUETools"].map { service in
+                var problem = RipProblem(track: track, message: "Track \(track) doesn't match \(service)")
+                problem.service = service
+                return problem
+            }
+        }
+        let others = Set(1...16).subtracting([14, 15])
+        let check = DiscCheck.from(skipped: [], problems: problems, trackCount: 16,
+                                   services: [("AccurateRip", others), ("CUETools", others)], carefully: [14, 15])
+        #expect(check.level == .minor)
+        #expect(check.tracks?.map(\.track) == [14, 15])
+        #expect(check.tracks?.first?.services == [ServiceVerdict(service: "AccurateRip", verdict: .differs),
+                                                  ServiceVerdict(service: "CUETools", verdict: .differs)])
+        let report = DiscReport(book: book, disc: 1, check: check, skipped: false)
+        #expect(report.title == "Disc 1 may have read errors")
+        #expect(report.intro == "These tracks don't match other people's rips of the disc:")
+        #expect(report.text == """
+            Tracks 14 and 15 don't match AccurateRip or CUETools.
+            They were already read carefully. Clean the disc and import it again.
+            """)
+    }
+
+    /// A track cut short, one only one database disagrees with, and one the other database
+    /// has no rips of.
+    @Test func eachDatabaseSaysItsOwn() {
+        var nine = RipProblem(track: 9, message: "Track 9 doesn't match AccurateRip")
+        nine.service = "AccurateRip"
+        var eleven = RipProblem(track: 11, message: "Track 11 doesn't match CUETools")
+        eleven.service = "CUETools"
+        let short = RipProblem(track: 3, message: "Track 3 is 0:02 shorter than on the disc", severe: true,
+                               short: "0:02 shorter than on the disc")
+        let check = DiscCheck.from(skipped: [], problems: [nine, eleven, short], trackCount: 12,
+                                   services: [("AccurateRip", [1, 2, 4]), ("CUETools", [9])])
+        #expect(check.level == .severe)
+        let verdicts = Dictionary(uniqueKeysWithValues: (check.tracks ?? []).map { ($0.track, $0.services.map(\.verdict)) })
+        #expect(verdicts[3] == [.unknown, .unknown] && verdicts[9] == [.differs, .matches] && verdicts[11] == [.unknown, .differs])
+        let report = DiscReport(book: book, disc: 2, check: check, skipped: false)
+        #expect(report.title == "Disc 2 wasn't read completely")
+        #expect(report.lines == ["Track 3: 0:02 shorter than on the disc.", "Track 9 doesn't match AccurateRip.",
+                                 "Track 11 doesn't match CUETools."])
+        #expect(report.advice == "Clean the disc and import it again.")
+    }
+
+    /// Tracks that couldn't be read at all are said together, with where they may be.
+    @Test func tracksThatCouldntBeRead() {
+        let check = DiscCheck.from(skipped: ["Track 4: read error", "Track 5: read error"], problems: [], trackCount: 8, unread: [4, 5])
+        #expect(check.tracks?.map(\.found) == [["couldn't be read"], ["couldn't be read"]])
+        let report = DiscReport(book: book, disc: 3, check: check, skipped: true)
+        #expect(report.title == "Some tracks of disc 3 couldn't be imported")
+        #expect(report.lines == ["Tracks 4 and 5 couldn't be read."])
+        #expect(report.advice.hasPrefix("They may be on a dirty, scratched or partly unreadable part of the disc."))
+    }
+}
+
 @Suite struct CTDBRepairs {
     /// A made-up disc of `rows` rows (and the first row and the last row and a half CTDB
     /// leaves out), from a fixed seed.

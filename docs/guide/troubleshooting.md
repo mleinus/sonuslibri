@@ -30,17 +30,17 @@ data track). Clean the disc and import it again. For a worn disc use
 [careful reading](cds.md#careful-reading). If the drive keeps reporting a fault, try another
 drive.
 
-### The disc can't be imported, or may not have been read completely
+### The disc can't be imported, or may have read errors
 
-You see an alert titled "The disc couldn't be imported", "Some tracks couldn't be imported",
-or "Disc 2 may not have been read completely". Under it are the tracks that were skipped and
-the sentence "These tracks may be on a dirty, scratched or partly unreadable part of the
-disc."
+You see an alert titled "The disc couldn't be imported", "Some tracks of disc 2 couldn't be
+imported", "Disc 2 wasn't read completely" or "Disc 2 may have read errors". Under it are the
+tracks in doubt, and what was found of each: tracks that couldn't be read, a track shorter
+than on the disc, or tracks that don't match other people's rips (AccurateRip, CUETools). See
+[What the checks tell you](cds.md#what-the-checks-tell-you).
 
-Some tracks could not be read. The tracks that were read are kept, and the disc is not marked
-complete. Clean the disc and import it again with the
-[careful reader](cds.md#careful-reading). If two drives rip at once, the alert shows both
-reports together under "Some discs may not have been read completely".
+The tracks that were read are kept. Clean the disc and import it again; a disc read without
+the [careful reader](cds.md#careful-reading) can be read with it. If two drives rip at once,
+the alert shows both reports together under "Some discs may not have been read completely".
 
 ### The drive won't let go of the disc
 

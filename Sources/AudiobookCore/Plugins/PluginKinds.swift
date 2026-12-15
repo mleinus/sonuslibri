@@ -114,11 +114,18 @@ package struct RipProblem: Sendable, Hashable {
     /// Sound is missing (a track cut short, spots that never read the same), not only in doubt:
     /// the disc's light turns red (`DiscCheck`).
     package var severe: Bool
+    /// What was found, in a few words beside the track in the disc's report ("0:02 shorter
+    /// than on the disc"); nil when the message says it best.
+    package var short: String?
+    /// The database of other people's rips the track doesn't match (`RipChecker.service`), set
+    /// as the disc is checked; nil for what the disc's own reading found.
+    package var service: String?
 
-    package init(track: Int?, message: String, severe: Bool = false) {
+    package init(track: Int?, message: String, severe: Bool = false, short: String? = nil) {
         self.track = track
         self.message = message
         self.severe = severe
+        self.short = short
     }
 }
 
@@ -134,12 +141,16 @@ package struct RipReport: Sendable {
     /// Every track of the disc matched other people's rips exactly: nothing is left for
     /// another database to say.
     package var confirmed: Bool
+    /// The tracks that matched other people's rips, for the green boxes of the disc's report.
+    package var matched: Set<Int>
 
-    package init(problems: [RipProblem] = [], note: String? = nil, repaired: [Int: URL] = [:], confirmed: Bool = false) {
+    package init(problems: [RipProblem] = [], note: String? = nil, repaired: [Int: URL] = [:], confirmed: Bool = false,
+                 matched: Set<Int> = []) {
         self.problems = problems
         self.note = note
         self.repaired = repaired
         self.confirmed = confirmed
+        self.matched = matched
     }
 }
 
@@ -151,10 +162,14 @@ package protocol RipChecker: AudiobookPlugin {
     /// A check against a further database of other people's rips, of use only while no
     /// earlier check has confirmed the disc.
     var secondOpinion: Bool { get }
+    /// The database of other people's rips it compares with, by the name the disc's report
+    /// gives it ("AccurateRip"); nil for a check of the disc's own reading.
+    var service: String? { get }
 }
 
 extension RipChecker {
     package var secondOpinion: Bool { false }
+    package var service: String? { nil }
 }
 
 /// Asks a disc's rip checkers in turn. Once one has confirmed every track, a second opinion

@@ -3,6 +3,7 @@
   import { api } from '../lib/api'
   import { attempt, can, choosePicture, create, perform, remove, setCover } from '../lib/actions'
   import { app } from '../lib/app.svelte'
+  import { doubtNote, doubtText } from '../lib/discs'
   import { clock, counted, size } from '../lib/format'
   import { page } from '../lib/page.svelte'
   import Cover from './Cover.svelte'
@@ -87,7 +88,7 @@
               <li>
                 <span class="state {check?.level === 'severe' ? 'bad' : check?.level === 'minor' ? 'warn' : 'good'}"><Icon name={check && check.level !== 'good' ? 'alert' : 'done'} /></span>
                 <span>Disc {disc}</span>
-                <span class="muted note" title={check?.notes.join('\n')}>{check?.notes[0] ?? ''}</span>
+                <span class="muted note" title={check?.tracks?.map((one) => `Track ${one.track}: ${doubtText(one)}`).join('\n') ?? check?.notes.join('\n')}>{doubtNote(check)}</span>
                 <span class="muted">{clock(view.book.discLengths?.[disc] ?? 0)}</span>
               </li>
             {/each}

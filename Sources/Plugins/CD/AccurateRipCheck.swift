@@ -13,6 +13,7 @@ package struct AccurateRipCheck: RipChecker {
     package init() {}
     package let id = "accuraterip"
     package let name = "AccurateRip"
+    package var service: String? { "AccurateRip" }
     package let summary = "Checks each ripped track against other people's rips of the same disc (accuraterip.com)."
     package let version = "1.0.0"
     package let author = PluginAuthor.app
@@ -81,7 +82,8 @@ package struct AccurateRipCheck: RipChecker {
             RipProblem(track: track, message: "Track \(track) doesn't match AccurateRip, where other rips of this disc agree on it: "
                 + readErrors(carefully: carefully.contains(track)))
         }
-        return RipReport(problems: problems, note: note, confirmed: differing.isEmpty && accurate.count == tracks)
+        return RipReport(problems: problems, note: note, confirmed: differing.isEmpty && accurate.count == tracks,
+                         matched: Set(accurate.keys))
     }
 
     package func check(_ disc: RippedDisc) async -> RipReport {

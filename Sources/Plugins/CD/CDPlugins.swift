@@ -54,7 +54,8 @@ package struct TrackLengthCheck: RipChecker {
             let amount = Format.clock(abs(difference))
             return RipProblem(track: track.number, message: difference < 0
                 ? "Track \(track.number) is \(amount) shorter than on the disc: part of it may not have been read. Clean the disc and import it again."
-                : "Track \(track.number) is \(amount) longer than on the disc.", severe: difference < 0)
+                : "Track \(track.number) is \(amount) longer than on the disc.", severe: difference < 0,
+                short: "\(amount) \(difference < 0 ? "shorter" : "longer") than on the disc")
         }
         return RipReport(problems: problems)
     }
