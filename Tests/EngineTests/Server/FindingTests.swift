@@ -247,6 +247,8 @@ import SonusLibriServer
             #expect(notAPicture.status == .badGateway && none.status == .notFound)
             let file = try await client.ask(.get, "/api/books/\(id)/found/picture?result=\(local.id)")
             #expect(file.status == .notFound, "only a web address is fetched")
+            let used = try await client.ask(.post, "/api/books/\(id)/use-found", json: ["results": [local.id]])
+            #expect(used.status == .badGateway && used.words.contains("isn't on the web"), "nor as the book's cover: \(used.status) \(used.words)")
         }
     }
 

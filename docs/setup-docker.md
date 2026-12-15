@@ -179,6 +179,14 @@ to `172.31`, IPv6's local addresses, and the server's own computer. Anyone else 
 away. To let in another network, such as a VPN's, add its address or range (like
 `100.64.0.0/10`) in **Settings → Access → Who can reach this server → Other networks**. The
 same card lists who was **Turned away lately**, with **Approve Network** beside each address.
+Both need a password on the page: without one, anyone at home could let others in. Networks
+added before stay let in.
+
+**Set a password if the server's port can be reached from outside your home.** The server
+goes by the address a request comes from, and some Docker setups (rootless Docker, Docker
+Desktop, IPv6 turned into IPv4 by Docker) hand every request on from Docker's own address,
+which is a home one. A visitor from outside then looks like one at home, and only the password
+keeps them out.
 
 The page itself gets in by being opened, and only other programs need the token. Over plain
 `http` a browser doesn't mark which requests come from the page, so the page is given its

@@ -119,7 +119,7 @@
           {#each group.settings as setting (setting.key)}
             <SettingRow {setting} said={view.access.locked} save={(value) => save(setting.key, value)} />
             {#if setting.key === 'access.networks'}
-              <TurnedAway approve={(address) => save(setting.key, [...(Array.isArray(setting.value) ? setting.value : []), address])} />
+              <TurnedAway locked={!!setting.locked} approve={(address) => save(setting.key, [...(Array.isArray(setting.value) ? setting.value : []), address])} />
             {/if}
           {/each}
         </section>

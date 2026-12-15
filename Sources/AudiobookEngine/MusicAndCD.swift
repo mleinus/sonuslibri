@@ -405,7 +405,7 @@ extension LibraryEngine {
             // The edition's cover, when the book has none yet.
             var cover: String?
             if !chapters.isEmpty, let url = plan.coverURL ?? plan.edition?.coverURL, existing?.coverArtName == nil,
-               let image = try? await Web.data(from: url) {
+               let image = try? await Web.picture(from: url) {
                 cover = storeImage(image)
             }
             if !chapters.isEmpty {

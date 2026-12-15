@@ -83,6 +83,17 @@ package final class CDImportSession {
     package static let newBook = "new"
     package static let noEdition = "none"
 
+    /// A disc that stayed in the drive once it was imported: ejecting is switched off, or the
+    /// drive wouldn't let go of it (`why`). Until it is taken out it is said to be done, under
+    /// its own number, rather than taken for the next disc of its set.
+    private struct LeftIn {
+        var url: URL
+        var key: String
+        var disc: Int
+        var why: String?
+    }
+    @ObservationIgnored private var leftIn: LeftIn?
+
     /// Changes each time a disc is examined. Every disc without text mounts at the same
     /// "/Volumes/Audio CD", so work started for one disc checks this, not the address,
     /// before using its results.
@@ -107,6 +118,7 @@ package final class CDImportSession {
                     if let gone, gone.standardizedFileURL.path == self.cd?.url.standardizedFileURL.path {
                         self.forgetDisc()
                     }
+                    if gone == nil || gone?.standardizedFileURL.path == self.leftIn?.url.standardizedFileURL.path { self.leftIn = nil }
                     self.refresh()
                 }
             }
@@ -656,6 +668,7 @@ package final class CDImportSession {
     /// is in the library already.
     private func continueIfReady() {
         if let toc, cd != nil, let paused = doc.pausedRip(for: toc.key) { continuePaused(paused); return }
+        if sayLeftIn() { return }
         // Several CD sets and nobody to choose: none is used.
         if unattended, editionUndecided { edition = Self.noEdition }
         guard setBook != nil || unattended, AppSettings.shared.continueDiscs || unattended, !importing, !working, !editionUndecided,
@@ -713,6 +726,27 @@ package final class CDImportSession {
         rip()
     }
 
+    /// Whether the disc in the drive is the one just imported, still there: says so, and what to
+    /// put in next. The drive watcher tries once more to eject one the drive held on to.
+    private func sayLeftIn() -> Bool {
+        guard let left = leftIn, cd != nil, !importing, toc?.key == left.key, left.why == nil || !unattended else { return false }
+        disc = left.disc
+        let toGo = setRemaining
+        var said = "Disc \(left.disc) is imported"
+        if let why = left.why { said += ", but the disc couldn't be ejected: \(why.hasSuffix(".") ? String(why.dropLast()) : why)" }
+        said += ". Take it out"
+        if toGo.count == 1 {
+            said += " and insert disc \(toGo[0]), the last one of \(bookLabel)."
+        } else if setBook != nil {
+            said += " and insert another disc of \(bookLabel)." + (toGo.isEmpty ? "" : " Still to go: \(CDRip.discList(toGo)).")
+        } else {
+            said += "."
+        }
+        if left.why == nil { said += " To have discs ejected by themselves, turn on “Eject each CD when it's imported” in Settings → CDs." }
+        errorText = said
+        return true
+    }
+
     /// The drive watcher leaves a disc it won't rip: it says why and ejects it (the disc being
     /// set up, or the one given), so the next can go in.
     private func skipUnattended(_ reason: String, disc given: AudioCD? = nil) {
@@ -749,7 +783,7 @@ package final class CDImportSession {
                             title: title, author: author, narrator: narrator, disc: disc, discCount: discCount,
                             match: match,
                             toc: toc, edition: chosenEdition, coverURL: cover?.candidate.imageURL, music: music)
-        let imported = discLabel, bookName = bookLabel
+        let imported = discLabel, bookName = bookLabel, number = disc, key = toc?.key
         let started = doc.importCD(cd, plan) { [weak self] outcome in
             guard let self else { return }
             // What the book still needs, now that this disc is in (without discs still ripping
@@ -784,10 +818,12 @@ package final class CDImportSession {
             // that it can be ejected by hand.
             if AppSettings.shared.ejectAfterCD {
                 do { try Plugins.discReader.eject(cd) } catch {
+                    leftIn = key.map { LeftIn(url: cd.url, key: $0, disc: number, why: error.localizedDescription) }
                     refresh()
                     errorText = "The disc couldn't be ejected: \(error.localizedDescription)"
                 }
             } else {
+                leftIn = key.map { LeftIn(url: cd.url, key: $0, disc: number) }
                 refresh()
             }
             continueIfReady()

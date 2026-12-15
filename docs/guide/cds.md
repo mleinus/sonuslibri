@@ -275,6 +275,11 @@ imported), or by itself when the import is done with **Eject each CD when it's i
 (**Eject when done** in Import CD). On the Mac, it is also ejected with **Audiobook → Eject** and
 with **Eject Disc** in the drive watcher's menu.
 
+With that setting off, the disc stays in the drive when its import is done, and you are told
+to take it out: "Disc 5 is imported. Take it out and insert another disc of “*the book*”." The
+Mac app and the server each have the setting: for a disc in the server's drive, it is the one
+in the server's own page, in **Settings → CDs**.
+
 ## CD settings
 
 Settings → CDs is described in [Settings](settings.md#cds). In short, what each one changes in

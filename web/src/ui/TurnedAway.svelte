@@ -3,7 +3,7 @@
   import { api, words } from '../lib/api'
   import { seenAt, type TurnedAway } from '../lib/settings'
 
-  let { approve }: { approve: (address: string) => Promise<unknown> } = $props()
+  let { approve, locked = false }: { approve: (address: string) => Promise<unknown>; locked?: boolean } = $props()
 
   let seen = $state<TurnedAway[]>([])
   let problem = $state('')
@@ -42,7 +42,7 @@
               <tr>
                 <td><code>{away.address}</code></td>
                 <td class="muted small">{seenAt(away)}</td>
-                <td><button class="btn" onclick={() => take(away.address)}>Approve Network</button></td>
+                <td><button class="btn" disabled={locked} onclick={() => take(away.address)}>Approve Network</button></td>
               </tr>
             {/each}
           </tbody>

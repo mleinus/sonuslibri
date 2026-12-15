@@ -228,6 +228,71 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// Rips disc 1 of a set of three and waits until the disc, still in the drive, is worked
+    /// out again.
+    private static func ripFirstOfThree(_ engine: LibraryEngine, title: String, table: Int) async {
+        let session = engine.cdImport
+        #expect(await examine(session, tracks: 2, table: table))
+        session.title = title
+        session.discCountText = "3"
+        session.rip()
+        #expect(await FakePlatform.wait(seconds: patience) {
+            engine.rips.isEmpty && engine.data.books.contains { $0.metadata.title == title }
+        })
+        #expect(await FakePlatform.wait(seconds: 10) { session.cd != nil && !session.working })
+        try? await Task.sleep(for: .milliseconds(300))
+    }
+
+    /// With ejecting switched off, the disc just ripped is still in the drive: it is said to be
+    /// done and to be taken out, under its own number, not taken for the next disc of the set.
+    /// Found on the server: disc 5 left in was said not to be disc 6.
+    @Test func aDiscLeftInAfterItsRipIsToBeTakenOut() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let ejects = AppSettings.shared.ejectAfterCD
+        AppSettings.shared.ejectAfterCD = false
+        defer { AppSettings.shared.ejectAfterCD = ejects }
+        let session = engine.cdImport
+        defer { session.endSet(); FakeDiscReader.shared.removeAll() }
+        await Self.ripFirstOfThree(engine, title: "Left In Of Three", table: 71)
+        let said = session.errorText ?? "-"
+        #expect(said.hasPrefix("Disc 1 is imported. Take it out and insert another disc of “Left In Of Three”."), "got \(said)")
+        #expect(said.contains("Still to go: 2, 3."), "got \(said)")
+        #expect(said.contains("Eject each CD when it's imported"), "says what ejects it by itself: \(said)")
+        #expect(session.disc == 1, "the disc in the drive has its own number (got \(session.disc))")
+        // Taken out, the next disc goes in as the next of the set, by itself.
+        FakeDiscReader.shared.removeAll()
+        #expect(await FakePlatform.wait { session.cd == nil })
+        #expect(session.disc == 2 && session.errorText == nil)
+        FakeDiscReader.shared.insert(tracks: 3, table: 72)
+        #expect(await FakePlatform.wait(seconds: Self.patience) {
+            engine.rips.isEmpty && engine.data.books.first { $0.metadata.title == "Left In Of Three" }?.importedDiscs == [1, 2]
+        })
+        FakeDiscReader.shared.removeAll()
+        _ = await FakePlatform.wait(seconds: 10) { session.cd == nil && !session.working && !session.checkingChannels }
+        try? await Task.sleep(for: .milliseconds(300))
+        engine.closeLibrary()
+    }
+
+    /// A drive that won't let go of the disc says why, and goes on saying it once the disc,
+    /// still in, has been looked at again.
+    @Test func whyADiscCouldntBeEjectedStaysSaid() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = engine.cdImport
+        defer { session.endSet(); FakeDiscReader.shared.removeAll() }
+        FakeDiscReader.shared.wontEject = "The drive is holding the disc: its tray is locked."
+        await Self.ripFirstOfThree(engine, title: "Held Of Three", table: 73)
+        let said = session.errorText ?? "-"
+        #expect(said.hasPrefix("Disc 1 is imported, but the disc couldn't be ejected: The drive is holding the disc: its tray is locked. Take it out"), "got \(said)")
+        #expect(!said.contains("Eject each CD"), "ejecting is on already: \(said)")
+        #expect(session.disc == 1)
+        FakeDiscReader.shared.removeAll()
+        _ = await FakePlatform.wait(seconds: 10) { session.cd == nil && !session.working && !session.checkingChannels }
+        try? await Task.sleep(for: .milliseconds(300))
+        engine.closeLibrary()
+    }
+
     /// Re-check looks at the drive anew: it finds a disc the drive didn't tell of, and the disc
     /// shown, still there, stays the disc shown and is looked up again.
     @Test func reCheckFindsADiscTheDriveDidntTellOf() async throws {

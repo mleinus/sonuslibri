@@ -350,7 +350,7 @@ extension EngineServer {
             var cover: Data?
             if let one = try from(.cover), let url = one.result.coverURL {
                 do {
-                    cover = try await Web.data(from: url)
+                    cover = try await Web.picture(from: url, service: one.result.source)
                     sources[.cover] = one.result.source
                 } catch {
                     throw HTTPError(.badGateway, message: "The cover from \(one.result.source) couldn't be downloaded: \(error.localizedDescription)")

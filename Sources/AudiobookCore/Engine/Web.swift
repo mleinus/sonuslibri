@@ -62,6 +62,15 @@ package enum Web {
         return answer.data
     }
 
+    /// A picture, from where a catalogue's answer said it is: from the web only. An answer
+    /// naming a file of this computer, or anything else, is refused.
+    package static func picture(from url: URL, service: String = "The catalogue") async throws -> Data {
+        guard ["http", "https"].contains(url.scheme?.lowercased()) else {
+            throw MessageError(message: "\(service)'s picture isn't on the web.")
+        }
+        return try await data(from: url, service: service)
+    }
+
     /// A successful answer read as a JSON object.
     package static func json(from url: URL, service: String = "The catalogue", timeout: TimeInterval = 20) async throws -> [String: Any] {
         let data = try await data(from: url, service: service, accept: "application/json", timeout: timeout)

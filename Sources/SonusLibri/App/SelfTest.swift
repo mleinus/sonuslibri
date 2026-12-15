@@ -2882,6 +2882,8 @@ enum SelfTest {
         expect(Web.userAgent.hasPrefix("SonusLibriForMac/v") && Web.userAgent == "\(DiscLookup.clientName)/\(DiscLookup.clientVersion)"
                && read?["ok"] as? Bool == true,
                "web requests name the app and its version, and a local file is read like an answer")
+        let notFromTheWeb = try? await Web.picture(from: local)
+        expect(notFromTheWeb == nil, "a catalogue's picture is fetched from the web only, never from a file of this Mac")
         checkDiscPositions()
         let all = Plugins.registry.all
         expect(Set(all.map(\.id)).count == all.count && all.allSatisfy { !$0.name.isEmpty && !$0.summary.isEmpty },

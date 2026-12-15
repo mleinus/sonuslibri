@@ -338,6 +338,23 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
         #expect(first == UInt32((AccurateRip.skippedFrames...long.count).reduce(0, +)))
     }
 
+    /// A last track shorter than the five sectors left out of its end has nothing to weigh.
+    @Test func aLastTrackOfAFewSectorsHasNoChecksum() {
+        let short = [UInt32](repeating: 1, count: AccurateRip.skippedFrames - 1)
+        let (v1, v2) = AccurateRip.checksums(short, isFirst: false, isLast: true)
+        #expect(v1 == 0 && v2 == 0)
+    }
+
+    /// A catalogue's answer says where a picture is; only an address on the web is fetched.
+    @Test func aPictureIsFetchedFromTheWebOnly() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("picture-\(UUID().uuidString).png")
+        try Data([0x89, 0x50, 0x4E, 0x47]).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        await #expect(throws: MessageError.self) { try await Web.picture(from: file) }
+        let found = await CoverSearch.fetch([CoverCandidate(imageURL: file, source: "Test")])
+        #expect(found.isEmpty)
+    }
+
     @Test func offsetsFollowOneFromAnother() {
         var seed: UInt32 = 12345
         let frames = (0..<5000).map { _ in seed = seed &* 1_664_525 &+ 1_013_904_223; return seed }

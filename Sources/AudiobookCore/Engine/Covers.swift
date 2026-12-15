@@ -49,7 +49,7 @@ package enum CoverSearch {
         await withTaskGroup(of: (Int, Fetched?).self) { group in
             for (i, c) in candidates.enumerated() {
                 group.addTask {
-                    guard let data = try? await Web.data(from: c.imageURL), !data.isEmpty else { return (i, nil) }
+                    guard let data = try? await Web.picture(from: c.imageURL), !data.isEmpty else { return (i, nil) }
                     return (i, Fetched(candidate: c, data: data, size: ImageSize.of(data) ?? c.size))
                 }
             }
