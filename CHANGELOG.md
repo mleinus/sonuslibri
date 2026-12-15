@@ -3,6 +3,26 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.3 (9)
+
+### Fixes
+
+- **A disc being ripped no longer shows under Discs to Continue in the Queue.** Its ✕ there
+  threw away the tracks already ripped while the rip went on. Only discs that were stopped
+  part-way are listed, and a disc ripping now can't be thrown away as one.
+- **Opening a book whose first disc is still being ripped no longer makes the window grow**
+  thousands of points tall. Its "Drag Your Audiobook Here" text was measured as if a few
+  points wide.
+- **Create All Not Yet Created: Wait for the Discs makes the other books.** Waiting for a CD
+  set's missing discs left every book unmade, the finished ones too.
+- **The Import CD window's Import button stays in reach** with Tracks & Quality open in a
+  short window: the window's middle scrolls instead of hanging below the window's edge.
+- **On the web page, files and folders with spaces in their names keep them.** Sent from a
+  browser or picked from the server's folders, "01 Chapter One.mp3" arrived as
+  "01+Chapter+One.mp3".
+- **On the web page, the list view's group headings run across the row** instead of being
+  squeezed into the first column.
+
 ## 1.3 (8)
 
 ### The careful reader steps in by itself

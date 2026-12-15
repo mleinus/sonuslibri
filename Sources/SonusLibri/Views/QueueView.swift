@@ -157,9 +157,10 @@ struct QueuePane: View {
                     }
                 }
             }
-            if !doc.pausedRips.isEmpty {
+            // Not the disc ripping now: its journal is kept as it goes, and it shows above.
+            if !doc.waitingRips.isEmpty {
                 Section("Discs to Continue") {
-                    ForEach(doc.pausedRips) { paused in
+                    ForEach(doc.waitingRips) { paused in
                         line(symbol: "opticaldisc", title: paused.label,
                              detail: paused.toContinue, removeHelp: RipJournal.throwAwayHelp) {
                             doc.discardPausedRip(paused.discKey)

@@ -16,7 +16,8 @@
     }
     .sheet { padding: 28px 28px 60px 16px; display: grid; gap: 18px; max-width: 760px; h2 { font-size: 18px; font-weight: 650; } }
   }
-  .group {
+  /* Cards of Settings, Setup, Review and a disc; not the lists' group rows (tr.group). */
+  .panel.group {
     padding: 18px 20px; display: grid; gap: 14px;
     h3 { font-size: 14px; font-weight: 650; }
     h4 { font-size: 13px; font-weight: 600; }
@@ -53,7 +54,7 @@
     summary { cursor: pointer; }
   }
   /* No service added yet: only the way to add one. */
-  .group.none {
+  .panel.group.none {
     justify-items: center; text-align: center; gap: 8px; padding: 36px 20px;
     > svg { width: 28px; height: 28px; color: var(--muted); }
     p { max-width: 46ch; }

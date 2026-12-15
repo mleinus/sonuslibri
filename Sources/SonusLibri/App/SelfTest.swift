@@ -1398,6 +1398,8 @@ enum SelfTest {
         checkAddingAgain()
         checkSourceCleanup()
         checkWindowMinimum()
+        checkEmptyBookWindow()
+        checkSheetFitsWindow()
         checkFolderRenaming()
         checkRipJournal()
         checkPictureSize()
@@ -1803,6 +1805,74 @@ enum SelfTest {
         expect(widths.least >= widths.needed, "the library window is never narrower than its columns with the book details open "
                + "(least width \(Int(widths.least)), columns need \(Int(widths.needed)))")
         window.close()
+    }
+
+    /// A book opened before it has chapters, as one whose first disc is still ripping: the
+    /// window needn't grow. Its "Drag Your Audiobook Here" text was measured as if a few points
+    /// wide, a word or less a line, and the window grew thousands of points tall to fit it.
+    @MainActor private static func checkEmptyBookWindow() {
+        let fm = FileManager.default
+        let library = Library(root: fm.temporaryDirectory.appendingPathComponent("emptybook-\(UUID().uuidString)", isDirectory: true))
+        defer { try? fm.removeItem(at: library.root) }
+        let doc = LibraryDocument(library: library)
+        var book = Book(audiobookOptions: doc.data.audiobookOptions)
+        book.metadata.title = "Still Ripping"
+        doc.edit { $0.books.append(book) }
+        doc.openBook(book.id)
+        let host = NSHostingController(rootView: LibraryWindow(doc: doc))
+        host.sizingOptions = [.minSize]
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 680),
+                              styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = host
+        window.setContentSize(NSSize(width: 1080, height: 680))
+        var least = window.contentMinSize.height, steady = 0
+        let giveUp = Date(timeIntervalSinceNow: 10)
+        while steady < 5, Date() < giveUp {
+            window.layoutIfNeeded()
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+            steady = window.contentMinSize.height == least ? steady + 1 : 0
+            least = window.contentMinSize.height
+        }
+        expect(least <= 680, "a book opened before its first chapter doesn't make the window taller (least height \(Int(least)))")
+        window.close()
+    }
+
+    /// A sheet taller than the window it hangs from is cut to the window's height, its middle
+    /// scrolling, and a short sheet keeps its own height. The Import CD sheet with Tracks &
+    /// Quality open hung below a 680-point window, its Import button out of reach.
+    @MainActor private static func checkSheetFitsWindow() {
+        func shown(middle: CGFloat) -> (sheet: CGFloat, room: CGFloat) {
+            let parent = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 400),
+                                  styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+            parent.isReleasedWhenClosed = false
+            let host = NSHostingController(rootView: VStack(spacing: 12) {
+                Text("A Sheet")
+                ScrollView { Color.clear.frame(width: 300, height: middle) }
+                Button("Done") {}
+            }
+            .padding(20)
+            .fitsInSheetWindow())
+            host.sizingOptions = [.preferredContentSize]
+            let sheet = NSWindow(contentViewController: host)
+            sheet.isReleasedWhenClosed = false
+            parent.beginSheet(sheet)
+            var height = sheet.frame.height, steady = 0
+            let giveUp = Date(timeIntervalSinceNow: 10)
+            while steady < 5, Date() < giveUp {
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+                steady = sheet.frame.height == height ? steady + 1 : 0
+                height = sheet.frame.height
+            }
+            let room = parent.contentLayoutRect.height
+            parent.endSheet(sheet)
+            parent.close()
+            return (height, room)
+        }
+        let tall = shown(middle: 900), short = shown(middle: 100)
+        expect(tall.sheet <= tall.room + 1 && tall.sheet > 300,
+               "a sheet taller than its window is the window's height, its middle scrolling (sheet \(Int(tall.sheet)), window \(Int(tall.room)))")
+        expect(short.sheet > 150 && short.sheet < 260, "a short sheet keeps its own height (sheet \(Int(short.sheet)))")
     }
 
     /// The player bar's scrubber can be dragged before anything is loaded: nothing moves.

@@ -1,4 +1,4 @@
-import { api, words } from './api'
+import { api, query, words } from './api'
 import { page } from './page.svelte'
 import { batchId, sendable, type Picked, type Sendable } from './sending'
 
@@ -70,8 +70,7 @@ class Uploads {
     try {
       for (const [index, one] of send.entries()) {
         this.job = { name: one.name, at: index + 1, of: send.length, fraction: sent / total }
-        const query = new URLSearchParams({ name: one.name, folder: one.folder })
-        await this.put(`/api/uploads/${batch}?${query}`, one.file, (loaded) => {
+        await this.put(`/api/uploads/${batch}?${query({ name: one.name, folder: one.folder })}`, one.file, (loaded) => {
           if (this.job) this.job.fraction = (sent + loaded) / total
         })
         sent += one.file.size
