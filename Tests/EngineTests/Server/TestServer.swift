@@ -16,8 +16,9 @@ import SonusLibriServer
         try await withServer(listen: listen, access: access) { client, server in try await body(client, server.engine) }
     }
 
+    /// `peer` is the address each request comes from: one on the home network unless said.
     static func withServer(listen: String = "127.0.0.1", access: String? = nil, sources: [URL] = [], readOnly: [URL] = [], discs: Bool = false,
-                           clock: TestClock? = nil, largestUpload: Int? = nil,
+                           clock: TestClock? = nil, largestUpload: Int? = nil, peer: TestPeer = TestPeer(),
                            _ body: @MainActor @Sendable (any TestClientProtocol, EngineServer) async throws -> Void) async throws {
         let (engine, _, root) = FakePlatform.engine()
         var options = ServerOptions(config: root.appendingPathComponent("config", isDirectory: true))
@@ -32,6 +33,8 @@ import SonusLibriServer
         options.passwordRounds = 1000
         if let clock { options.now = { clock.now } }
         if let largestUpload { options.largestAudioUpload = largestUpload }
+        // The test router has no network under it: the address is the test's.
+        options.peer = { _ in peer.address }
         // Each server its own kept choices: the tests run side by side.
         options.settings = MemorySettingsStore()
         options.secrets = MemorySecretsStore()
@@ -58,7 +61,24 @@ import SonusLibriServer
     struct Missing: Error { var what: String }
 }
 
+/// Where a test's requests come from; moved by the test between them.
+final class TestPeer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var kept: String
+    init(_ address: String = "192.168.1.20") { kept = address }
+    var address: String {
+        get { lock.withLock { kept } }
+        set { lock.withLock { kept = newValue } }
+    }
+}
+
 extension TestResponse {
+    /// The session cookie the answer sets, as a browser sends it back.
+    var cookie: String? {
+        guard let set = headers[.setCookie], let pair = set.split(separator: ";").first else { return nil }
+        return String(pair)
+    }
+
     /// The answer's JSON object; empty when it isn't one.
     var json: [String: Any] {
         (try? JSONSerialization.jsonObject(with: Data(buffer: body))) as? [String: Any] ?? [:]
@@ -68,6 +88,13 @@ extension TestResponse {
 }
 
 extension TestClientProtocol {
+    /// What a page gets by opening a server without a password: its session cookie.
+    func pass(host: String = "localhost:8080") async throws -> String {
+        let answer = try await ask(.post, "/api/session", host: host, json: [:])
+        guard answer.status == .ok, let cookie = answer.cookie else { throw TestServer.Missing(what: "the page's pass: \(answer.status) \(answer.words)") }
+        return cookie
+    }
+
     /// A request as a browser on this computer makes it.
     func ask(_ method: HTTPRequest.Method = .get, _ uri: String, host: String = "localhost:8080", origin: String? = nil,
              cookie: String? = nil, json: [String: Any]? = nil, range: String? = nil, ifNoneMatch: String? = nil,

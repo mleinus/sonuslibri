@@ -1,7 +1,10 @@
 <script lang="ts">
-  // The token another program (the Mac app) uses this server with. It is shown once, when made.
+  // The token another program (the Mac app) uses this server with. It is shown once, when created.
   import { api, words } from '../lib/api'
   import Icon from './Icon.svelte'
+
+  /// The page is open to everyone on the network: anyone here can replace the token.
+  let { open = false }: { open?: boolean } = $props()
 
   let kept = $state<{ exists: boolean; why?: string } | null>(null)
   let token = $state('')
@@ -51,13 +54,13 @@
 </script>
 
 <div class="access">
-  <p class="muted">The Mac app can import CDs with this server's drive. It needs this server's address and a token made here.</p>
+  <p class="muted">The Mac app can import CDs with this server's drive. It needs this server's address and a token created here.</p>
   {#if kept?.why}
     <p class="state small"><Icon name="lock" />{kept.why}</p>
   {:else if kept}
     <p class="row wrap"><span class="muted">Address</span><code>{location.origin}</code></p>
     {#if token}
-      <div class="well">
+      <div class="well confirm">
         <p class="row">
           <input class="field grow" readonly aria-label="The token" value={token} onfocus={(event) => event.currentTarget.select()} />
           <button class="btn" onclick={copy}>Copy</button>
@@ -70,18 +73,19 @@
     {#if replacing}
       <div class="well confirm">
         <p>The program using the old token stops reaching this server until it is given the new one.</p>
-        <p class="row wrap"><button class="btn danger" onclick={make}>Make a New Token</button><button class="btn" onclick={() => (replacing = false)}>Keep the Old One</button></p>
+        <p class="row wrap"><button class="btn danger" onclick={make}>Create a New Token</button><button class="btn" onclick={() => (replacing = false)}>Keep the Old One</button></p>
       </div>
     {:else}
       <p class="row wrap">
         {#if kept.exists}
-          <button class="btn" onclick={() => (replacing = true)}>Make a New Token…</button>
+          <button class="btn" onclick={() => (replacing = true)}>Create a New Token…</button>
           <button class="btn danger" onclick={remove}>Take the Token Away</button>
         {:else}
-          <button class="btn primary" onclick={make}>Make a Token</button>
+          <button class="btn primary" onclick={make}>Create a Token</button>
         {/if}
       </p>
     {/if}
+    {#if open}<p class="muted small">Without a password, anyone who can open this page can create a new token here, and the old one then stops working.</p>{/if}
   {/if}
   {#if note}<p class="state good small" role="status">{note}</p>{/if}
   {#if problem}<p class="state bad small" role="alert">{problem}</p>{/if}

@@ -23,8 +23,17 @@ class App {
   constructor() {
     onSignedOut(() => {
       this.disconnect()
-      if (this.about) this.about.signedIn = false
+      if (!this.about) return
+      this.about.signedIn = false
+      // Without a password the page only opens its session again: the server forgot it on restarting.
+      if (this.about.access === 'open') void this.reopen()
     })
+  }
+
+  private reopening: Promise<void> | null = null
+  private reopen(): Promise<void> {
+    this.reopening ??= this.start().finally(() => (this.reopening = null))
+    return this.reopening
   }
 
   /// Where the page stands: what to show before the library can be.
@@ -38,7 +47,13 @@ class App {
 
   async start() {
     try {
-      this.about = await api.get<About>('/api/about')
+      const about = await api.get<About>('/api/about')
+      // Without a password the page gets in by being opened; another program needs the token.
+      if (about.access === 'open' && !about.signedIn) {
+        await api.post('/api/session')
+        about.signedIn = true
+      }
+      this.about = about
       this.problem = ''
     } catch (error) {
       this.problem = error instanceof Error ? error.message : String(error)
@@ -89,6 +104,11 @@ class App {
       }
       api.get<About>('/api/about').then((about) => {
         this.about = about
+        if (about.access === 'open' && !about.signedIn && this.stream === stream) {
+          this.stream = null
+          stream.close()
+          return void this.reopen()
+        }
         then(this.stage)
       }, () => then(null))
     }

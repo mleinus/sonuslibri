@@ -30,7 +30,7 @@
     & + & { padding-top: 14px; border-top: 1px solid var(--line); }
     &.wide { grid-template-columns: minmax(0, 1fr); }
     &.off label { color: var(--muted); }
-    .about { display: grid; gap: 2px; label { font-weight: 550; } }
+    .about { display: grid; gap: 2px; label, .title { font-weight: 550; } }
     .control { display: grid; justify-items: end; gap: 8px; min-width: 0; }
     &.wide .control { justify-items: stretch; }
     .number { width: 96px; text-align: right; }
@@ -40,6 +40,8 @@
     input:disabled, select:disabled { opacity: 0.55; cursor: default; }
     .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 14px; label { display: flex; gap: 8px; align-items: center; } input { accent-color: var(--accent); } }
     .rows td { padding: 4px 8px 4px 0; vertical-align: middle; &:last-child { width: 1%; padding-right: 0; } }
+    /* The address and when it was seen stay side by side, the button at the end. */
+    .seen td:first-child { width: 1%; white-space: nowrap; padding-right: 24px; }
     .address { overflow-wrap: anywhere; }
     .add { display: grid; gap: 8px; }
   }

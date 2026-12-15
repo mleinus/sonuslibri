@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { control, features, sectionsWithPlugins, writable, type Plugin, type Section, type Setting } from './settings'
+import { control, features, sectionsWithPlugins, seenAt, writable, type Plugin, type Section, type Setting } from './settings'
 
 const setting = (kind: string, more: Partial<Setting> = {}): Setting => ({ key: 'k', kind, label: 'L', help: '', value: null, ...more })
 
@@ -48,5 +48,22 @@ describe('Services', () => {
 
   it('has nothing to add where there are no services', () => {
     expect(features([plugin('audiosilo')])).toEqual({ added: [], addable: [], others: [plugin('audiosilo')], services: 0 })
+  })
+})
+
+describe('when someone was turned away', () => {
+  const now = new Date(2026, 11, 15, 20, 5)
+  const at = (date: Date) => date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  it('says the day in words when it is near, and the visits when more than one', () => {
+    const today = new Date(2026, 11, 15, 18, 42)
+    expect(seenAt({ address: '100.101.4.7', last: today.toISOString(), times: 3 }, now)).toBe(`Today ${at(today)}, 3 times`)
+    const yesterday = new Date(2026, 11, 14, 23, 59)
+    expect(seenAt({ address: '100.101.4.7', last: yesterday.toISOString(), times: 1 }, now)).toBe(`Yesterday ${at(yesterday)}`)
+  })
+  it('gives the date when it is further back', () => {
+    const before = new Date(2026, 11, 2, 9, 0)
+    const said = seenAt({ address: '100.101.4.7', last: before.toISOString(), times: 2 }, now)
+    expect(said.startsWith('Today') || said.startsWith('Yesterday')).toBe(false)
+    expect(said.endsWith(`${at(before)}, 2 times`)).toBe(true)
   })
 })

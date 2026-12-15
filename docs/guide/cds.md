@@ -201,8 +201,8 @@ come in as discs too, but cannot be checked.
 ## A drive on another computer (Mac)
 
 A Mac without a CD drive can use a SonusLibri server's drive. In **Settings → CDs → A CD Drive
-on Another Computer**, enter the server's **Address**, and its **Token** when the server has a
-password. **Check Connection** tests them. **Import CD** then shows **Drive**, with **This Mac**
+on Another Computer**, enter the server's **Address** and its **Token** (created on the
+server's page, in Settings under Access). **Check Connection** tests them. **Import CD** then shows **Drive**, with **This Mac**
 and the server, and the disc is ripped where the drive is.
 
 With the server's drive chosen, the Import CD window shows the disc the server found, with the

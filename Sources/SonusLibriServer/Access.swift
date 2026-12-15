@@ -39,6 +39,8 @@ package struct Access: Sendable {
     package static let setupDoneKey = "server.setupDone"
     /// Names the server may be asked for by, beyond the ones it takes by itself.
     package static let hostNamesKey = "server.hostNames"
+    /// Networks let in beside the home network, like a VPN's.
+    package static let networksKey = "server.networks"
 
     package enum Choice: String, Sendable {
         case password
@@ -50,6 +52,7 @@ package struct Access: Sendable {
     package let sessions = Sessions()
     let tries = Tries()
     let checking = OneAtATime()
+    let turnedAway = TurnedAway()
 
     package init(options: ServerOptions) { self.options = options }
 
@@ -99,6 +102,17 @@ package struct Access: Sendable {
     /// Listening beyond this computer with the choice not made: only setup is answered.
     var waitsForChoice: Bool { !options.isLocalOnly && choice == nil }
 
+    /// The networks approved in Settings.
+    var networks: [NetworkRange] { (options.settings.stringArray(forKey: Self.networksKey) ?? []).compactMap(NetworkRange.init) }
+
+    /// Whether a request from this address is answered: one from the home network, or from a
+    /// network approved in Settings. Listening on this computer only, nobody else can ask.
+    func admits(_ address: String?) -> Bool {
+        if options.isLocalOnly { return true }
+        guard let address else { return false }
+        return Networks.isHome(address) || networks.contains { $0.contains(address) }
+    }
+
     /// A host as asked for, without its port, in small letters; an IPv6 address without brackets.
     static func hostName(_ host: String) -> String {
         let host = host.lowercased()
@@ -127,11 +141,17 @@ package struct Access: Sendable {
     }
 }
 
-/// Lets through only what the program's own page (or a person's own tool) asks.
-struct Gate<Context: RequestContext>: RouterMiddleware {
+/// Lets through only what the program's own page (or a program with the token) asks, from the
+/// home network or a network approved in Settings.
+struct Gate<Context: RemoteAddressRequestContext>: RouterMiddleware {
     let access: Access
 
     func handle(_ request: Request, context: Context, next: (Request, Context) async throws -> Response) async throws -> Response {
+        let address = access.options.peer(context.remoteAddress?.ipAddress)
+        guard access.admits(address) else {
+            access.turnedAway.note(address, at: access.options.now())
+            return refusal(.forbidden, "This server answers only its home network. Approve this network in Settings, Access, from a computer at home.")
+        }
         let host = request.headers[HTTPField.Name("Host")!] ?? request.head.authority ?? ""
         guard access.answers(host: host) else {
             return refusal(.forbidden, "This server doesn't answer to the name “\(Access.hostName(host))”. Open it by its address, or add the name in Settings, Access.")
@@ -148,15 +168,20 @@ struct Gate<Context: RequestContext>: RouterMiddleware {
             guard Access.isForEveryone(path) || path == "/api/setup" || path.hasPrefix("/api/setup/") else {
                 return refusal(.forbidden, "First choose in setup how this page is protected: with a password, or without one on purpose.")
             }
-        } else if !access.options.isLocalOnly, access.choice == .password, !Access.isForEveryone(path) {
-            // With a password, the session is the whole protection: no name asked for and no
-            // origin lets a request in without one.
+        } else if !access.options.isLocalOnly, !Access.isForEveryone(path) {
+            // Reached over the network, a request needs a session or the token: no name asked
+            // for and no origin lets one in without. With a password the session comes from
+            // signing in; without one the page is given one when it opens (`signIn`), and only
+            // a program has to bring the token.
             if !access.sessions.holds(Sessions.token(in: request.headers[.cookie])) {
-                guard access.knows(request) else { return refusal(.unauthorized, "Sign in first.") }
+                let password = access.choice == .password
+                guard access.knows(request) else {
+                    return refusal(.unauthorized, password ? "Sign in first." : "Other programs need this server's token: create one on its page, in Settings under Access.")
+                }
                 // A program's token is for using the server: who gets in, what the server runs
-                // and where it sends things stay with a person who knows the password.
+                // and where it sends things stay with the server's own page.
                 guard Access.isForAPerson(path, request.method) == false else {
-                    return refusal(.forbidden, "A program's token can't change how the server is set up. Do that on the server's own page, signed in with the password.")
+                    return refusal(.forbidden, "A program's token can't change how the server is set up. Do that on the server's own page" + (password ? ", signed in with the password." : "."))
                 }
             }
         }

@@ -143,7 +143,7 @@
           {#each list as name, index (index)}
             <span>{name}<button aria-label="Remove {name}" disabled={off} onclick={() => put(list.filter((one) => one !== name))}><Icon name="close" /></button></span>
           {/each}
-          <input {id} bind:value={entry} disabled={off} placeholder="Add a name" onkeydown={(event) => { if (event.key === 'Enter') addTag() }} onblur={addTag} />
+          <input {id} bind:value={entry} disabled={off} placeholder={setting.prompt ?? 'Add a name'} onkeydown={(event) => { if (event.key === 'Enter') addTag() }} onblur={addTag} />
         </div>
       {:else if drawn === 'offsets'}
         <table class="rows">

@@ -16,6 +16,25 @@ export interface Setting {
   prompt?: string
 }
 
+/// Someone the server turned away lately, as Settings › Access lists them.
+export interface TurnedAway {
+  address: string
+  /// When last, as the server writes a time.
+  last: string
+  /// Visits: what a page or a program asks at once counts once.
+  times: number
+}
+
+/// When someone was last turned away, and how often: "Today 18:42, 3 times".
+export function seenAt(away: TurnedAway, now = new Date()): string {
+  const last = new Date(away.last)
+  const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  const days = Math.round((day(now) - day(last)) / 86_400_000)
+  const time = last.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  const when = days === 0 ? `Today ${time}` : days === 1 ? `Yesterday ${time}` : `${last.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${time}`
+  return away.times > 1 ? `${when}, ${away.times} times` : when
+}
+
 export interface Section {
   id: string
   title: string

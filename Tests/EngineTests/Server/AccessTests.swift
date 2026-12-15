@@ -161,12 +161,15 @@ import AudiobookEngine
             let odd = try await client.ask(.post, "/api/setup/access", json: ["choice": "whatever"])
             #expect(odd.status == .badRequest)
             let open = try await client.ask(.post, "/api/setup/access", json: ["choice": "open"])
-            #expect(open.status == .ok && open.headers[.setCookie] == nil, "\(open.words)")
+            #expect(open.status == .ok && open.cookie != nil, "the page that chose gets in: \(open.words)")
             let after = try await client.ask(.get, "/api/state")
             let about = try await client.ask(.get, "/api/about")
-            #expect(after.status == .ok && about.json["access"] as? String == "open")
-            let none = try await client.ask(.post, "/api/session", json: ["password": "mikä tahansa"])
-            #expect(none.status == .conflict, "no password to sign in with")
+            #expect(after.status == .unauthorized && about.json["access"] as? String == "open" && about.json["signedIn"] as? Bool == false)
+            // The page gets in by being opened: whatever it sends, no password is asked.
+            let pass = try await client.ask(.post, "/api/session", json: ["password": "mikä tahansa"])
+            let cookie = try #require(pass.cookie)
+            let state = try await client.ask(.get, "/api/state", cookie: cookie)
+            #expect(pass.status == .ok && state.status == .ok)
         }
     }
 
@@ -175,13 +178,14 @@ import AudiobookEngine
     @Test func aPageOpenToAllCannotBeGivenAPasswordFromThePage() async throws {
         try await TestServer.withServer(listen: "0.0.0.0") { client, server in
             _ = try await client.ask(.post, "/api/setup/access", json: ["choice": "open"])
-            let taken = try await client.ask(.post, "/api/setup/access", json: ["choice": "password", "password": "vieraan salasana"])
+            let pass = try await client.pass()
+            let taken = try await client.ask(.post, "/api/setup/access", cookie: pass, json: ["choice": "password", "password": "vieraan salasana"])
             #expect(taken.status == .conflict && taken.headers[.setCookie] == nil, "\(taken.status)")
             #expect(taken.words.contains("reset-password"), "says how the owner sets one: \(taken.words)")
             #expect(server.access.choice == .open && server.options.secrets.secret(for: Password.service) == nil)
             #expect(server.access.whyLocked != nil, "what needs a password stays locked")
             // Choosing the same again changes nothing and is no error.
-            let again = try await client.ask(.post, "/api/setup/access", json: ["choice": "open"])
+            let again = try await client.ask(.post, "/api/setup/access", cookie: pass, json: ["choice": "open"])
             #expect(again.status == .ok)
         }
         // On this computer only there is nobody else to keep out.
@@ -283,14 +287,54 @@ import AudiobookEngine
             #expect(Password.reset(settings: server.options.settings, secrets: server.options.secrets))
             #expect(server.options.secrets.secret(for: ProgramToken.service) == nil, "\(again.count)")
         }
-        // Open to everyone there is nothing a token would open.
+        // Taking the password away ends it too: the open page creates a new one.
         try await TestServer.withServer(listen: "0.0.0.0") { client, _ in
-            _ = try await client.ask(.post, "/api/setup/access", json: ["choice": "open"])
-            let made = try await client.ask(.post, "/api/access/token")
+            let chosen = try await client.ask(.post, "/api/setup/access", json: ["choice": "password", "password": "hyvin pitkä salasana"])
+            let cookie = try #require(Self.cookie(chosen))
+            let token = try #require(try await client.ask(.post, "/api/access/token", cookie: cookie).json["token"] as? String)
+            let opened = try await client.ask(.post, "/api/setup/access", cookie: cookie, json: ["choice": "open"])
+            let after = try await client.ask(.get, "/api/state", bearer: token)
+            #expect(opened.status == .ok && after.status == .unauthorized, "\(opened.words)")
+        }
+    }
+
+    /// Without a password the page is open to the home network, but another program still
+    /// needs the token: the page gets in by being opened, a program by the token.
+    @Test func withoutAPasswordProgramsStillNeedTheToken() async throws {
+        try await TestServer.withServer(listen: "0.0.0.0", access: "open") { client, _ in
+            let program = try await client.ask(.get, "/api/state")
+            let guessed = try await client.ask(.get, "/api/state", bearer: "whatever")
+            #expect(program.status == .unauthorized && program.words.contains("token"), "\(program.words)")
+            #expect(guessed.status == .unauthorized)
+
+            let pass = try await client.pass()
+            let kept = try await client.ask(.get, "/api/access/token", cookie: pass)
+            #expect(kept.json["exists"] as? Bool == false && kept.json["why"] == nil, "\(kept.json)")
+            let made = try await client.ask(.post, "/api/access/token", cookie: pass)
+            let token = try #require(made.json["token"] as? String)
+            let state = try await client.ask(.get, "/api/state", bearer: token)
+            let about = try await client.ask(.get, "/api/about", bearer: token)
+            #expect(state.status == .ok && about.json["signedIn"] as? Bool == true)
+
+            // The token is for using the server, as with a password: not for handing out more
+            // of itself, changing who gets in, or seeing who was turned away.
+            let more = try await client.ask(.post, "/api/access/token", bearer: token)
+            let networks = try await client.ask(.put, "/api/settings/access.networks", json: ["value": ["0.0.0.0/0"]], bearer: token)
+            let seen = try await client.ask(.get, "/api/access/turned-away", bearer: token)
+            let open = try await client.ask(.post, "/api/setup/access", json: ["choice": "open"], bearer: token)
+            #expect([more, networks, seen, open].allSatisfy { $0.status == .forbidden }, "\([more, networks, seen, open].map(\.status.code))")
+
+            // A new one replaces the old.
+            let newer = try #require(try await client.ask(.post, "/api/access/token", cookie: pass).json["token"] as? String)
+            let old = try await client.ask(.get, "/api/state", bearer: token)
+            let new = try await client.ask(.get, "/api/state", bearer: newer)
+            #expect(old.status == .unauthorized && new.status == .ok)
+        }
+        // Reached from this computer only, there is nobody to keep out and nothing to make.
+        try await TestServer.withServer(access: "open") { client, _ in
+            let state = try await client.ask(.get, "/api/state")
             let asked = try await client.ask(.get, "/api/access/token")
-            #expect(made.status == .conflict && asked.json["exists"] as? Bool == false && asked.json["why"] as? String != nil)
-            let anyone = try await client.ask(.get, "/api/state", bearer: "whatever")
-            #expect(anyone.status == .ok, "a token sent to an open server is simply not needed")
+            #expect(state.status == .ok && asked.json["why"] as? String != nil)
         }
     }
 

@@ -69,6 +69,9 @@ package struct ServerOptions: Sendable {
     package var passwordRounds = Password.rounds
     /// The time, for counting how long wrong passwords wait.
     package var now: @Sendable () -> Date = { Date() }
+    /// The address a request is judged by, from the one its connection reports: a test, with
+    /// no network under it, gives its own.
+    package var peer: @Sendable (String?) -> String? = { $0 }
 
     package init(config: URL) { self.config = config }
 
