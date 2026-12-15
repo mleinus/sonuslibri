@@ -3,6 +3,14 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.1 (4)
+
+### Fixes
+
+- **On the web page, a book's cover reaches both edges of its card.** The light that falls
+  on the cards from the top left made the card look wider than its cover on the left; a
+  fine rim now marks the card's edge, and the cover meets it on both sides.
+
 ## 1.1 (3)
 
 ### Fixes
