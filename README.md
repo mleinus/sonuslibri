@@ -1,70 +1,88 @@
-# SonusLibri
+<p align="center">
+  <img src="docs/icon.png" width="128" height="128" alt="SonusLibri's icon">
+</p>
 
-Turns audiobook CDs and audio files into chaptered `.m4b` audiobooks: a Mac app, and a Linux
-server in Docker used from a web browser ([user guide](docs/guide/README.md),
-[installing on Unraid or Docker](docs/setup-docker.md)).
+<h1 align="center">SonusLibri</h1>
 
-## The name
+<p align="center">
+  Turns audiobook CDs and audio files into proper audiobooks:<br>
+  one <code>.m4b</code> with real chapters, a cover and the book's details.
+</p>
 
-**SonusLibri** (Latin). Roots: *sonus* (sound) + *libri* (books).
+<p align="center">
+  <a href="#get-it">Get it</a> ·
+  <a href="docs/guide/README.md">User guide</a> ·
+  <a href="docs/setup-docker.md">Unraid and Docker</a> ·
+  <a href="CHANGELOG.md">What's new</a>
+</p>
 
-*Sonus* is "sound" and *libri* is "of the book", so the name reads "the sound of the book".
-Since *libri* is also the plural, "books", it says "the sound of books" as well. Both fit
-what the app does: it gives books their voice, turning discs and loose tracks into
-audiobooks. Say it SO-nus LEE-bree.
+![The library on the Mac](docs/guide/images/mac-library.png)
 
-It is written SonusLibri, the capital L showing where the two words meet, and `sonuslibri`
-where a name has to be lower case (a command, a folder, a container image). The app was
-called Audiobook Maker before; what it kept under that name (settings, the library's hidden
-folder, a saved sign-in) moves to the new name the first time SonusLibri opens.
+A CD cuts a book into tracks wherever the disc needed it, not where the chapters are.
+SonusLibri rips the discs, listens for the reader saying "Chapter one", and puts the chapters
+where they belong. It comes as a **Mac app** and as a **Linux server** in Docker that you use
+from a web browser.
 
-- **A library folder**, kept like iTunes keeps music (Author / Title / CD n), each book's details
-  in a `book.json` beside its audio.
-- **CD import**: discs of a set in any order, the next one starting by itself, discs named from
-  MusicBrainz and CDDB servers, books from catalogues (AudioSilo, Audible, Apple Books, Open
-  Library, and Finnish libraries and bookshop as an add-on), AccurateRip and CUETools checks,
-  careful reading for scratched discs, and rips that continue where they stopped after quitting.
-- **Covers** from every cover plugin, or a picture of your own, scaled to a largest size.
-- **Plugins** for disc readers, rip checks, disc and book lookups, covers, audio sources, output
-  targets and book tools ([docs/plugins](docs/plugins/README.md)).
+The name is Latin: *sonus*, sound, and *libri*, of the book.
 
-The Mac app requires macOS 26 on Apple silicon. The Linux server runs in Docker on Intel/AMD
-(x86-64) computers, Unraid included.
+## What it does
 
-## Getting the Mac app
+- **Finds the chapters by listening.** Speech recognition hears the headings in the book and
+  names the chapters after them, on your own Mac or server. It understands English and Finnish
+  headings best, and plain chapter numbers in many other languages. Chapter names and times
+  can also come from a catalogue, and you check them before they are used.
+- **Rips whole CD sets into one book.** Discs go in in any order. Each one is recognised,
+  ripped and ejected, and the next starts by itself when you put it in. Chapters are found
+  while the next disc is being read.
+- **Uses a CD drive in another computer.** If your Mac has no drive, the Mac app can rip with
+  the one in your Linux server and bring the book over, or leave it in the server's library.
+- **Checks that a disc was read right.** Each rip is compared with other people's rips of the
+  same disc in AccurateRip and the CUETools database. Doubtful spots are read again, small
+  errors can be repaired, and a short report says which tracks to listen to.
+- **Recognises the book.** Title, author, reader, series, description and cover come from
+  AudioSilo, Audible, Apple Books and Open Library, and for Finnish books from Finna and
+  Suomalainen Kirjakauppa. When no database knows a disc, SonusLibri listens to how it begins.
+- **Works on audio files too.** Add MP3, M4A, FLAC or other files and they go through the same
+  steps: recognise the book, find its chapters, review, create.
+- **Makes the audiobook the way you want it.** Keep the sound as it is or choose a quality,
+  even out the volume between discs, and split a very long book into parts.
+- **Sends it to Audiobookshelf**, or on the Mac to Apple Books, when it is ready.
+- **Can be extended.** Disc readers, rip checks, catalogues, covers and more are
+  [plugins](docs/plugins/README.md), and you can write your own.
 
-Download `SonusLibri.zip` from the latest release, unzip it and move SonusLibri to
-Applications.
+The Linux server, in a browser:
 
-**The app is not signed by Apple.** macOS will say it can't check SonusLibri for malicious
-software and won't open it at first. To open it once:
+![The library on the server's web page](docs/guide/images/web-library.png)
 
-1. Double-click SonusLibri and close the warning.
-2. Open **System Settings → Privacy & Security**, scroll down to the line about SonusLibri
-   and click **Open Anyway**.
-3. Confirm with your password or Touch ID.
+## Get it
 
-After that it opens like any other app. If you would rather not, build it yourself from the
-source (below).
+### Mac
 
-## Building and testing
+Needs macOS 26 on a Mac with Apple silicon.
+
+1. Download `SonusLibri.zip` from the [latest release](https://github.com/mleinus/sonuslibri/releases), unzip it and move
+   SonusLibri to Applications.
+2. Open it. The app isn't signed by Apple, so macOS says it can't check it for malicious
+   software. Close the warning.
+3. Open **System Settings → Privacy & Security**, scroll down to the line about SonusLibri,
+   click **Open Anyway** and confirm. This is needed once for each version you download.
+
+If you would rather not do that, [build it yourself](#build-it-yourself).
+
+### Unraid or Docker
+
+Needs an Intel/AMD (x86-64) computer. A CD drive in it is optional. The
+[installation guide](docs/setup-docker.md) goes through Unraid, plain Docker and Docker
+Compose step by step.
+
+## Build it yourself
 
 ```sh
 make app          # builds Build/SonusLibri.app
-make release      # the app to hand out, Build/SonusLibri.zip, without this computer's paths
-make test         # checks the core uses Foundation only, then runs the app's --self-test
-make test-linux   # Core tests in Swift 6.2's Linux image (needs Apple's `container` tool)
+make test         # builds the app and runs its self-test
+make image        # builds the Docker image (needs Apple's `container` tool)
+make test-linux   # runs the tests in Swift's Linux image (needs `container` too)
 ```
-
-The same Linux tests run on GitHub Actions for every push to master and every pull request
-(`.github/workflows/tests.yml`).
-
-## Documents
-
-- [docs/guide](docs/guide/README.md): the user guide, Mac and web page
-- [docs/setup-docker.md](docs/setup-docker.md): installing on Unraid or Docker
-- [CHANGELOG.md](CHANGELOG.md): what the app does, for people using it
-- [docs/plugins](docs/plugins/README.md): writing a plugin
 
 ## Your own books
 
@@ -73,5 +91,5 @@ What you may copy differs from country to country, so check the rules where you 
 
 ## License
 
-SonusLibri is under the [MIT License](LICENSE). The software by others inside it, and its
-licenses, are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE). The software by others inside it, and its licenses, are listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
