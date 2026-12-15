@@ -27,7 +27,16 @@ The disc's table of contents is looked up in the disc databases (MusicBrainz and
 first) to find its name and track names. The book's CD sets are looked up in the catalogues
 too: which set the disc belongs to, how many discs it has, who reads it, and a large cover.
 Only the disc's table of contents and the book's title and author are sent. Every detail can
-be changed before you import. A disc nobody knows is simply typed in.
+be changed before you import.
+
+When no disc database knows the disc, the first minute of its first track is heard with the
+speech recognition that [finds chapters](chapters.md), as the start of an added book's first
+file is. The title, author and reader said there fill the fields that are still empty, and a
+title heard looks up the book's CD sets. The drive's line says **Listening to the start of
+track 1…** meanwhile; you can type or import at any time. It is left out for the next disc of
+a set, for music, without a speech model, and with **Detect the title, author and reader from
+the start of a book** off ([Settings → Metadata](settings.md#metadata)). A disc that says
+nothing of the kind is simply typed in.
 
 With **Import the next disc of a set as soon as it's inserted** on, the discs after the first
 of a book already in the library rip by themselves, without Import CD. See

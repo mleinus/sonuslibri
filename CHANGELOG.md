@@ -3,6 +3,17 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.4 (12)
+
+### New
+
+- **A disc no database knows is named by what it says.** The first minute of its first track
+  is heard, and the title, author and reader said before the book begins fill the fields that
+  are still empty; a title heard looks up the book's CD sets. With a Whisper model the start
+  is heard once, in the language Whisper tells. The drive's line says "Listening to the start
+  of track 1…" meanwhile. Not for the next disc of a set, music, or with "Detect the title,
+  author and reader from the start of a book" off.
+
 ## 1.3 (11)
 
 ### Fixes

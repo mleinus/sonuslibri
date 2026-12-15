@@ -88,6 +88,33 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// A disc the lookup services don't know is named by what it says at its start: the title,
+    /// author and reader said before the book begins, heard once by a recogniser that tells
+    /// the language itself.
+    @Test func anUnrecognisedDiscIsNamedByWhatItsStartSays() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = engine.cdImport
+        var whisper = FakeRecogniser(words: spoken("Penguin Random House Audio Presents. Save the Goose Girl. The Tales of Wendmoor. by Marian T. Holloway and Owen Gary. Read for you by Colin Avery. Chapter one. In a cellar"))
+        whisper.tellsLanguage = "en"
+        // The work the disc starts keeps the recogniser it was started with.
+        let examined = await ChapterListener.with(recogniser: whisper) { await Self.examine(session, tracks: 3, table: 6) }
+        #expect(examined)
+        #expect(session.title == "Save the Goose Girl" && session.narrator == "Colin Avery" && session.author.contains("Holloway"),
+                "got “\(session.title)”, “\(session.author)”, “\(session.narrator)”")
+        #expect(whisper.asked.all == ["own 0+60"], "the start of track 1 is heard once")
+        FakeDiscReader.shared.removeAll()
+        _ = await FakePlatform.wait(seconds: 10) { session.cd == nil && !session.working && !session.checkingChannels }
+        try? await Task.sleep(for: .milliseconds(300))
+        engine.closeLibrary()
+    }
+
+    /// Puts a disc in and waits until the session has worked it out.
+    static func examine(_ session: CDImportSession, tracks: Int, table: Int) async -> Bool {
+        let disc = FakeDiscReader.shared.insert(tracks: tracks, table: table)
+        return await FakePlatform.wait { session.cd?.url == disc.url && session.toc != nil && !session.working }
+    }
+
     @Test func aSecondDiscOfASetJoinsTheFirst() async throws {
         let (engine, front, root) = FakePlatform.engine()
         defer { try? FileManager.default.removeItem(at: root) }

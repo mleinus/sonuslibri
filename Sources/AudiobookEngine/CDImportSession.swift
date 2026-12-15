@@ -35,6 +35,8 @@ package final class CDImportSession {
     }
     package private(set) var stereo: Bool?
     package private(set) var checkingChannels = false
+    /// Hearing what a disc the lookup services don't know says at its start (`hearStart`).
+    package private(set) var listening = false
 
     // Where it goes and what it is called.
     package var target = CDImportSession.newBook { didSet { if target != oldValue { targetChanged() } } }
@@ -123,7 +125,7 @@ package final class CDImportSession {
     /// Several CD sets and none chosen yet: the person says which one they have first.
     package var editionUndecided: Bool { editions.count > 1 && edition == nil }
     /// Still working the disc out (reading it, asking the services and libraries).
-    package var working: Bool { cd != nil && (toc == nil || trying != nil || checkingChannels || findingEditions) }
+    package var working: Bool { cd != nil && (toc == nil || trying != nil || checkingChannels || findingEditions || listening) }
     /// The discs of the set being imported that are still to go (and not ripping in another drive).
     package var setRemaining: [Int] {
         let reserved = doc.reservedDiscs(of: setBook)
@@ -146,7 +148,7 @@ package final class CDImportSession {
         if let cd {
             let name = match.map { $0.album } ?? cd.shownName
             let what: String
-            if working { what = trying.map { "Looking it up on \($0)…" } ?? "Reading the disc…" }
+            if working { what = trying.map { "Looking it up on \($0)…" } ?? (listening ? "Listening to the start of track 1…" : "Reading the disc…") }
             else if let errorText { what = errorText }
             else if match == nil { what = "\(cd.tracks.count) tracks · not recognised" + (unattended ? "" : " · ⏺ to name it") }
             else { what = "\(discLabel) of \(bookLabel) · ready to import" }
@@ -277,7 +279,7 @@ package final class CDImportSession {
         cd = nil
         tracks = []
         matches = []; attempts = []; chosen = nil; stereo = nil; toc = nil
-        trying = nil; checkingChannels = false; errorText = nil
+        trying = nil; checkingChannels = false; listening = false; errorText = nil
         guard setBook == nil else { return }
         editions = []; edition = nil; editionNote = nil; editionsFor = ""; findingEditions = false
         cover = nil; coverFor = ""
@@ -292,7 +294,7 @@ package final class CDImportSession {
         examination = token
         cd = disc
         tracks = disc?.tracks ?? []
-        matches = []; attempts = []; chosen = nil; stereo = nil; toc = nil; errorText = nil; trying = nil
+        matches = []; attempts = []; chosen = nil; stereo = nil; toc = nil; errorText = nil; trying = nil; listening = false
         nameTracks()
         guard let disc else { checkingChannels = false; return }
         // The disc's own table is a small file at the top of the disc, readable at once. Until
@@ -350,7 +352,50 @@ package final class CDImportSession {
                DiscMatch.titleKey(match.bookTitle) != editionsFor {
                 findEditions(title: match.bookTitle, author: match.artist)
             }
+            if match == nil { hearStart() }
             continueIfReady()
+        }
+    }
+
+    /// A disc the lookup services don't know may say what it is: the start of its first track
+    /// is heard for the title, author and reader said before the book begins (Settings → Book
+    /// Info), which fill what is still empty, and the CD sets are looked for by them. Not for
+    /// a disc of the set being imported, one going into a book with a title, or music.
+    private func hearStart() {
+        guard !music, setBook == nil, AppSettings.shared.detectBookDetails, ChapterListener.isOffered,
+              title.trimmingCharacters(in: .whitespaces).isEmpty, let cd, let first = cd.tracks.first else { return }
+        let token = examination
+        listening = true
+        Task { [doc] in
+            // Held for continueIfReady(), which can start the rip into the library.
+            defer { withExtendedLifetime(doc) {} }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("sonuslibri-disc-start-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            var opening: HeardOpening?
+            do {
+                if let sound = try await Plugins.discReader.start(of: first, of: cd, seconds: ChapterListener.startSeconds, into: folder) {
+                    opening = await ChapterListener.openingOfUnknown(sound, name: first.name)
+                }
+            } catch {
+                Log.note("Hearing the start of the disc: \(String(describing: error))")
+            }
+            guard examination == token else { return }
+            listening = false
+            // A disc imported meanwhile has taken the form with it.
+            if let opening, setBook == nil { use(opening) }
+            continueIfReady()
+        }
+    }
+
+    /// What the disc said at its start fills what is still empty; a title heard looks up its
+    /// CD sets, which give the number of discs, the reader and a cover.
+    private func use(_ opening: HeardOpening) {
+        func empty(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespaces).isEmpty }
+        if empty(author), !opening.authors.isEmpty { author = opening.author }
+        if empty(narrator), !opening.narrators.isEmpty { narrator = opening.narrators.joined(separator: ", ") }
+        if empty(title), let heard = opening.title, !empty(heard) {
+            title = heard
+            findEditions()
         }
     }
 

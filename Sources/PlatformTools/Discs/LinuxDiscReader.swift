@@ -342,6 +342,26 @@ package struct LinuxDiscReader: DiscReader, RipChecker {
         return (drive, sectors)
     }
 
+    /// Read straight through, once: it is only heard, never kept.
+    package func start(of track: CDTrack, of disc: AudioCD, seconds: Double, into folder: URL) async throws -> URL? {
+        guard let (drive, sectors) = self.track(at: track.url) else { return nil }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let dest = folder.appendingPathComponent(String(format: "start-%02d.wav", track.number))
+        let end = min(sectors.upperBound, sectors.lowerBound + Int(seconds * 75))
+        // Reading waits on the drive: on a task of its own, apart from whoever asked.
+        try await Task.detached {
+            var sound = Data(capacity: (end - sectors.lowerBound) * CarefulReading.sectorBytes)
+            var at = sectors.lowerBound
+            while at < end {
+                let count = min(CarefulReading.piece, end - at)
+                sound.append(try drive.readAudio(sector: at, count: count))
+                at += count
+            }
+            try (CarefulReading.wavHeader(dataBytes: sound.count) + sound).write(to: dest)
+        }.value
+        return dest
+    }
+
     /// A track's length by the table of contents.
     func seconds(ofTrackAt url: URL) -> Double? {
         track(at: url).map { Double($0.sectors.count) / 75 }

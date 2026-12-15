@@ -233,6 +233,42 @@ nonisolated package enum ChapterListener {
         return []
     }
 
+    /// What a recording says at its start, heard before anything else is known of it (a disc
+    /// the lookup services don't know): the title, author and reader said before the book
+    /// begins, in the language its words are heard to be in. Nil when it names no title or
+    /// reader (an author alone may be a story's first words taken for a name: "Hän sanoi…"),
+    /// no language fits, or nothing listens.
+    package static func openingOfUnknown(_ url: URL, name: String) async -> HeardOpening? {
+        let candidates = installedLanguages(in: await languages())
+        guard !candidates.isEmpty else { return nil }
+        let range = (start: 0.0, seconds: startSeconds)
+        // A recogniser that tells the language itself hears it once.
+        if candidates.count > 1, let recogniser,
+           let own = try? await recogniser.wordsInItsOwnLanguage(in: url, name: name, range: range) {
+            let code = Locale(identifier: own.language).language.languageCode?.identifier
+            guard let language = candidates.first(where: { $0.locale.language.languageCode?.identifier == code }) else { return nil }
+            return named(heard(own.words, language: language).opening)
+        }
+        // Else it is heard in each language, and the words that read as theirs are kept.
+        var fits: [(Language, LanguageFit?)] = []
+        var said: [String: [HeardWord]] = [:]
+        for language in candidates {
+            var words: [HeardWord]?
+            do { words = try await transcribe(url, name: name, locale: language.locale, range: range, onHeard: { _ in }) } catch {
+                Log.note("Hearing the start of \(name) as \(language.id): \(String(describing: error))")
+            }
+            said[language.id] = words
+            fits.append((language, words.map { fit($0, to: language) }))
+        }
+        guard let language = told(by: fits), let words = said[language.id] else { return nil }
+        return named(heard(words, language: language).opening)
+    }
+
+    private static func named(_ opening: HeardOpening?) -> HeardOpening? {
+        guard let opening, opening.title != nil || !opening.narrators.isEmpty else { return nil }
+        return opening
+    }
+
     /// How much of a file is heard to tell its language.
     static let guessSeconds = 25.0
 
