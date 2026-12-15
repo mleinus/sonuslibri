@@ -258,6 +258,7 @@ package final class CDImportSession {
         func same(_ a: URL, _ b: URL) -> Bool { a.standardizedFileURL.path == b.standardizedFileURL.path }
         if let mounted, let fresh = free.first(where: { same($0.url, mounted) }), let cd, !same(cd.url, mounted),
            free.contains(where: { same($0.url, cd.url) }), !working, doc.requestedSheet != .importCD {
+            forgetDisc()
             examine(fresh)
             return
         }
@@ -268,13 +269,20 @@ package final class CDImportSession {
         if let next = free.first { examine(next) } else if cd != nil { forgetDisc() }
     }
 
-    /// Drops everything known about the disc that was examined.
+    /// Drops everything known about the disc that was examined. Unless a set is being imported,
+    /// what was found or typed for its book goes too: the next disc may be another book's.
+    /// (A disc that starts ripping has taken those with it already.)
     private func forgetDisc() {
         examination = UUID()
         cd = nil
         tracks = []
         matches = []; attempts = []; chosen = nil; stereo = nil; toc = nil
         trying = nil; checkingChannels = false; errorText = nil
+        guard setBook == nil else { return }
+        editions = []; edition = nil; editionNote = nil; editionsFor = ""; findingEditions = false
+        cover = nil; coverFor = ""
+        let found = defaultTarget()
+        if found != target { target = found } else { fillBookDetails() }
     }
 
     /// Reads the disc's table, checks whether it is stereo and looks it up.

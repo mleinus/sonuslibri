@@ -169,6 +169,28 @@ import PlatformTools
         #expect(seen.withLock { $0.count } == 2)
     }
 
+    /// Every disc in a drive has the drive's address, so a disc swapped for another between two
+    /// looks is told by its table: as the one going out and the other coming in.
+    @Test func aDiscSwappedBetweenTwoLooksIsToldAsOutAndIn() async throws {
+        let inDrive = Mutex(Self.disc())
+        let reader = LinuxDiscReader(blocks: try Self.blocks(["sr0"]), interval: 0.05, askAccurateRip: false) { device in
+            device == "/dev/sr0" ? inDrive.withLock { $0 } : nil
+        }
+        let seen = Mutex<[String]>([])
+        let watch = reader.watchDiscs { change in
+            switch change {
+            case .appeared(let url): seen.withLock { $0.append("in \(url?.absoluteString ?? "?")") }
+            case .gone(let url): seen.withLock { $0.append("out \(url?.absoluteString ?? "?")") }
+            }
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(seen.withLock { $0 }.isEmpty, "nothing is told while the same disc stays in")
+        inDrive.withLock { $0 = ScriptedDisc(tracks: [(1, false, 0), (2, false, 450)], end: 1200) }
+        for _ in 0..<3000 where seen.withLock({ $0.count }) < 2 { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(seen.withLock { $0 } == ["out cdda:///dev/sr0", "in cdda:///dev/sr0"])
+        withExtendedLifetime(watch) {}
+    }
+
     @Test func ejectOpensTheTray() throws {
         let script = Self.disc()
         let reader = try Self.reader(script)

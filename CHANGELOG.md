@@ -3,6 +3,17 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.3 (11)
+
+### Fixes
+
+- **A disc taken out before it is imported takes its book's details with it.** Swapping a disc
+  for another left the first one's title, author, reader, number of discs, CD set and cover in
+  the import form, so the next disc was offered as the first one's book. Details of a set
+  already being imported stay, as before.
+- **On Linux, a disc swapped quickly for another is noticed.** Every disc in a drive has the
+  drive's address, so discs are now also told apart by their table of contents.
+
 ## 1.3 (10)
 
 ### Fixes
