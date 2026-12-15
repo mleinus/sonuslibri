@@ -126,6 +126,34 @@ import AudiobookEngine
         again.closeLibrary()
     }
 
+    /// A disc being ripped keeps a journal as it goes, but it isn't a half-ripped disc to
+    /// continue: it isn't listed as one, and throwing it away as one does nothing, so the
+    /// tracks already ripped stay and the rip goes on.
+    @Test func aDiscRippingNowCantBeThrownAwayAsHalfRipped() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        defer { FakeDiscReader.shared.removeAll() }
+        let disc = FakeDiscReader.shared.insert(tracks: 3, table: 5)
+        let session = engine.cdImport
+        #expect(await FakePlatform.wait { session.cd?.url == disc.url && session.toc != nil && !session.working })
+        session.title = "Still Ripping"
+        session.author = "Its Author"
+        FakeDiscReader.shared.holdAt = 2
+        session.rip()
+        #expect(await FakePlatform.wait(seconds: Self.patience) { FakeDiscReader.shared.isHolding })
+        let journal = try #require(engine.pausedRips.first, "the rip keeps its journal as it goes")
+        #expect(engine.waitingRips.isEmpty, "a disc ripping now isn't a disc to continue")
+        let first = try #require(journal.done.first?.file)
+        engine.discardPausedRip(journal.discKey)
+        #expect(FileManager.default.fileExists(atPath: first), "the track ripped already stays")
+        #expect(engine.pausedRip(for: journal.discKey) != nil, "and so does the journal")
+        FakeDiscReader.shared.holdAt = nil
+        #expect(await FakePlatform.wait(seconds: Self.patience) {
+            engine.rips.isEmpty && engine.data.books.contains { $0.metadata.title == "Still Ripping" && $0.chapters.count == 3 }
+        })
+        engine.closeLibrary()
+    }
+
     @Test func unattendedEjectsADiscItCannotPlace() async throws {
         let (engine, _, root) = FakePlatform.engine()
         defer { try? FileManager.default.removeItem(at: root) }

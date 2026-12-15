@@ -20,7 +20,8 @@ Good to know:
 - A book that is already an `.m4b` isn't made again. On the Mac, **Mark as Complete…** writes
   its details into its own files (see [Metadata](metadata.md)).
 - A CD set with discs still to import asks first (Mac): **Wait for the Discs** or **Create
-  Anyway**, which leaves those discs out.
+  Anyway**, which leaves those discs out. With other books asked for at the same time, as with
+  **Create All Not Yet Created**, those are made either way.
 - The free space is checked on each disk the books go to before anything is written, counting
   what writing really needs: each part is briefly written twice as it is finished. If there
   isn't enough, nothing is made and you are told how much is needed.

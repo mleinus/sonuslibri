@@ -43,6 +43,12 @@ export const api = {
   del: <T = { revision: number }>(path: string) => ask<T>('DELETE', path),
 }
 
+/// A query for the server's addresses ("name=01%20One.mp3&folder=…"). Not URLSearchParams:
+/// that writes a space as "+", which the server keeps as a plus ("01+One.mp3").
+export function query(fields: Record<string, string>): string {
+  return Object.entries(fields).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&')
+}
+
 /// The words of whatever went wrong, for showing.
 export function words(error: unknown): string {
   return error instanceof Error ? error.message : String(error)

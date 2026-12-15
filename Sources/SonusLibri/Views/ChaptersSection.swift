@@ -28,7 +28,9 @@ struct ChaptersSection: View {
                         Button("Choose Files…") { LibraryActions.addFiles(doc) }
                             .controlSize(.large)
                     }
-                    .frame(maxWidth: 420)
+                    // At least this wide: the window's least size is asked of the text at its
+                    // narrowest, and a few points wide it is thousands tall (the window grew).
+                    .frame(minWidth: 260, maxWidth: 420)
                     .padding(24)
                     .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: Corner.large))
                     .overlay(RoundedRectangle(cornerRadius: Corner.large)

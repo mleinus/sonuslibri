@@ -29,18 +29,29 @@ struct ImportCDView: View {
             } else if session.cd == nil {
                 waitingForDisc
             } else {
-                HStack(alignment: .top, spacing: 16) {
-                    cover.frame(width: 128, height: 128)
-                    fields
+                // Scrolls when the sheet is taller than its window (Tracks & Quality open in a
+                // short window), so Import stays in reach. Inset by the width of a focus ring,
+                // which the scroll view would otherwise cut off at its edges.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(alignment: .top, spacing: 16) {
+                            cover.frame(width: 128, height: 128)
+                            fields
+                        }
+                        found
+                        setDiscs
+                        DisclosureGroup("Tracks & Quality", isExpanded: $showOptions) { options.padding(.top, 6) }
+                    }
+                    .padding(4)
                 }
-                found
-                setDiscs
-                DisclosureGroup("Tracks & Quality", isExpanded: $showOptions) { options.padding(.top, 6) }
+                .scrollBounceBehavior(.basedOnSize)
+                .padding(-4)
             }
             if remote.server == nil || !remote.chosen { buttons }
         }
         .padding(20)
         .frame(width: 580)
+        .fitsInSheetWindow()
         .alert(session.askAgainText, isPresented: $session.askAgain) {
             Button("Import Again") { session.rip() }
             Button("Cancel", role: .cancel) {}

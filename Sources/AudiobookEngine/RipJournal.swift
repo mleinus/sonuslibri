@@ -130,9 +130,9 @@ extension LibraryEngine {
     }
 
     /// Throws away a half-ripped disc: the files of its finished tracks, its journal, and its
-    /// book when the disc was all it had.
+    /// book when the disc was all it had. Not a disc ripping now, whose journal is kept as it goes.
     package func discardPausedRip(_ discKey: String) {
-        guard let journal = pausedRip(for: discKey) else { return }
+        guard let journal = pausedRip(for: discKey), !rips.contains(where: { $0.discKey == discKey }) else { return }
         for done in journal.done { try? FileManager.default.removeItem(atPath: done.file) }
         if let first = journal.done.first { removeEmptyFolders(from: URL(fileURLWithPath: first.file).deletingLastPathComponent()) }
         dropJournal(discKey)

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Add Files: from this computer, or from the folders the server was given (its sources).
-  import { api, words } from '../lib/api'
+  import { api, query, words } from '../lib/api'
   import { attempt } from '../lib/actions'
   import { size } from '../lib/format'
   import { page } from '../lib/page.svelte'
@@ -30,7 +30,7 @@
 
   async function open(path: string) {
     try {
-      listing = await api.get<Listing>(`/api/browse?${new URLSearchParams({ source: String(source), path })}`)
+      listing = await api.get<Listing>(`/api/browse?${query({ source: String(source), path })}`)
       picked = []
       problem = ''
     } catch (error) {

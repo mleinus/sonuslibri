@@ -156,10 +156,12 @@ extension LibraryEngine {
     }
 
     /// Create Audiobook from the window and menus: a CD set with discs still to rip is made only
-    /// when the person says so, so a book isn't made half-ripped by mistake.
+    /// when the person says so, so a book isn't made half-ripped by mistake. Waiting for the
+    /// discs leaves out only those sets: the other books asked for are made.
     func createAudiobooksAsking(_ ids: [UUID]) {
         let unfinished = data.books.filter { ids.contains($0.id) && !$0.missingDiscs.isEmpty }
         guard !unfinished.isEmpty else { return createAudiobooks(ids) }
+        let ready = ids.filter { id in !unfinished.contains { $0.id == id } }
         let alert = NSAlert()
         if unfinished.count == 1, let book = unfinished.first, let ripped = book.discsRippedText {
             alert.messageText = "“\(book.displayTitle)” is still missing discs"
@@ -169,10 +171,18 @@ extension LibraryEngine {
             alert.informativeText = unfinished.map { "\($0.displayTitle): still to go \(CDRip.discList($0.missingDiscs))" }
                 .joined(separator: "\n") + "\n\nAudiobooks made now leave those discs out."
         }
+        if !ready.isEmpty {
+            alert.informativeText += "\n\n" + (ready.count == 1 ? "The other book is made either way."
+                                                : "The other \(ready.count) books are made either way.")
+        }
         alert.addButton(withTitle: "Wait for the Discs")
         alert.addButton(withTitle: "Create Anyway")
         let answered: (NSApplication.ModalResponse) -> Void = { [weak self] response in
-            if response == .alertSecondButtonReturn { self?.createAudiobooks(ids) }
+            if response == .alertSecondButtonReturn {
+                self?.createAudiobooks(ids)
+            } else if response == .alertFirstButtonReturn, !ready.isEmpty {
+                self?.createAudiobooks(ready)
+            }
         }
         if let window = NSApp.keyWindow ?? NSApp.mainWindow {
             alert.beginSheetModal(for: window, completionHandler: answered)
