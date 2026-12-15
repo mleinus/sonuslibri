@@ -87,12 +87,12 @@ struct SettingsGroup {
 }
 
 extension Access {
-    /// Why a setting that makes the server run a program, use a folder or contact an address
-    /// of a page's choosing can't be changed now; nil when it can: from this computer only, or
-    /// with a password (then whoever asks is signed in).
+    /// Why a setting that makes the server run a program, use a folder, contact an address of a
+    /// page's choosing or let in other networks can't be changed now; nil when it can: from this
+    /// computer only, or with a password (then whoever asks is signed in).
     var whyLocked: String? {
         if options.isLocalOnly || choice == .password { return nil }
-        return "Protect the page with a password first (Settings, Access). Without one, anyone on your network could make this computer run a program, or send what it keeps to an address, of their choosing."
+        return "Protect the page with a password first (Settings, Access). Without one, anyone on your network could make this computer run a program, send what it keeps to an address of their choosing, or let other networks in."
     }
 }
 
@@ -264,16 +264,18 @@ extension EngineServer {
     // MARK: Tools and access, kept by the server
 
     private func toolSetting(_ name: String) -> [String: Any] {
-        var shown: [String: Any] = [
+        let shown: [String: Any] = [
             "key": Tools.settingKey(name), "kind": "path", "label": name,
             "help": "Leave empty to use the \(name) that came with the program.",
             "value": Platform.settings.string(forKey: Tools.settingKey(name)) ?? "",
         ]
-        if let why = access.whyLocked {
-            shown["locked"] = true
-            shown["why"] = why
-        }
-        return shown
+        return lockedWithoutPassword(shown)
+    }
+
+    /// A setting as it is shown while there is no password to protect it: locked, saying why.
+    private func lockedWithoutPassword(_ setting: [String: Any]) -> [String: Any] {
+        guard let why = access.whyLocked else { return setting }
+        return setting.merging(["locked": true, "why": why]) { $1 }
     }
 
     func setTool(_ name: String, _ sent: Any?) throws {
@@ -295,6 +297,7 @@ extension EngineServer {
     private var networks: [String] { options.settings.stringArray(forKey: Access.networksKey) ?? [] }
 
     private func setNetworks(_ sent: Any?) throws {
+        if let why = access.whyLocked { throw HTTPError(.forbidden, message: why) }
         guard let written = sent as? [String], written.count <= 50 else { throw Asked.wrong("“value” has to be a list of addresses and ranges, fifty at most.") }
         var kept: [String] = []
         for entry in written {
@@ -471,8 +474,8 @@ extension EngineServer {
         if !options.isLocalOnly {
             add(["title": "Who can reach this server",
                  "note": "Computers on the home network always get in: addresses that begin 192.168, 10, or 172.16 to 172.31, and the server's own computer. Anyone else is turned away, unless their network is added here, like a VPN's.",
-                 "settings": [["key": "access.networks", "kind": "list", "label": "Other networks", "help": "An address, like 100.101.4.7, or a range, like 100.64.0.0/10.",
-                               "prompt": "Add an address or range", "value": networks] as [String: Any]]], to: "access")
+                 "settings": [lockedWithoutPassword(["key": "access.networks", "kind": "list", "label": "Other networks", "help": "An address, like 100.101.4.7, or a range, like 100.64.0.0/10.",
+                               "prompt": "Add an address or range", "value": networks])]], to: "access")
         }
         add(["title": "Names this page is opened by",
              "note": "Without a password the page answers only to addresses and to names that can't be public ones (books.local, nas). A name of your own, like books.example.org, is added here.",

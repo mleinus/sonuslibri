@@ -45,10 +45,19 @@ the alert shows both reports together under "Some discs may not have been read c
 ### The drive won't let go of the disc
 
 You see: "The drive is holding the disc: its tray is locked.", "The disc couldn't be
-ejected", or "It couldn't be ejected:" after a message about a disc that was skipped.
+ejected", "Disc 5 is imported, but the disc couldn't be ejected:", or "It couldn't be ejected:"
+after a message about a disc that was skipped.
 
 Something else is using the disc, or the drive refused. Close other programs that read the
 disc, then eject again.
+
+### The disc stays in the drive after its import
+
+You see: "Disc 5 is imported. Take it out and insert another disc of “*the book*”."
+
+**Eject each CD when it's imported** is off in **Settings → CDs**. Turn it on and each disc is
+ejected when it is done. For a disc in a server's drive, that is the server's own setting, on
+its page.
 
 ### Which disc is this?
 
@@ -456,10 +465,10 @@ Setting up the container is in [Installing SonusLibri](../setup-docker.md).
 - **"First choose in setup how this page is protected: with a password, or without one on
   purpose."** Finish the first-visit setup.
 - **"Protect the page with a password first (Settings, Access). Without one, anyone on your
-  network could make this computer run a program, or send what it keeps to an address, of
-  their choosing."** Settings that name programs, folders and servers stay locked on a page
-  without a password. Set a password. A page open to the network can't be given a password
-  from itself: "A password can't be set from an open page. On the server, run `sonuslibri
+  network could make this computer run a program, send what it keeps to an address of their
+  choosing, or let other networks in."** Settings that name programs, folders and servers, and
+  **Other networks**, stay locked on a page without a password. Set a password. A page open to
+  the network can't be given a password from itself: "A password can't be set from an open page. On the server, run `sonuslibri
   reset-password` (in Docker, start the container once with `RESET_PASSWORD=1`), then set one
   here." See [A forgotten password](../setup-docker.md#a-forgotten-password) and
   [Access](settings.md#access-web-page).

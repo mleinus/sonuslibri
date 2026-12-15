@@ -145,7 +145,7 @@ package enum AccurateRip {
     /// high bits. The first track leaves out its first 5 sectors and the last its last 5.
     package static func checksums(_ frames: [UInt32], isFirst: Bool, isLast: Bool) -> (v1: UInt32, v2: UInt32) {
         let from = isFirst ? UInt64(skippedFrames) : 0
-        let to = isLast ? UInt64(frames.count - skippedFrames) : UInt64(frames.count)
+        let to = UInt64(isLast ? max(0, frames.count - skippedFrames) : frames.count)
         var low: UInt32 = 0, high: UInt32 = 0
         frames.withUnsafeBufferPointer { buffer in
             for (i, frame) in buffer.enumerated() {

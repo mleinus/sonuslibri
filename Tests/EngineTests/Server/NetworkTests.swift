@@ -32,16 +32,35 @@ import AudiobookCore
         }
     }
 
+    /// Without a password anyone at home can open the page, so which other networks get in
+    /// isn't theirs to change. The names the page answers to are: they count only without a
+    /// password, and let in nobody from outside.
+    @Test func withoutAPasswordNoOtherNetworkIsLetIn() async throws {
+        try await TestServer.withServer(listen: "0.0.0.0", access: "open") { client, _ in
+            let pass = try await client.pass()
+            let networks = try await client.ask(.put, "/api/settings/access.networks", cookie: pass, json: ["value": ["0.0.0.0/0"]])
+            #expect(networks.status == .forbidden && networks.words.contains("password"), "\(networks.status) \(networks.words)")
+            let names = try await client.ask(.put, "/api/settings/access.hostNames", cookie: pass, json: ["value": ["books.example.org"]])
+            #expect(names.status == .ok, "\(names.words)")
+            let listed = try await client.ask(.get, "/api/settings", cookie: pass)
+            let access = (listed.json["sections"] as? [[String: Any]])?.first { $0["id"] as? String == "access" }
+            let settings = (access?["groups"] as? [[String: Any]])?.flatMap { $0["settings"] as? [[String: Any]] ?? [] } ?? []
+            let shown = try #require(settings.first { $0["key"] as? String == "access.networks" })
+            #expect(shown["locked"] as? Bool == true && (shown["value"] as? [String])?.isEmpty == true, "\(shown)")
+        }
+    }
+
     @Test func onlyTheHomeNetworkAndApprovedOnesGetIn() async throws {
         let peer = TestPeer("100.101.4.7")
-        try await TestServer.withServer(listen: "0.0.0.0", access: "open", peer: peer) { client, _ in
+        try await TestServer.withServer(listen: "0.0.0.0", access: "password", peer: peer) { client, _ in
             let page = try await client.ask(.get, "/")
             let about = try await client.ask(.get, "/api/about")
             #expect(page.status == .forbidden && about.status == .forbidden)
             #expect(about.words.contains("Approve"), "says where it is let in: \(about.words)")
 
             peer.address = "192.168.1.20"
-            let pass = try await client.pass()
+            let signedIn = try await client.ask(.post, "/api/session", json: ["password": "testien salasana"])
+            let pass = try #require(signedIn.cookie)
             let seen = try await client.ask(.get, "/api/access/turned-away", cookie: pass)
             let list = try #require(seen.json["turnedAway"] as? [[String: Any]])
             #expect(list.count == 1 && list.first?["address"] as? String == "100.101.4.7", "\(list)")
@@ -66,7 +85,7 @@ import AudiobookCore
             let next = try await client.ask(.get, "/api/about")
             #expect(next.status == .forbidden, "only the address approved")
         }
-        // With a password the same holds: the network comes before the password.
+        // The network comes before the password.
         let stranger = TestPeer("8.8.8.8")
         try await TestServer.withServer(listen: "0.0.0.0", access: "password", peer: stranger) { client, _ in
             let signIn = try await client.ask(.post, "/api/session", json: ["password": "testien salasana"])

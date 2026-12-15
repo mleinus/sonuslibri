@@ -692,7 +692,7 @@ struct FindBookInfoSheet: View {
         var cover: Data?
         if let r = book(.cover), let url = r.coverURL {
             do {
-                cover = try await Web.data(from: url)
+                cover = try await Web.picture(from: url, service: r.source)
                 sources[.cover] = r.source
             } catch {
                 errorText = "The cover from \(r.source) couldn't be downloaded: \(error.localizedDescription)"

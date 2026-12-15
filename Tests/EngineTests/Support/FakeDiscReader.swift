@@ -17,6 +17,7 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
     private var heldTrack: Int?
     private var failingTrack: Int?
     private var waiting = false
+    private var holdingTray: String?
 
     /// The tracks read, in order, since the drive was last emptied.
     var reads: [Int] { lock.withLock { readNumbers } }
@@ -31,6 +32,12 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
     var failAt: Int? {
         get { lock.withLock { failingTrack } }
         set { lock.withLock { failingTrack = newValue } }
+    }
+
+    /// Why the drive won't let go of a disc, when it won't.
+    var wontEject: String? {
+        get { lock.withLock { holdingTray } }
+        set { lock.withLock { holdingTray = newValue } }
     }
 
     /// The discs ejected, in order.
@@ -53,7 +60,7 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
     }
 
     @MainActor func removeAll() {
-        let (gone, watching) = lock.withLock { let all = discs; discs = []; out = []; tables = [:]; readNumbers = []; heldTrack = nil; failingTrack = nil; waiting = false; return (all, watchers) }
+        let (gone, watching) = lock.withLock { let all = discs; discs = []; out = []; tables = [:]; readNumbers = []; heldTrack = nil; failingTrack = nil; waiting = false; holdingTray = nil; return (all, watchers) }
         for disc in gone { for tell in watching { tell(.gone(disc.url)) } }
     }
 
@@ -103,6 +110,7 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
     }
 
     func eject(_ disc: AudioCD) throws {
+        if let wontEject { throw MessageError(message: wontEject) }
         lock.withLock {
             discs.removeAll { $0.url == disc.url }
             out.append(disc.url)

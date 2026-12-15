@@ -348,17 +348,17 @@ Who may use the page.
 
 | Setting | What it does |
 |---|---|
-| **Who can reach this server** → **Other networks** | The home network always gets in: addresses that begin `192.168`, `10`, or `172.16` to `172.31`, and the server's own computer. Anyone else is turned away, unless their network is added here: an address, like `100.101.4.7`, or a range, like `100.64.0.0/10` (a VPN's). Up to fifty |
+| **Who can reach this server** → **Other networks** | The home network always gets in: addresses that begin `192.168`, `10`, or `172.16` to `172.31`, and the server's own computer. Anyone else is turned away, unless their network is added here: an address, like `100.101.4.7`, or a range, like `100.64.0.0/10` (a VPN's). Up to fifty. Locked without a password |
 | **Turned away lately** | The addresses the server turned away, newest first, each with when and how many times. **Approve Network** adds one to **Other networks**. Shown when someone was turned away since the server started |
 | **Names this page is opened by** → **Other names** | Without a password the page answers only to addresses and to names that can't be public ones (`books.local`, `nas`). A name of your own, like `books.example.org`, is added here. Up to twenty, with letters, digits, dots and hyphens |
 | **Password** → **New password** and **The same once more** | With **Set Password** (or **Change Password** when there is one). Other devices have to sign in again |
 | **Sign Out** | Signs this browser out. Also at the bottom of the sidebar |
-| **Use Without a Password…** | Asks first, then **Remove the Password** or **Keep It**. Anyone on the network could then use the page, and the settings that name programs, folders and servers would lock |
+| **Use Without a Password…** | Asks first, then **Remove the Password** or **Keep It**. Anyone on the network could then use the page, and the settings that name programs, folders and servers, or let in other networks, would lock |
 | **Other programs** → **Create a Token** | Creates a token for the Mac app (or another program) to use this server's books and CDs, with the server's address shown beside it. The token is shown once, with **Copy**. Needed with or without a password; without one, anyone who can open the page can create a new one |
 | **Create a New Token…** | Replaces the token; the program using the old one stops reaching the server until it is given the new one |
 | **Take the Token Away** | Ends the token |
 
 A server that answers only the computer it runs on needs no password, and the card says so. A
 page opened to the network without a password keeps the settings that name programs, folders
-and servers locked, and a password can't be set from it; see
+and servers, and **Other networks**, locked, and a password can't be set from it; see
 [Installing](../setup-docker.md#adding-a-password-later).

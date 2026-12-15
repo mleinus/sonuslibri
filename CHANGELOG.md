@@ -3,6 +3,25 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.5 (18)
+
+### Fixes
+
+- **A disc left in the drive after its import is said to be done.** With **Eject each CD when
+  it's imported** off, disc 5 of a set, still in the drive, was looked at again as if it were
+  disc 6, and said to be "already in" the book. It now says "Disc 5 is imported. Take it out
+  and insert another disc", which discs are still to go, and which setting ejects discs by
+  itself.
+- **Why a disc couldn't be ejected stays on the screen.** The reason was replaced a moment
+  later by "This disc is already in" the book.
+- **A cover is fetched from the web only.** On the Mac, a catalogue's answer naming a file of
+  the computer as a book's cover would have been followed.
+- **Without a password, no other network can be let in from the server's page.** **Other
+  networks** in Settings → Access is locked until there is a password, like the settings that
+  name programs, folders and servers. Networks added before still get in.
+- **A CD whose last track is shorter than a fifteenth of a second** no longer stops the program
+  when AccurateRip knows the disc.
+
 ## 1.5 (17)
 
 ### Changes

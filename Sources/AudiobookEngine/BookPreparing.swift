@@ -333,7 +333,7 @@ extension LibraryEngine {
         var cover: String?
         var note = ""
         if book.coverArtName == nil, let url = use.match?.coverURL {
-            do { cover = storeImage(try await Web.data(from: url)) } catch {
+            do { cover = storeImage(try await Web.picture(from: url)) } catch {
                 note = " · the cover couldn't be downloaded: \(error.localizedDescription)"
             }
         }
