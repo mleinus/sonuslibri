@@ -3,6 +3,14 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.2 (6)
+
+### Fixes
+
+- **On the web page, Copy copies the token.** Over plain http, as on a home network,
+  browsers keep the clipboard from the page, so Copy only asked you to copy the token by
+  hand. It now copies it the way browsers still allow there.
+
 ## 1.2 (5)
 
 ### Other programs always need the server's token

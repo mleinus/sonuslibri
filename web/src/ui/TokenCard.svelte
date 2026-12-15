@@ -1,6 +1,7 @@
 <script lang="ts">
   // The token another program (the Mac app) uses this server with. It is shown once, when created.
   import { api, words } from '../lib/api'
+  import { copyText } from '../lib/copy'
   import Icon from './Icon.svelte'
 
   /// The page is open to everyone on the network: anyone here can replace the token.
@@ -11,6 +12,7 @@
   let problem = $state('')
   let note = $state('')
   let replacing = $state(false)
+  let field = $state<HTMLInputElement>()
 
   async function read() {
     try {
@@ -43,13 +45,7 @@
   }, 'The token is taken away. A program using it can no longer reach this server.')
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(token)
-      note = 'Copied.'
-    } catch {
-      // A page not served over https may not write the clipboard: the field is there to copy from.
-      note = 'Select the token and copy it.'
-    }
+    note = (await copyText(token, field)) ? 'Copied.' : 'Select the token and copy it.'
   }
 </script>
 
@@ -62,7 +58,7 @@
     {#if token}
       <div class="well confirm">
         <p class="row">
-          <input class="field grow" readonly aria-label="The token" value={token} onfocus={(event) => event.currentTarget.select()} />
+          <input bind:this={field} class="field grow" readonly aria-label="The token" value={token} onfocus={(event) => event.currentTarget.select()} />
           <button class="btn" onclick={copy}>Copy</button>
         </p>
         <p class="small muted">It is shown only now. Enter it in the Mac app's Settings, under CD Import.</p>
