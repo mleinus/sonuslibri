@@ -829,6 +829,21 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
         #expect(colon?.narrators == ["Pertti Vainio", "Leila Hovi"])
     }
 
+    @Test func finnishAsASmallWhisperModelHearsIt() {
+        // "Kuuselan äänikirja. Aarni Vuorela: Myrskylyhty. Lukija Pertti Vainio." with the
+        // compound split, "lukija" misheard and every stop heard as a comma.
+        let heard = words("Kuuselan ääni kirja, Aarni Vuorela, Myrskylyhty, Lukia, Pertti Vainio. Tämä tarina on omistettu ystävälleni.")
+        let opening = OpeningSpotter.opening(in: heard, before: nil, language: "fi")
+        #expect(opening?.title == "Myrskylyhty" && opening?.authors == ["Aarni Vuorela"] && opening?.narrators == ["Pertti Vainio"],
+                "got \(String(describing: opening))")
+        // A whole word isn't joined to what follows it, a number least of all.
+        let year = OpeningSpotter.opening(in: words("Kuuselan äänikirja 2 0 16 Aarni Vuorela myrskylyhty äänitys Pajula kertoja Pertti Vainio"), before: nil, language: "fi")
+        #expect(year?.title == "Myrskylyhty" && year?.authors == ["Aarni Vuorela"], "got \(String(describing: year))")
+        // A reader's name heard as one word still ends the title.
+        let run = OpeningSpotter.opening(in: words("Kuuselan ääni kirja, Aarni Vuorela, Myrskylyhty, Lukia, Perttivainio."), before: nil, language: "fi")
+        #expect(run?.title == "Myrskylyhty" && run?.authors == ["Aarni Vuorela"], "got \(String(describing: run))")
+    }
+
     @Test func onlyWhatIsSaidBeforeTheFirstHeadingCounts() {
         // The book's own text, after the first heading, is never taken for an announcement.
         let text = words("Chapter one. The letter was written by Thomas Reed and read by Anna Hall that evening.", from: 5)

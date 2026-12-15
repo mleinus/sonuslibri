@@ -178,7 +178,8 @@ package enum OpeningSpotter {
                     book: ["book", "volume", "part"],
                     numbers: ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"],
                     published: ["published", "publisher", "publishers", "publishing"], side: ["side"], reading: ["reading"]),
-        "fi": Words(narrator: [["lukijana", "toimii"], ["lukijana"], ["lukija"], ["lukijat"], ["lukenut"], ["lukee"],
+        // "lukia": "lukija" as Whisper's smaller models hear it.
+        "fi": Words(narrator: [["lukijana", "toimii"], ["lukijana"], ["lukija"], ["lukia"], ["lukijat"], ["lukenut"], ["lukee"],
                                ["kertojana"], ["kertoja"], ["kertojat"]],
                     author: [["kirjoittanut"], ["kirjoittaneet"], ["kirjoittaja"], ["kirjailija"]],
                     presents: ["esittää"], and: ["ja"],
@@ -186,7 +187,7 @@ package enum OpeningSpotter {
                     unabridged: ["lyhentämätön", "lyhentämättömänä"], abridged: ["lyhennetty", "lyhennelmä"],
                     novel: ["romaani"], audiobookOf: ["äänikirja", "äänikirjan"],
                     titleStops: ["äänitys", "äänitetty", "levy", "suomentanut", "suomentaneet", "suomentaja", "suomennos", "kirjoittanut",
-                                 "lukija", "lukijat", "lukijana", "kertoja", "kertojana", "kustantaja", "alkuperäinen", "julkaissut",
+                                 "lukija", "lukia", "lukijat", "lukijana", "kertoja", "kertojana", "kustantaja", "alkuperäinen", "julkaissut",
                                  "jatkoa", "alkuteos"],
                     authorFirst: true, roles: ["näyttelijä", "näyttelijät"],
                     writtenAndRead: [["kirjoittanut", "ja", "lukenut"]],
@@ -264,7 +265,7 @@ package enum OpeningSpotter {
         // Sentences, keeping commas (they part names) and initials ("S.") inside them.
         var sentences: [Sentence] = [Sentence(words: [])]
         let trim = CharacterSet(charactersIn: ".!?:;\"“”‘’'()[]…–—")
-        for token in spoken.flatMap({ $0.text.split(separator: " ").map(String.init) }) {
+        for token in joiningCompounds(spoken.flatMap({ $0.text.split(separator: " ").map(String.init) }), markers) {
             let ends = token.last.map { ".!?:".contains($0) } ?? false
             let comma = token.hasSuffix(",")
             let core = token.trimmingCharacters(in: trim.union(CharacterSet(charactersIn: ",")))
@@ -295,9 +296,11 @@ package enum OpeningSpotter {
         func titleUntilStop(_ words: ArraySlice<String>) -> [String] {
             let words = Array(words)
             var title: [String] = []
+            // A comma after a word ("Lukija, Pertti") doesn't hide it.
+            func plain(_ word: String) -> String { word.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ",")) }
             for (k, word) in words.enumerated() {
-                let low = word.lowercased()
-                let next = k + 1 < words.count ? words[k + 1].lowercased() : ""
+                let low = plain(word)
+                let next = k + 1 < words.count ? plain(words[k + 1]) : ""
                 // "Tammen äänikirja": the publisher's name before the word for audiobook isn't the
                 // title's; "Nainen lautalla äänikirjan on julkaissut …" ends the title at it.
                 if markers.titleStops.contains(low) || markers.audiobookOf.contains(low) || next == markers.audiobookOf.first
@@ -461,6 +464,28 @@ package enum OpeningSpotter {
         }
         let said = spoken.prefix(60).map(\.text).joined(separator: " ")
         return HeardOpening(title: title, authors: authors, narrators: narrators, edition: edition, said: said)
+    }
+
+    /// A marker word heard as two ("ääni kirja": a Finnish compound split by the recogniser)
+    /// made one again, keeping what follows the second half (its comma).
+    private static func joiningCompounds(_ tokens: [String], _ markers: Words) -> [String] {
+        let compounds = Set(markers.audiobookOf + (markers.narrator + markers.author).filter { $0.count == 1 }.map { $0[0] })
+        let letters = CharacterSet.letters.inverted
+        var joined: [String] = []
+        var i = 0
+        while i < tokens.count {
+            // Both halves are words, and the first isn't the marker already ("äänikirja 2 0 16").
+            let second = i + 1 < tokens.count ? tokens[i + 1].trimmingCharacters(in: letters) : ""
+            if !second.isEmpty, tokens[i].rangeOfCharacter(from: letters) == nil, !compounds.contains(tokens[i].lowercased()),
+               compounds.contains((tokens[i] + second).lowercased()) {
+                joined.append(tokens[i] + tokens[i + 1])
+                i += 2
+            } else {
+                joined.append(tokens[i])
+                i += 1
+            }
+        }
+        return joined
     }
 
     /// The title said, without what is said around it: up to "presents" (the publisher), a

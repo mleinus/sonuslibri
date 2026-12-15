@@ -14,6 +14,8 @@ final class FakeCatalogue: BookInfoProvider, @unchecked Sendable {
     private var lists: [String: [SourceChapter]] = [:]
     private var fuller: [String: BookResult] = [:]
     private var down = false
+    private var sets: [BookResult] = []
+    private var setsAsked: [[String]] = []
 
     struct Unreachable: LocalizedError {
         var errorDescription: String? { "the catalogue didn't answer" }
@@ -70,5 +72,21 @@ final class FakeCatalogue: BookInfoProvider, @unchecked Sendable {
 
     func chapters(for result: BookResult, recording: String) async throws -> [SourceChapter] {
         lock.withLock { lists[result.id] ?? [] }
+    }
+
+    /// The CD sets it lists (none at first), and what it was asked for them: title, author.
+    var cdSets: [BookResult] {
+        get { lock.withLock { sets } }
+        set { lock.withLock { sets = newValue; setsAsked = [] } }
+    }
+    var cdSetsAsked: [[String]] { lock.withLock { setsAsked } }
+}
+
+extension FakeCatalogue: EditionFinder {
+    func findEditions(title: String, author: String) async throws -> [BookResult] {
+        lock.withLock {
+            setsAsked.append([title, author])
+            return sets.filter { DiscMatch.titleKey($0.title) == DiscMatch.titleKey(title) }
+        }
     }
 }

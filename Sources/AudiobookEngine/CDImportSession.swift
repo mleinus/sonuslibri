@@ -37,6 +37,9 @@ package final class CDImportSession {
     package private(set) var checkingChannels = false
     /// Hearing what a disc the lookup services don't know says at its start (`hearStart`).
     package private(set) var listening = false
+    /// The names heard at the disc's start, waiting for the CD sets looked up by the title heard:
+    /// a set's spelling of them comes first.
+    private var heardNames: HeardOpening?
 
     // Where it goes and what it is called.
     package var target = CDImportSession.newBook { didSet { if target != oldValue { targetChanged() } } }
@@ -279,7 +282,7 @@ package final class CDImportSession {
         cd = nil
         tracks = []
         matches = []; attempts = []; chosen = nil; stereo = nil; toc = nil
-        trying = nil; checkingChannels = false; listening = false; errorText = nil
+        trying = nil; checkingChannels = false; listening = false; heardNames = nil; errorText = nil
         guard setBook == nil else { return }
         editions = []; edition = nil; editionNote = nil; editionsFor = ""; findingEditions = false
         cover = nil; coverFor = ""
@@ -387,17 +390,22 @@ package final class CDImportSession {
         }
     }
 
-    /// What the disc said at its start fills what is still empty; a title heard looks up its
-    /// CD sets, which give the number of discs, the reader and a cover.
+    /// What the disc said at its start fills what is still empty. A title heard looks up its
+    /// CD sets by the title alone, as names are often misheard: a set gives the number of discs,
+    /// the author and reader as written, and a cover; the names heard fill what it leaves empty.
     private func use(_ opening: HeardOpening) {
-        func empty(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespaces).isEmpty }
-        if empty(author), !opening.authors.isEmpty { author = opening.author }
-        if empty(narrator), !opening.narrators.isEmpty { narrator = opening.narrators.joined(separator: ", ") }
-        if empty(title), let heard = opening.title, !empty(heard) {
-            title = heard
-            findEditions()
-        }
+        guard Self.isEmpty(title), let heard = opening.title, !Self.isEmpty(heard) else { fillNames(from: opening); return }
+        title = heard
+        heardNames = opening
+        findEditions(title: heard, author: "")
     }
+
+    private func fillNames(from opening: HeardOpening) {
+        if Self.isEmpty(author), !opening.authors.isEmpty { author = opening.author }
+        if Self.isEmpty(narrator), !opening.narrators.isEmpty { narrator = opening.narrators.joined(separator: ", ") }
+    }
+
+    private static func isEmpty(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespaces).isEmpty }
 
     /// Fills what the chosen disc information gives. Choosing other information (or none)
     /// first takes away what came from the information chosen before, so a disc named wrongly
@@ -477,6 +485,11 @@ package final class CDImportSession {
         if !editionsFor.isEmpty, DiscMatch.titleKey(title) != editionsFor {
             editions = []; edition = nil; editionNote = nil; editionsFor = ""; findingEditions = false
             cover = nil; coverFor = ""
+            // The names heard wait no longer for sets of the title heard.
+            if let heard = heardNames {
+                heardNames = nil
+                fillNames(from: heard)
+            }
         }
     }
 
@@ -548,6 +561,10 @@ package final class CDImportSession {
             editionNote = note
             findingEditions = false
             applyEdition()
+            if let heard = heardNames {
+                heardNames = nil
+                fillNames(from: heard)
+            }
             if chosenEdition == nil { findCover() }
             continueIfReady()
         }
