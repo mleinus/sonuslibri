@@ -21,6 +21,9 @@
     --raised: light-dark(oklch(0.972 0.006 275), oklch(0.275 0.014 275));
     --sunk: light-dark(oklch(0.915 0.010 275), oklch(0.195 0.012 275));
     --line: light-dark(oklch(0.86 0.012 275), oklch(0.34 0.014 275));
+    /* The rim of a raised part with a picture to its edge: a little darker than whatever is under
+       it, so the picture ends where the part does and the light from the top left stays outside. */
+    --edge: light-dark(oklch(0.3 0.04 275 / 0.16), oklch(1 0 0 / 0.1));
     --text: light-dark(oklch(0.25 0.03 275), oklch(0.95 0.008 275));
     --muted: light-dark(oklch(0.45 0.03 275), oklch(0.76 0.02 275));
 
