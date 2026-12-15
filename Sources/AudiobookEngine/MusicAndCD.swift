@@ -238,8 +238,6 @@ extension LibraryEngine {
                 chapters = []
                 skipped = []
             }
-            // The disc is in (or dropped): its journal and tracks as read go once it is checked.
-            defer { dropJournal(log.discKey) }
             // Another drive ripping into the same book keeps the book and its folders.
             let shared = rips.contains { $0 !== activity && $0.bookID == targetID }
             // A disc that brought nothing in leaves no empty folders behind (CD 01, and the
@@ -423,7 +421,8 @@ extension LibraryEngine {
                             }
                         }
                     }
-                    d.books[index].chapters.removeAll { $0.disc == plan.disc && !addedIDs.contains($0.id) }
+                    // The disc's tracks are in the book once, whatever was there before.
+                    d.books[index].chapters.removeAll { $0.disc == plan.disc || addedIDs.contains($0.id) }
                     let at = CDRip.insertionIndex(disc: plan.disc, in: d.books[index].chapters)
                     d.books[index].chapters.insert(contentsOf: added, at: at)
                     d.books[index].folderName = folderName
@@ -481,6 +480,10 @@ extension LibraryEngine {
                     chapterHearing.hear(added.flatMap(\.files).map(\.id), ofBook: targetID)
                 }
             }
+            // The disc is in (or dropped): its journal and tracks as read go once it is checked,
+            // before the rip ends. The disc may still be in the drive, looked at again as the
+            // rip ends; a journal still there would have it continued as a paused rip of itself.
+            dropJournal(log.discKey)
             rips.removeAll { $0 === activity }
             var problems = skipped + ripProblems.map(\.message)
             if !skipped.isEmpty {

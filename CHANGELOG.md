@@ -3,6 +3,15 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.4 (15)
+
+### Fixes
+
+- **A disc left in the drive after its rip goes into its book once.** With ejecting after a
+  rip switched off, the disc was taken for a paused rip of itself as its rip ended, and ripped
+  again and again from what was already done: its tracks went into the book hundreds of times,
+  and stopping that rip deleted them. Happened where a disc's table is read at once, as on Linux.
+
 ## 1.4 (14)
 
 ### Fixes
