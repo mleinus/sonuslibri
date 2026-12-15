@@ -3,6 +3,17 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.4 (13)
+
+### Fixes
+
+- **A disc's start is understood as a smaller Whisper model hears Finnish.** "Lukia" counts
+  as "lukija", "ääni kirja" as "äänikirja", and a title heard between commas ends before
+  the word for the reader.
+- **The CD sets of a title heard are looked up by the title alone.** Names are often misheard,
+  so the set's author and reader, as written, come before the heard ones, which fill only
+  what the set leaves empty.
+
 ## 1.4 (12)
 
 ### New

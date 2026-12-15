@@ -109,6 +109,30 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// Names are often misheard: the CD sets are looked up by the title heard alone, and a
+    /// set's spelling of the author comes before what was heard.
+    @Test func aCDSetFoundByTheTitleHeardSpellsTheNames() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = engine.cdImport
+        var set = BookResult(id: "set-goose", source: "Fake Catalogue", title: "Save the Goose Girl", author: "Marian T. Holloway, Owen Garry",
+                             narrator: "Colin Avery", genres: [], description: "", copyright: "")
+        set.discCount = 9
+        FakeCatalogue.shared.cdSets = [set]
+        defer { FakeCatalogue.shared.cdSets = [] }
+        var whisper = FakeRecogniser(words: spoken("Penguin Random House Audio Presents. Save the Goose Girl. The Tales of Wendmoor. by Marian T. Holloway and Owen Gary. Read for you by Colin Avery. Chapter one. In a cellar"))
+        whisper.tellsLanguage = "en"
+        let examined = await ChapterListener.with(recogniser: whisper) { await Self.examine(session, tracks: 3, table: 7) }
+        #expect(examined)
+        #expect(session.title == "Save the Goose Girl" && session.author == "Marian T. Holloway, Owen Garry" && session.discCountText == "9",
+                "got “\(session.title)”, “\(session.author)”, “\(session.discCountText)”")
+        #expect(FakeCatalogue.shared.cdSetsAsked == [["Save the Goose Girl", ""]])
+        FakeDiscReader.shared.removeAll()
+        _ = await FakePlatform.wait(seconds: 10) { session.cd == nil && !session.working && !session.checkingChannels }
+        try? await Task.sleep(for: .milliseconds(300))
+        engine.closeLibrary()
+    }
+
     /// Puts a disc in and waits until the session has worked it out.
     static func examine(_ session: CDImportSession, tracks: Int, table: Int) async -> Bool {
         let disc = FakeDiscReader.shared.insert(tracks: tracks, table: table)
