@@ -98,6 +98,21 @@ import PlatformTools
         #expect(try Self.soundLeft(by: notes) == false)
     }
 
+    @Test func whisperTellsTheLanguageItselfInOneHearing() async throws {
+        let tool = try Self.whisper()
+        let notes = tool.deletingLastPathComponent()
+        let sound = try await MadeAudio.file("ten-minutes.flac")
+        let plugin = WhisperLocal(folder: try Self.models(["ggml-small.bin"]), tool: tool)
+        let heard = try #require(try await plugin.wordsInItsOwnLanguage(in: sound, name: "01", range: (start: 60, seconds: 6)))
+        #expect(heard.language == "en" && heard.words.map(\.text) == ["Chapter", "one.", "It", "was", "a", "dark", "night."])
+        let asked = try String(contentsOf: notes.appendingPathComponent("asked.txt"), encoding: .utf8)
+        #expect(asked.contains("-l auto "), "got \(asked)")
+        #expect(try Self.soundLeft(by: notes) == false)
+        // A model that hears English only can't tell languages apart.
+        let english = WhisperLocal(folder: try Self.models(["ggml-base.en.bin"]), tool: tool)
+        #expect(try await english.wordsInItsOwnLanguage(in: sound, name: "01", range: (start: 60, seconds: 6)) == nil)
+    }
+
     @Test func aFailingToolIsAnErrorNotACrash() async throws {
         let broken = try Self.script("whisper-cli", "echo \"$@\" > \"$here/asked.txt\"\necho 'error: failed to load model' >&2\nexit 3")
         let plugin = WhisperLocal(folder: try Self.models(["ggml-small.bin"]), tool: broken)

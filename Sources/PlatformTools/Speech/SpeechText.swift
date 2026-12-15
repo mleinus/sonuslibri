@@ -34,6 +34,14 @@ package enum SpeechText {
         return words
     }
 
+    /// The language `whisper-cli` heard the words in, by its code ("fi"): the one it was told,
+    /// or with `-l auto` the one the model took them to be.
+    package static func language(whisperJSON data: Data) -> String? {
+        let root = (try? JSONSerialization.jsonObject(with: Data(String(decoding: data, as: UTF8.self).utf8))) as? [String: Any]
+        let code = (root?["result"] as? [String: Any])?["language"] as? String
+        return code?.isEmpty == false ? code : nil
+    }
+
     /// The words in a transcription server's answer (`verbose_json`): its words with their
     /// times when it gives them, else its lines spread.
     package static func words(transcription data: Data) throws -> [HeardWord] {

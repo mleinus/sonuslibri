@@ -13,6 +13,8 @@ struct FakeRecogniser: SpeechRecogniser {
     var words: [HeardWord] = []
     /// Seconds each hearing takes, for tests that act while a book is being heard.
     var takes: Double = 0
+    /// The language it hears its words in by itself, as Whisper can; nil: it must be told.
+    var tellsLanguage: String?
     /// What was asked for, in order: "whole", or "start+seconds".
     let asked = Asked()
 
@@ -40,6 +42,14 @@ struct FakeRecogniser: SpeechRecogniser {
         onWords(heard)
         onHeard(heard.last?.end ?? 0)
         return heard
+    }
+
+    func wordsInItsOwnLanguage(in url: URL, name: String, range: (start: Double, seconds: Double)) async throws -> (language: String, words: [HeardWord])? {
+        guard let tellsLanguage else { return nil }
+        asked.add("own \(Int(range.start))+\(Int(range.seconds))")
+        let heard = words.filter { $0.start >= range.start && $0.start < range.start + range.seconds }
+            .map { HeardWord($0.text, start: $0.start - range.start, end: $0.end - range.start) }
+        return (tellsLanguage, heard)
     }
 
     func wordsAlone(in url: URL, name: String, locale: Locale, from start: Double, seconds: Double) async throws -> [HeardWord]? {

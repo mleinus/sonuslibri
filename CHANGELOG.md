@@ -3,6 +3,16 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.3 (10)
+
+### Fixes
+
+- **With Whisper, a book's language is told from one hearing, not about 99.** Each stretch was
+  heard once in every language the model knows, which kept the server busy for minutes a
+  book. Whisper now hears a stretch once and says the language itself, and the words must
+  still read as that language. The same goes for the Mac with a Whisper model chosen in
+  Settings → AI Models.
+
 ## 1.3 (9)
 
 ### Fixes

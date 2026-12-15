@@ -100,7 +100,7 @@ package struct MacWhisper: SpeechRecogniser {
             let offset = at
             let heard = try await WhisperRunner.shared.words(model: model, samples: samples, language: language) { fraction in
                 onHeard(offset + fraction * piece)
-            }
+            }.words
             let kept = heard.map { HeardWord($0.text, start: $0.start + offset, end: $0.end + offset) }
                 .filter { $0.start >= heardTo && (last || $0.start < offset + piece) }
             if let end = kept.last?.end { heardTo = end }
@@ -119,6 +119,15 @@ package struct MacWhisper: SpeechRecogniser {
         } catch is WhisperRunner.Failure {
             return nil
         }
+    }
+
+    package func wordsInItsOwnLanguage(in url: URL, name: String, range: (start: Double, seconds: Double)) async throws -> (language: String, words: [HeardWord])? {
+        // A model that hears English only (….en) can't tell languages apart.
+        guard SpeechModels.languages(ofFile: model.lastPathComponent).count > 1 else { return nil }
+        try await prepare(locale: Locale(identifier: "en"), name: name, progress: { _ in })
+        let samples = try await Self.samples(url, name: name, from: range.start, seconds: range.seconds)
+        guard !samples.isEmpty else { return ("", []) }
+        return try await WhisperRunner.shared.words(model: model, samples: samples, language: "auto", progress: { _ in })
     }
 
     /// A stretch of the file as Whisper takes it: 16 kHz, one channel.
@@ -172,9 +181,10 @@ final class WhisperRunner: @unchecked Sendable {
         init(progress: @escaping @Sendable (Double) -> Void) { self.progress = progress }
     }
 
-    /// The words in `samples` (16 kHz, one channel), timed from their start. `progress` goes
-    /// from 0 to 1; cancelling the task stops whisper.cpp part way.
-    func words(model: URL, samples: [Float], language: String, progress: @escaping @Sendable (Double) -> Void) async throws -> [HeardWord] {
+    /// The words in `samples` (16 kHz, one channel), timed from their start, and the language
+    /// they were heard in: `language`, or with "auto" the one the model took them to be.
+    /// `progress` goes from 0 to 1; cancelling the task stops whisper.cpp part way.
+    func words(model: URL, samples: [Float], language: String, progress: @escaping @Sendable (Double) -> Void) async throws -> (language: String, words: [HeardWord]) {
         let callbacks = Callbacks(progress: progress)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -189,7 +199,7 @@ final class WhisperRunner: @unchecked Sendable {
 
     func letGo() { queue.async { self.unload() } }
 
-    private func hear(model: URL, samples: [Float], language: String, callbacks: Callbacks) throws -> [HeardWord] {
+    private func hear(model: URL, samples: [Float], language: String, callbacks: Callbacks) throws -> (language: String, words: [HeardWord]) {
         release?.cancel()
         defer { scheduleRelease() }
         if callbacks.cancel.isSet { throw CancellationError() }
@@ -223,7 +233,8 @@ final class WhisperRunner: @unchecked Sendable {
         }
         if callbacks.cancel.isSet { throw CancellationError() }
         guard status == 0 else { throw Failure(status: status) }
-        return Self.words(in: context)
+        let told = language == "auto" ? whisper_lang_str(whisper_full_lang_id(context)).map { String(cString: $0) } : nil
+        return (told ?? language, Self.words(in: context))
     }
 
     /// The words of what whisper.cpp heard last, put together from its pieces of words.

@@ -53,6 +53,33 @@ import AudiobookEngine
         #expect(ChapterListener.codes(of: languages).sorted() == ["en", "fi"])
     }
 
+    @Test func aRecogniserThatTellsTheLanguageItselfHearsEachStretchOnce() async {
+        let finnish = "Hän sanoi että se oli niin kuin aina ennen ja me olimme siellä kun he tulivat sitten kotiin mutta ei vielä"
+        // Heard in each language it knows, a stretch is heard once per language.
+        let told = FakeRecogniser(words: spoken(finnish, from: 60))
+        let guess = await ChapterListener.with(recogniser: told) {
+            await ChapterListener.guessLanguage(of: file, name: "01", duration: 600)
+        }
+        #expect(guess?.id == "fi_FI")
+        #expect(told.asked.all == ["60+25", "60+25"], "once in Finnish, once in English")
+        // One that tells the language itself (Whisper knows 99) hears it once; music at a
+        // minute in tells nothing, so the next stretch is heard, once again.
+        var itself = FakeRecogniser(words: spoken(finnish, from: 240))
+        itself.tellsLanguage = "fi"
+        let heard = await ChapterListener.with(recogniser: itself) {
+            await ChapterListener.guessLanguage(of: file, name: "01", duration: 600)
+        }
+        #expect(heard?.id == "fi_FI")
+        #expect(itself.asked.all == ["own 60+25", "own 240+25"])
+        // Its words must still be that language's: heard as a language it doesn't know, or
+        // as words that aren't Finnish, nothing is told and the person is asked.
+        var wrong = itself
+        wrong.tellsLanguage = "en"
+        #expect(await ChapterListener.with(recogniser: wrong) { await ChapterListener.guessLanguage(of: file, name: "01", duration: 600) } == nil)
+        wrong.tellsLanguage = "xx"
+        #expect(await ChapterListener.with(recogniser: wrong) { await ChapterListener.guessLanguage(of: file, name: "01", duration: 600) } == nil)
+    }
+
     @Test func wordsAreReportedInBookTimeWhileChaptersAreLookedFor() async throws {
         // The second file starts an hour into the book; its words are heard from its own start.
         let fake = FakeRecogniser(words: spoken("Chapter two. It was late", from: 4))
