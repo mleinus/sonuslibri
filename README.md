@@ -66,6 +66,11 @@ The same Linux tests run on GitHub Actions for every push to master and every pu
 - [CHANGELOG.md](CHANGELOG.md): what the app does, for people using it
 - [docs/plugins](docs/plugins/README.md): writing a plugin
 
+## Your own books
+
+SonusLibri is meant for discs and files you have bought or may otherwise copy for yourself.
+What you may copy differs from country to country, so check the rules where you live.
+
 ## License
 
 SonusLibri is under the [MIT License](LICENSE). The software by others inside it, and its
