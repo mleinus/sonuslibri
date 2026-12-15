@@ -511,7 +511,7 @@ package struct CTDBCheck: RipChecker {
             : "CTDB: \(found.accurate.count) of \(checked) tracks accurate" + repairNote
         let problems = found.differing.map { track in
             RipProblem(track: track, message: "Track \(track) doesn't match the CUETools database, where other rips of this disc agree on it: "
-                + "it may have read errors. Clean the disc and import it again, or read it with the careful reader.")
+                + AccurateRipCheck.readErrors(carefully: disc.carefullyRead.contains(track)))
         }
         return RipReport(problems: problems, note: note)
     }

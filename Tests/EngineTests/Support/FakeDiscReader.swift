@@ -15,6 +15,7 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
     private var tables: [URL: DiscTOC] = [:]
     private var readNumbers: [Int] = []
     private var heldTrack: Int?
+    private var failingTrack: Int?
     private var waiting = false
 
     /// The tracks read, in order, since the drive was last emptied.
@@ -26,6 +27,11 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
     }
     /// Whether a reading is waiting at the held track now.
     var isHolding: Bool { lock.withLock { waiting } }
+    /// This track can't be read: reading it fails, as a scratched spot does.
+    var failAt: Int? {
+        get { lock.withLock { failingTrack } }
+        set { lock.withLock { failingTrack = newValue } }
+    }
 
     /// The discs ejected, in order.
     var ejected: [URL] { lock.withLock { out } }
@@ -46,7 +52,7 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
     }
 
     @MainActor func removeAll() {
-        let (gone, watching) = lock.withLock { let all = discs; discs = []; out = []; tables = [:]; readNumbers = []; heldTrack = nil; waiting = false; return (all, watchers) }
+        let (gone, watching) = lock.withLock { let all = discs; discs = []; out = []; tables = [:]; readNumbers = []; heldTrack = nil; failingTrack = nil; waiting = false; return (all, watchers) }
         for disc in gone { for tell in watching { tell(.gone(disc.url)) } }
     }
 
@@ -66,8 +72,16 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
             }
             try? await Task.sleep(for: .milliseconds(10))
         }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if failAt == track.number { throw WriterError.cannotRead("Track \(track.number) can't be read from the disc.") }
         let url = folder.appendingPathComponent(String(format: "Track %02d.wav", track.number))
+        try Self.second(at: url)
+        progress(1)
+        return url
+    }
+
+    /// A second of silence as a 44.1 kHz 16-bit stereo WAV file, as a disc's track is handed over.
+    static func second(at url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let frames = 44_100
         var wav = Data()
         func tag(_ s: String) { wav.append(contentsOf: Array(s.utf8)) }
@@ -78,8 +92,6 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
         tag("data"); le32(frames * 4)
         wav.append(Data(count: frames * 4))
         try wav.write(to: url)
-        progress(1)
-        return url
     }
 
     func eject(_ disc: AudioCD) throws {

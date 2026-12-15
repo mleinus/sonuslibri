@@ -134,7 +134,13 @@ similar line names the CUETools database.
 
 Other people's rips agree with each other but not with yours on that track. Clean the disc and
 import it again, or use [careful reading](cds.md#careful-reading). A rip that can be repaired
-from the CUETools database is repaired by itself; the note says "CTDB: repaired …".
+from the CUETools database is repaired by itself; the note says "CTDB: repaired …". On the
+Mac, a doubted track is read again with the careful reader before the disc comes out, unless
+that is switched off in the Careful CD Reader's settings.
+
+When the line ends "it may have read errors, though it was read carefully. Clean the disc and
+import it again.", the careful reader read the track and it still differs: the disc is likely
+dirty or damaged there. Clean it and import it again.
 
 ### A track is shorter than the disc says
 

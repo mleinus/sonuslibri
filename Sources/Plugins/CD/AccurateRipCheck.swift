@@ -55,9 +55,17 @@ package struct AccurateRipCheck: RipChecker {
         return (error as? LocalizedError)?.errorDescription.map { "AccurateRip: " + Self.lowercasedFirst($0) }
     }
 
+    /// What to do about a track that doesn't match other people's rips. One read carefully
+    /// already is helped only by a clean disc.
+    package static func readErrors(carefully: Bool) -> String {
+        carefully ? "it may have read errors, though it was read carefully. Clean the disc and import it again."
+            : "it may have read errors. Clean the disc and import it again, or read it with the careful reader."
+    }
+
     /// What is said of a disc compared with other people's rips: the tracks that match (with
-    /// how many rips agree) and those that don't, of `tracks` that were ripped.
-    package static func report(accurate: [Int: Int], differing: [Int], tracks: Int) -> RipReport {
+    /// how many rips agree) and those that don't, of `tracks` that were ripped; `carefully`, the
+    /// tracks read carefully.
+    package static func report(accurate: [Int: Int], differing: [Int], tracks: Int, carefully: Set<Int> = []) -> RipReport {
         let checked = accurate.count + differing.count
         guard checked > 0 else { return RipReport(note: "AccurateRip: no track could be checked") }
         // Nothing matching at all is more likely another pressing of the disc than every track
@@ -71,7 +79,7 @@ package struct AccurateRipCheck: RipChecker {
             : "AccurateRip: \(accurate.count) of \(checked) tracks accurate"
         let problems = differing.map { track in
             RipProblem(track: track, message: "Track \(track) doesn't match AccurateRip, where other rips of this disc agree on it: "
-                + "it may have read errors. Clean the disc and import it again, or read it with the careful reader.")
+                + readErrors(carefully: carefully.contains(track)))
         }
         return RipReport(problems: problems, note: note, confirmed: differing.isEmpty && accurate.count == tracks)
     }
@@ -117,7 +125,7 @@ package struct AccurateRipCheck: RipChecker {
         guard let (accurate, differing) = result else {
             return RipReport(note: "AccurateRip knows this disc, but the drive's read offset is unknown, so it couldn't be checked")
         }
-        return Self.report(accurate: accurate, differing: differing, tracks: disc.tracks.count)
+        return Self.report(accurate: accurate, differing: differing, tracks: disc.tracks.count, carefully: disc.carefullyRead)
     }
 
     private static func people(_ n: Int) -> String { n == 1 ? "one other rip agrees" : "\(n) other rips agree" }

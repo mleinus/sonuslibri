@@ -34,6 +34,8 @@ package struct LinuxDiscReader: DiscReader, RipChecker {
                        kind: .toggle(default: true))]
     }
 
+    package var readsCarefully: Bool { true }
+
     /// Where the kernel lists block devices.
     let blocks: URL
     /// Seconds between two looks at the drives while watching.
