@@ -3,6 +3,14 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.4 (14)
+
+### Fixes
+
+- **A disc named "Book CD02." is disc 2 of "Book".** A full stop after the disc's number kept
+  "CD02." in the title and the disc number unread, so the disc was offered as disc 1 and no CD
+  set of the book was found.
+
 ## 1.4 (13)
 
 ### Fixes

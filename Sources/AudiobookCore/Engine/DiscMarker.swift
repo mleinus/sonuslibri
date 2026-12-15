@@ -9,8 +9,8 @@ package enum DiscMarker {
     /// Anywhere in the text: folder names put it first, last or in the middle.
     private static let anywhere = try! NSRegularExpression(pattern: word + number, options: .caseInsensitive)
     /// Last in the text, with the separators and brackets before and around it ("Saga, CD 3",
-    /// "Book (Disc 2 of 9)"), as album titles carry it.
-    private static let atEnd = try! NSRegularExpression(pattern: #"[\s,:;\-–]*[\(\[]?\s*"# + word + number + #"\s*[\)\]]?\s*$"#,
+    /// "Book (Disc 2 of 9)"), and a full stop after it ("Book CD02."), as album titles carry it.
+    private static let atEnd = try! NSRegularExpression(pattern: #"[\s,:;\-–]*[\(\[]?\s*"# + word + number + #"\s*[\)\]]?\.?\s*$"#,
                                                          options: .caseInsensitive)
 
     package struct Found {

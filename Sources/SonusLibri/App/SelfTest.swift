@@ -160,7 +160,8 @@ enum SelfTest {
         let gnudb = DiscLookup.parseXMCD("210 misc 8a0b7c09\nDTITLE=Aarni Vuorela / Myrskylyhty Levy 3\nTTITLE0=Raita 1", service: "GnuDB")
         expect(DiscMatch.stripDisc("Myrskylyhty (Skiva 2 av 9)") == "Myrskylyhty" && DiscMatch.stripDisc("Dune CD-03") == "Dune"
                && DiscMatch.discNumber(in: "Myrskylyhty Levy 3")?.number == 3 && DiscMatch.discNumber(in: "Saga (Disc 2 of 9)")?.count == 9
-               && gnudb?.discNumber == 3 && gnudb?.bookTitle == "Myrskylyhty" && DiscMatch.stripDisc("Pulp, Disco 2000") == "Pulp, Disco 2000",
+               && gnudb?.discNumber == 3 && gnudb?.bookTitle == "Myrskylyhty" && DiscMatch.stripDisc("Pulp, Disco 2000") == "Pulp, Disco 2000"
+               && DiscMatch.stripDisc("Myrskylyhty CD02.") == "Myrskylyhty" && DiscMatch.discNumber(in: "Myrskylyhty CD02.")?.number == 2,
                "album titles lose disc markers in every language folders know (Levy, Skiva, CD-03), also from CDDB")
         var stereo = AudioSettings()
         stereo.applyPreset(.stereo)

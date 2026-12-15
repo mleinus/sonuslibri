@@ -797,6 +797,19 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
     }
 }
 
+@Suite struct DiscNames {
+    /// "Myrskylyhty CD02.", as a disc database may name the second disc: the full stop after
+    /// the marker doesn't hide it.
+    @Test func aDiscMarkerBeforeAFullStopIsTakenOff() {
+        #expect(DiscMatch.stripDisc("Myrskylyhty CD02.") == "Myrskylyhty")
+        #expect(DiscMatch.discNumber(in: "Myrskylyhty CD02.")?.number == 2)
+        #expect(DiscMatch.discNumber(in: "Myrskylyhty (Levy 3 / 9).")?.count == 9)
+        let named = DiscLookup.parseXMCD("210 misc 8a0b7c09\nDTITLE=Aarni Vuorela / Myrskylyhty CD02.\nTTITLE0=Raita 1", service: "GnuDB")
+        #expect(named?.discNumber == 2 && named?.bookTitle == "Myrskylyhty")
+        #expect(DiscMatch.stripDisc("Pulp, Disco 2000.") == "Pulp, Disco 2000.")
+    }
+}
+
 @Suite struct OpeningAnnouncements {
     /// Words as the recogniser gives them, a third of a second each from `start`.
     private func words(_ text: String, from start: Double = 0) -> [HeardWord] {
