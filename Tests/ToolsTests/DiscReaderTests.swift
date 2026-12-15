@@ -119,6 +119,22 @@ import PlatformTools
         #expect(report.problems.isEmpty && (report.note ?? "").contains("1 spot read again until right"), "got \(report.note ?? "nothing")")
     }
 
+    /// The start of a track, read as it is (once, not carefully) to hear what the disc says
+    /// before it is ripped.
+    @Test func theStartOfATrackIsReadIntoAWAV() async throws {
+        let script = Self.disc()
+        let reader = try Self.reader(script)
+        let disc = try #require(reader.audioDiscs().first)
+        let folder = MadeAudio.folder.appendingPathComponent("start-\(UUID().uuidString)", isDirectory: true)
+        let file = try #require(try await reader.start(of: disc.tracks[1], of: disc, seconds: 2, into: folder))
+        #expect(try Self.samples(ofWAV: file) == script.sound(300..<450))
+        #expect(abs(try await FFmpegProbe.duration(of: file) - 2) < 0.001)
+        // A track shorter than asked for is read whole.
+        let short = try #require(try await reader.start(of: disc.tracks[2], of: disc, seconds: 60, into: folder))
+        #expect(try Self.samples(ofWAV: short) == script.sound(700..<900))
+        #expect(try await reader.start(of: CDTrack(url: URL(string: "cdda:///dev/sr0#9")!, name: "", number: 9), of: disc, seconds: 2, into: folder) == nil)
+    }
+
     @Test func readingReportsProgressAndStops() async throws {
         let reader = try Self.reader(Self.disc())
         let disc = try #require(reader.audioDiscs().first)

@@ -37,9 +37,16 @@ package protocol DiscReader: AudiobookPlugin {
     /// A careful reader that reads tracks again for a reader that doesn't read carefully: a
     /// track that reader can't read, or that the rip checks doubt, while the disc is still in.
     var rereadsDoubtedTracks: Bool { get }
+    /// The first `seconds` of a track as a sound file, to hear what a disc says at its start
+    /// before it is ripped: the track's own file where the system shows a disc as files (a
+    /// Mac), else read once into `folder`. Nil when the reader can't.
+    func start(of track: CDTrack, of disc: AudioCD, seconds: Double, into folder: URL) async throws -> URL?
 }
 
 extension DiscReader {
+    package func start(of track: CDTrack, of disc: AudioCD, seconds: Double, into folder: URL) async throws -> URL? {
+        track.url.isFileURL && FileManager.default.fileExists(atPath: track.url.path) ? track.url : nil
+    }
     package func driveName(of disc: AudioCD) -> String? { nil }
     package func connectedDrives() -> [String] { [] }
     package func watchDiscs(_ changed: @escaping @Sendable (DiscChange) -> Void) -> AnyObject? { nil }

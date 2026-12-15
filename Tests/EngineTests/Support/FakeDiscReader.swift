@@ -79,6 +79,13 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
         return url
     }
 
+    func start(of track: CDTrack, of disc: AudioCD, seconds: Double, into folder: URL) async throws -> URL? {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(String(format: "Start %02d.wav", track.number))
+        try Self.second(at: url)
+        return url
+    }
+
     /// A second of silence as a 44.1 kHz 16-bit stereo WAV file, as a disc's track is handed over.
     static func second(at url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
