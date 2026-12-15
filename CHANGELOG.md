@@ -3,6 +3,15 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.2 (7)
+
+### Fixes
+
+- **The Mac app's self-test no longer fails now and then on a busy Mac.** Its check that the
+  library window is never narrower than its columns read the widths the columns prefer, and
+  after a slow start AppKit makes those the window's own width. It now reads only what the
+  columns require. The app itself is unchanged.
+
 ## 1.2 (6)
 
 ### Fixes
