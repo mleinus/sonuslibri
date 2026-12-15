@@ -3,6 +3,24 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.2 (5)
+
+### Other programs always need the server's token
+
+- **The Mac app needs a token from every server it reaches over the network**, with a
+  password or without one. Create it on the server's page, in **Settings → Access → Other
+  programs**: a server without a password now offers it too. Without a password, anyone who
+  can open the page can create a new token, and the old one then stops working.
+- The page itself still gets in by being opened.
+- After updating, a Mac that used a server without a password needs a token from it.
+
+### The server answers only its home network
+
+- Addresses that begin 192.168, 10, or 172.16 to 172.31, IPv6's local addresses and the
+  server's own computer get in; anyone else is turned away. **Settings → Access → Who can
+  reach this server** adds another network, like a VPN's, by its address or range, and lists
+  who was turned away lately, with **Approve Network** beside each.
+
 ## 1.1 (4)
 
 ### Fixes

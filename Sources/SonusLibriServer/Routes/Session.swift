@@ -49,28 +49,11 @@ final class Tries: Sendable {
     /// since whoever has one address there has all of them; an IPv4 address written as an
     /// IPv6 one (::ffff:192.168.1.7) as that IPv4 address. A zone ("%eth0") is no part of it.
     static func group(_ address: String) -> String {
-        let address = String(address.split(separator: "%", maxSplits: 1, omittingEmptySubsequences: false).first ?? "").lowercased()
-        guard address.contains(":") else { return address }
-        // The sixteen-bit fields, with "::" written out and a dotted ending as its two fields.
-        var text = address
-        var dotted: [UInt16] = []
-        if address.contains("."), let colon = address.lastIndex(of: ":") {
-            let parts = address[address.index(after: colon)...].split(separator: ".", omittingEmptySubsequences: false).map { UInt8($0) }
-            guard parts.count == 4, let a = parts[0], let b = parts[1], let c = parts[2], let d = parts[3] else { return address }
-            dotted = [UInt16(a) << 8 | UInt16(b), UInt16(c) << 8 | UInt16(d)]
-            text = String(address[...colon]) + "0:0"
+        guard let bytes = Networks.bytes(address) else {
+            return String(address.split(separator: "%", maxSplits: 1, omittingEmptySubsequences: false).first ?? "").lowercased()
         }
-        let halves = text.components(separatedBy: "::")
-        guard halves.count <= 2 else { return address }
-        let head = halves[0].split(separator: ":").map { UInt16($0, radix: 16) }
-        let tail = halves.count > 1 ? halves[1].split(separator: ":").map { UInt16($0, radix: 16) } : []
-        guard !head.contains(nil), !tail.contains(nil), head.count + tail.count <= 8, halves.count == 2 || head.count == 8 else { return address }
-        var fields = head.compactMap { $0 } + [UInt16](repeating: 0, count: 8 - head.count - tail.count) + tail.compactMap { $0 }
-        if !dotted.isEmpty { fields.replaceSubrange(6..<8, with: dotted) }
-        if fields[0..<5].allSatisfy({ $0 == 0 }), fields[5] == 0xffff {
-            return "\(fields[6] >> 8).\(fields[6] & 0xff).\(fields[7] >> 8).\(fields[7] & 0xff)"
-        }
-        return fields.prefix(4).map { String($0, radix: 16) }.joined(separator: ":") + "::/64"
+        if bytes.count == 4 { return Networks.written(bytes) }
+        return stride(from: 0, to: 8, by: 2).map { String(UInt16(bytes[$0]) << 8 | UInt16(bytes[$0 + 1]), radix: 16) }.joined(separator: ":") + "::/64"
     }
 
     private static func seconds(_ until: Date, _ now: Date) -> Int { max(1, Int(until.timeIntervalSince(now).rounded(.up))) }
@@ -139,9 +122,13 @@ extension EngineServer {
         case .open:
             options.secrets.setSecret(nil, for: Password.service)
             options.settings.set(choice.rawValue, forKey: Access.choiceKey)
-            try endToken()
+            // The page that chose stays in; the others open theirs again, and a program needs a
+            // token created anew. Sessions end before the token does, as with a password.
             access.sessions.endAll()
-            return try done()
+            try endToken()
+            var response = try done()
+            if !options.isLocalOnly { response.headers[.setCookie] = Self.cookie(access.sessions.start(), secure: secure, age: Self.cookieAge) }
+            return response
         case .password:
             // Open to all, anyone on the network reaches this page: a password set from it
             // would hand whoever came first everything the lock keeps shut, and shut the owner out.
@@ -177,6 +164,13 @@ extension EngineServer {
     }
 
     private func signIn(_ body: [String: Any], from address: String, secure: Bool) async throws -> Response {
+        // Without a password the page gets in by being opened: its network was checked on the
+        // way in. The session is what tells the page from another program, which needs the token.
+        if access.choice == .open, !options.isLocalOnly {
+            var response = try json([String: String]())
+            response.headers[.setCookie] = Self.cookie(access.sessions.start(), secure: secure, age: Self.cookieAge)
+            return response
+        }
         guard access.choice == .password, let kept = options.secrets.secret(for: Password.service) else {
             throw Asked.cannot("This page isn't protected by a password, so there is nothing to sign in with.")
         }
@@ -203,9 +197,14 @@ extension EngineServer {
         }
         router.post("/api/session") { [self] request, context in
             let body = try await Self.body(request)
-            return try await signIn(body, from: context.remoteAddress?.ipAddress ?? "unknown", secure: Self.isSecure(request))
+            return try await signIn(body, from: options.peer(context.remoteAddress?.ipAddress) ?? "unknown", secure: Self.isSecure(request))
         }
         addTokenRoutes(to: router)
+        // Who was turned away lately, for approving a network in Settings.
+        router.get("/api/access/turned-away") { [self] _, _ in
+            struct Listed: Encodable { var turnedAway: [TurnedAway.Entry] }
+            return try json(Listed(turnedAway: access.turnedAway.listed { access.admits($0) }))
+        }
         let sessions = access.sessions
         router.delete("/api/session") { request, _ in
             if let token = Sessions.token(in: request.headers[.cookie]) { sessions.end(token) }
@@ -215,15 +214,13 @@ extension EngineServer {
         }
     }
 
-    /// Why no token can be made here, when none can.
+    /// Why no token can be created here, when none can.
     private nonisolated var tokenLocked: String? {
-        if options.isLocalOnly { return "This server answers only this computer, where no token is needed." }
-        if access.choice != .password { return "This page is open to everyone on the network, so other programs need no token. Protect the page with a password to use one." }
-        return nil
+        options.isLocalOnly ? "This server answers only this computer, where no token is needed." : nil
     }
 
-    /// The token another program uses the server with: made, replaced and taken away by a
-    /// person signed in with the password, never by a program holding the token.
+    /// The token another program uses the server with: created, replaced and taken away on the
+    /// server's own page (signed in, when it has a password), never by a program holding the token.
     private nonisolated func addTokenRoutes(to router: Router<ServerContext>) {
         let (secrets, sessions) = (options.secrets, access.sessions)
         struct Kept: Encodable {
@@ -232,6 +229,10 @@ extension EngineServer {
         }
         struct Made: Encodable { var token: String }
         @Sendable func person(_ request: Request) -> Bool { sessions.holds(Sessions.token(in: request.headers[.cookie])) }
+        let access = access
+        @Sendable func signInFirst(_ what: String) -> String {
+            access.choice == .password ? "Sign in with the password to \(what)." : "Only the server's own page can \(what)."
+        }
 
         router.get("/api/access/token") { [self] _, _ in
             try json(Kept(exists: tokenLocked == nil && secrets.hasSecret(for: ProgramToken.service), why: tokenLocked))
@@ -241,7 +242,7 @@ extension EngineServer {
         router.post("/api/access/token") { [self] request, _ in
             if let tokenLocked { throw HTTPError(.conflict, message: tokenLocked) }
             let made: String?? = await MainActor.run { person(request) ? .some(ProgramToken.make(secrets: secrets)) : nil }
-            guard let made else { return refusal(.unauthorized, "Sign in with the password to make a token.") }
+            guard let made else { return refusal(.unauthorized, signInFirst("create a token")) }
             guard let token = made else {
                 throw HTTPError(.internalServerError, message: "The token couldn't be kept: the config folder can't be written.")
             }
@@ -249,7 +250,7 @@ extension EngineServer {
         }
         router.delete("/api/access/token") { [self] request, _ in
             if let tokenLocked { throw HTTPError(.conflict, message: tokenLocked) }
-            guard person(request) else { return refusal(.unauthorized, "Sign in with the password to take the token away.") }
+            guard person(request) else { return refusal(.unauthorized, signInFirst("take the token away")) }
             guard secrets.setSecret(nil, for: ProgramToken.service) || !secrets.hasSecret(for: ProgramToken.service) else {
                 throw HTTPError(.internalServerError, message: "The token couldn't be taken away: the config folder can't be written. It still lets a program in.")
             }

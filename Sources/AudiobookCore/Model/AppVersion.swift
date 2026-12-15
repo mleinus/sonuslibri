@@ -3,8 +3,8 @@
 /// Shown as "1.1 (3)": a fix raises only the build, a small feature the second number, a big
 /// change the first; the build always goes up by one, never back.
 package enum AppVersion {
-    package static let current = "1.1"
-    package static let build = 4
+    package static let current = "1.2"
+    package static let build = 5
     /// The version as people see it, with its build: the Mac's About window shows the same.
     package static var shown: String { "\(current) (\(build))" }
 }

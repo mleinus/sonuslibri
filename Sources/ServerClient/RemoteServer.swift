@@ -39,7 +39,7 @@ package struct RemoteProblem: Error, Equatable, Sendable {
 }
 
 /// Another computer's SonusLibri server, as this program uses it: its address, and the
-/// token made in the server's Settings when it is protected by a password.
+/// token created in the server's Settings, under Access.
 package struct RemoteServer: Equatable, Sendable {
     package let base: URL
     package let token: String
@@ -113,8 +113,8 @@ package struct RemoteServer: Equatable, Sendable {
             let said = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String
             if status == 401 {
                 throw RemoteProblem(status: status, words: token.isEmpty
-                    ? "The server asks for a token. Make one in the server's Settings, under Access, and enter it here."
-                    : "The server doesn't know this token. Make a new one in the server's Settings, under Access, and enter it here.")
+                    ? "The server asks for a token. Create one in the server's Settings, under Access, and enter it here."
+                    : "The server doesn't know this token. Create a new one in the server's Settings, under Access, and enter it here.")
             }
             throw RemoteProblem(status: status, words: said ?? "The server answered with an error (\(status)).")
         }

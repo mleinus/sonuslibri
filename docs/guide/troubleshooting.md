@@ -377,7 +377,9 @@ shows these when the server's address or token isn't right:
 | "That isn't an address a server can have. Write it as “name:8080” or “https://name”." | Correct the address. |
 | "The server at *name* can't be reached. Is it running, and is the address right?" | Check the server is on and the address is right. |
 | "What is at that address doesn't answer as a SonusLibri server does. Is the address right, and the server up to date?" | The address points at something else, or the server is older than the Mac app. Update it. |
-| "The server doesn't know this token. Make a new one in the server's Settings, under Access, and enter it here." | A new password or **Take the Token Away** ends a token. Make a new one. |
+| "The server asks for a token. Create one in the server's Settings, under Access, and enter it here." | Every server reached over the network needs a token. Create one. |
+| "The server doesn't know this token. Create a new one in the server's Settings, under Access, and enter it here." | A new token, a new password, choosing no password, or **Take the Token Away** ends a token. Create a new one. |
+| "This server answers only its home network. Approve this network in Settings, Access, from a computer at home." | The Mac is on another network, such as a VPN. Approve it on the server's page; see [Who can reach the server](../setup-docker.md#who-can-reach-the-server). |
 | "A token isn't sent to *name* over plain http, where anyone on the way could read it. Use an address that begins with https://." | A token is only sent in the clear within the home network. Reach the server over `https`. |
 | "The server's book couldn't be read. Are this Mac and the server the same version?" | Update whichever is older. |
 
@@ -426,6 +428,11 @@ Setting up the container is in [Installing SonusLibri](../setup-docker.md).
   in Settings, Access."** The page answers to addresses and to names that can't be public ones
   (such as `books.local`). A name of your own, behind a reverse proxy, must be added in
   Settings → Access. The proxy must pass the `Host` header through unchanged.
+- **"This server answers only its home network. Approve this network in Settings, Access,
+  from a computer at home."** This computer's address isn't on the server's home network,
+  for example over a VPN. From a computer at home, open **Settings → Access → Who can reach
+  this server** and **Approve Network** beside the address under **Turned away lately**, or
+  add the network to **Other networks**.
 - **"Only SonusLibri's own page may ask this."** The request didn't come from the page. Use the
   page itself for this.
 - **"The request couldn't be answered (500)."** or other "The server answered *n*." The
@@ -453,7 +460,12 @@ Setting up the container is in [Installing SonusLibri](../setup-docker.md).
 - **"A program's token can't change how the server is set up."** A token used by the Mac app
   can't change setup or settings. Do that on the server's own page, signed in with the
   password.
-- **"Sign in with the password to make a token."** / **"…to take the token away."** Sign in first.
+- **"Sign in with the password to create a token."** / **"…to take the token away."** Sign in first.
+  Without a password: **"Only the server's own page can create a token."** Create it on the
+  page, not from another program.
+- **"Other programs need this server's token: create one on its page, in Settings under
+  Access."** A program reached the server without its token. Create one in Settings → Access
+  and enter it in that program.
 - **"This page isn't protected by a password, so there is nothing to sign in with."** The
   page is open to everyone on the network.
 - **"The password couldn't be kept: the config folder can't be written."** See

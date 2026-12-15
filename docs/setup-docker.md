@@ -163,12 +163,26 @@ under **A CD Drive on Another Computer**, enter the server's address (`http://se
 - **This Mac**: the disc is ripped in the server's drive, then the book comes over into the
   Mac's library, disc by disc. Once every disc is in, it is taken off the server.
 
-A server protected by a password needs a token too: in the server's page, **Settings →
-Access → Other programs → Make a Token**, and paste it into the Mac's Settings. The token is
+The Mac needs a token too, with or without a password: in the server's page, **Settings →
+Access → Other programs → Create a Token**, and paste it into the Mac's Settings. The token is
 shown once and kept in the Mac's Keychain. It lets a program use the server's books and CDs,
-but not change its settings, plugins, password or setup. Setting a new password, or **Take
-the Token Away**, ends it. The Mac won't send a token over plain `http` to an address outside
-the home network: use `https` there.
+but not change its settings, plugins, password or setup. **Create a New Token…**, a new
+password, choosing no password, or **Take the Token Away** ends it. Without a password,
+anyone who can open the page can create a new token, and the old one then stops working.
+The Mac won't send a token over plain `http` to an address outside the home network: use
+`https` there.
+
+## Who can reach the server
+
+The server answers only its home network: addresses that begin `192.168`, `10`, or `172.16`
+to `172.31`, IPv6's local addresses, and the server's own computer. Anyone else is turned
+away. To let in another network, such as a VPN's, add its address or range (like
+`100.64.0.0/10`) in **Settings → Access → Who can reach this server → Other networks**. The
+same card lists who was **Turned away lately**, with **Approve Network** beside each address.
+
+The page itself gets in by being opened, and only other programs need the token. Over plain
+`http` a browser doesn't mark which requests come from the page, so the page is given its
+own pass when it opens: a session cookie, as after signing in.
 
 ## A forgotten password
 
@@ -194,7 +208,10 @@ To reach the page from outside your home, or to have the browser show
 pages), put SonusLibri behind a reverse proxy such as Nginx Proxy Manager or SWAG. Have the
 proxy pass the `Host` header through unchanged, and set a password: the page checks that a
 request comes from the address it was opened at, and wrong passwords are counted by the
-address they come from, which behind a proxy is the proxy's for everyone.
+address they come from, which behind a proxy is the proxy's for everyone. For the same
+reason, every request through the proxy counts as coming from the home network when the proxy
+is on it: [Who can reach the server](#who-can-reach-the-server) then keeps out only those who
+reach the server's port directly.
 
 ## Updating
 

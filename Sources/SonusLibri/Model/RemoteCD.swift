@@ -20,7 +20,7 @@ final class RemoteCD {
 
     /// The server's address as typed in Settings.
     var address: String { didSet { Platform.settings.set(address, forKey: Self.addressKey) } }
-    /// The token made in the server's Settings; empty for a server open to its network.
+    /// The token created in the server's Settings; empty only for a server that answers this Mac alone.
     var token: String { didSet { Platform.secrets.setSecret(token.isEmpty ? nil : token, for: Self.tokenService) } }
     /// Whether Import CD shows the server's drive or this Mac's.
     var chosen: Bool { didSet { Platform.settings.set(chosen, forKey: Self.chosenKey) } }

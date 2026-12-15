@@ -283,7 +283,7 @@ struct RemoteDriveSettings: View {
                  + (remote.ripHere
                     ? "After each disc its book comes over into this Mac's library, files as they were ripped; once all its discs are in, it is taken off the server. "
                     : "The book stays in the server's library. ")
-                 + "A server protected by a password needs a token: make one on its page, in Settings under Access. The token is kept in the Keychain.")
+                 + "The server needs a token: create one on its page, in Settings under Access. The token is kept in the Keychain.")
                 .font(.caption)
                 .foregroundStyle(.secondaryText)
         }

@@ -269,7 +269,7 @@ there. See [A drive on another computer](cds.md#a-drive-on-another-computer-mac)
 | Setting | What it does |
 |---|---|
 | **Address** | The server's address, such as `server:8080` |
-| **Token** | A token made on the server's page, in Settings under Access. Needed when the server has a password. Kept in the Keychain |
+| **Token** | A token created on the server's page, in Settings under Access. Every server reached over the network needs one. Kept in the Keychain |
 | **Rip discs to** | **This Mac**: after each disc its book comes over into this Mac's library, files as they were ripped, and once all its discs are in, it is taken off the server. Or **The Server** (shown with the server's name once an address is given): the book stays in the server's library |
 | **Check Connection** | Asks whether the address and token work. Greyed out until an address is given |
 
@@ -347,12 +347,14 @@ Who may use the page.
 
 | Setting | What it does |
 |---|---|
+| **Who can reach this server** → **Other networks** | The home network always gets in: addresses that begin `192.168`, `10`, or `172.16` to `172.31`, and the server's own computer. Anyone else is turned away, unless their network is added here: an address, like `100.101.4.7`, or a range, like `100.64.0.0/10` (a VPN's). Up to fifty |
+| **Turned away lately** | The addresses the server turned away, newest first, each with when and how many times. **Approve Network** adds one to **Other networks**. Shown when someone was turned away since the server started |
 | **Names this page is opened by** → **Other names** | Without a password the page answers only to addresses and to names that can't be public ones (`books.local`, `nas`). A name of your own, like `books.example.org`, is added here. Up to twenty, with letters, digits, dots and hyphens |
 | **Password** → **New password** and **The same once more** | With **Set Password** (or **Change Password** when there is one). Other devices have to sign in again |
 | **Sign Out** | Signs this browser out. Also at the bottom of the sidebar |
 | **Use Without a Password…** | Asks first, then **Remove the Password** or **Keep It**. Anyone on the network could then use the page, and the settings that name programs, folders and servers would lock |
-| **Other programs** → **Make a Token** | Makes a token for the Mac app (or another program) to use this server's books and CDs, with the server's address shown beside it. The token is shown once, with **Copy** |
-| **Make a New Token…** | Replaces the token; the program using the old one stops reaching the server until it is given the new one |
+| **Other programs** → **Create a Token** | Creates a token for the Mac app (or another program) to use this server's books and CDs, with the server's address shown beside it. The token is shown once, with **Copy**. Needed with or without a password; without one, anyone who can open the page can create a new one |
+| **Create a New Token…** | Replaces the token; the program using the old one stops reaching the server until it is given the new one |
 | **Take the Token Away** | Ends the token |
 
 A server that answers only the computer it runs on needs no password, and the card says so. A

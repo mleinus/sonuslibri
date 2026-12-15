@@ -10,6 +10,7 @@
   import AddService from '../ui/AddService.svelte'
   import BrowserNotices from '../ui/BrowserNotices.svelte'
   import TokenCard from '../ui/TokenCard.svelte'
+  import TurnedAway from '../ui/TurnedAway.svelte'
   import Drives from '../ui/Drives.svelte'
   import Folders from '../ui/Folders.svelte'
   import Icon from '../ui/Icon.svelte'
@@ -117,6 +118,9 @@
           {#if group.note}<p class="muted small">{group.note}</p>{/if}
           {#each group.settings as setting (setting.key)}
             <SettingRow {setting} said={view.access.locked} save={(value) => save(setting.key, value)} />
+            {#if setting.key === 'access.networks'}
+              <TurnedAway approve={(address) => save(setting.key, [...(Array.isArray(setting.value) ? setting.value : []), address])} />
+            {/if}
           {/each}
         </section>
       {/each}
@@ -153,7 +157,7 @@
         </section>
         <section class="panel group">
           <h3>Other programs</h3>
-          {#key view.access.name}<TokenCard />{/key}
+          {#key view.access.name}<TokenCard open={view.access.name === 'open'} />{/key}
         </section>
       {/if}
 

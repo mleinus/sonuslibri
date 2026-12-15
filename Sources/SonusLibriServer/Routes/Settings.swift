@@ -292,6 +292,19 @@ extension EngineServer {
     }
 
     private var hostNames: [String] { options.settings.stringArray(forKey: Access.hostNamesKey) ?? [] }
+    private var networks: [String] { options.settings.stringArray(forKey: Access.networksKey) ?? [] }
+
+    private func setNetworks(_ sent: Any?) throws {
+        guard let written = sent as? [String], written.count <= 50 else { throw Asked.wrong("“value” has to be a list of addresses and ranges, fifty at most.") }
+        var kept: [String] = []
+        for entry in written {
+            guard let network = NetworkRange(entry) else {
+                throw Asked.wrong("“\(entry.trimmingCharacters(in: .whitespaces))” isn't an address or a range. Write an address, like 100.101.4.7, or a range, like 100.64.0.0/10.")
+            }
+            if !kept.contains(network.written) { kept.append(network.written) }
+        }
+        options.settings.set(kept.isEmpty ? nil : kept, forKey: Access.networksKey)
+    }
 
     private func setHostNames(_ sent: Any?) throws {
         guard let names = sent as? [String], names.count <= 20 else { throw Asked.wrong("“value” has to be a list of names, twenty at most.") }
@@ -455,6 +468,12 @@ extension EngineServer {
         }
         add(["title": "Where the programs are", "note": "Give a program's whole path to use another copy of it than the one found.",
              "settings": Self.toolNames.map(toolSetting)], to: "tools")
+        if !options.isLocalOnly {
+            add(["title": "Who can reach this server",
+                 "note": "Computers on the home network always get in: addresses that begin 192.168, 10, or 172.16 to 172.31, and the server's own computer. Anyone else is turned away, unless their network is added here, like a VPN's.",
+                 "settings": [["key": "access.networks", "kind": "list", "label": "Other networks", "help": "An address, like 100.101.4.7, or a range, like 100.64.0.0/10.",
+                               "prompt": "Add an address or range", "value": networks] as [String: Any]]], to: "access")
+        }
         add(["title": "Names this page is opened by",
              "note": "Without a password the page answers only to addresses and to names that can't be public ones (books.local, nas). A name of your own, like books.example.org, is added here.",
              "settings": [["key": "access.hostNames", "kind": "list", "label": "Other names", "help": "", "value": hostNames] as [String: Any]]], to: "access")
@@ -533,6 +552,8 @@ extension EngineServer {
                 try server.setTool(name, sent)
             } else if key == "access.hostNames" {
                 try server.setHostNames(sent)
+            } else if key == "access.networks" {
+                try server.setNetworks(sent)
             } else if key == "searchCatalogues" {
                 try server.searchedCatalogues().set(sent ?? NSNull())
             } else if let setting = server.groups().flatMap(\.groups).flatMap(\.settings).first(where: { $0.key == key }) {

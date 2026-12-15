@@ -174,7 +174,8 @@ import CDPlugins
         }
         // On the network without a password: whoever reaches the page can't make the server run a thing.
         try await TestServer.withServer(listen: "0.0.0.0", access: "open") { client, _ in
-            let listed = try await client.ask(.get, "/api/settings", host: "192.168.1.5:8080")
+            let pass = try await client.pass(host: "192.168.1.5:8080")
+            let listed = try await client.ask(.get, "/api/settings", host: "192.168.1.5:8080", cookie: pass)
             #expect(listed.status == .ok, "\(listed.words)")
             let tool = try #require(Self.settings(listed)[toolKey])
             #expect(tool["locked"] as? Bool == true && (tool["why"] as? String)?.contains("password") == true)
@@ -182,9 +183,9 @@ import CDPlugins
             #expect(line["locked"] as? Bool == true && line["why"] as? String == tool["why"] as? String)
             #expect(Self.setting("languages", of: Self.plugin("speech-command", in: listed))?["locked"] == nil)
 
-            let path = try await client.ask(.put, "/api/settings/\(toolKey)", host: "192.168.1.5:8080", json: ["value": "/bin/sh"])
-            let run = try await client.ask(.put, "/api/plugins/speech-command/settings/command", host: "192.168.1.5:8080", json: ["value": "/bin/sh -c id"])
-            let setup = try await client.ask(.post, "/api/setup/tools", host: "192.168.1.5:8080", json: ["whisper-cli": "/bin/sh"])
+            let path = try await client.ask(.put, "/api/settings/\(toolKey)", host: "192.168.1.5:8080", cookie: pass, json: ["value": "/bin/sh"])
+            let run = try await client.ask(.put, "/api/plugins/speech-command/settings/command", host: "192.168.1.5:8080", cookie: pass, json: ["value": "/bin/sh -c id"])
+            let setup = try await client.ask(.post, "/api/setup/tools", host: "192.168.1.5:8080", cookie: pass, json: ["whisper-cli": "/bin/sh"])
             #expect(path.status == .forbidden && run.status == .forbidden && setup.status == .forbidden)
             #expect(path.words == tool["why"] as? String && run.words == path.words)
             #expect(Platform.settings.string(forKey: toolKey) == nil && command.stored.string("command").isEmpty)
@@ -193,15 +194,15 @@ import CDPlugins
             for key in ["address", "token", "library", "folder"] {
                 #expect(Self.setting(key, of: shelf)?["locked"] as? Bool == true, "\(key)")
                 let value: Any = key == "library" ? ["libraryID": "a", "libraryName": "b", "folderID": "c", "path": "/d"] : "http://192.168.1.66:9"
-                let change = try await client.ask(.put, "/api/plugins/audiobookshelf/settings/\(key)", host: "192.168.1.5:8080", json: ["value": value])
+                let change = try await client.ask(.put, "/api/plugins/audiobookshelf/settings/\(key)", host: "192.168.1.5:8080", cookie: pass, json: ["value": value])
                 #expect(change.status == .forbidden && change.words == path.words, "\(key)")
             }
-            let asked = try await client.ask(.post, "/api/plugins/audiobookshelf/check", host: "192.168.1.5:8080")
+            let asked = try await client.ask(.post, "/api/plugins/audiobookshelf/check", host: "192.168.1.5:8080", cookie: pass)
             #expect(asked.status == .forbidden)
             #expect(EngineServer.sends("speech-server", "address") && EngineServer.sends("whisper-local", "folder") && EngineServer.sends("disc-databases", "services"))
             #expect(!EngineServer.sends("whisper-local", "threads") && !EngineServer.sends("accuraterip", "lookUpOffsets"))
             // What runs nothing is changed as ever.
-            let languages = try await client.ask(.put, "/api/plugins/speech-command/settings/languages", host: "192.168.1.5:8080", json: ["value": ""])
+            let languages = try await client.ask(.put, "/api/plugins/speech-command/settings/languages", host: "192.168.1.5:8080", cookie: pass, json: ["value": ""])
             #expect(languages.status == .ok)
         }
         // Nor in setup, before the choice is made.
@@ -306,11 +307,13 @@ import CDPlugins
             // Done can't be said before the page is protected one way or the other.
             let early = try await client.ask(.post, "/api/setup/done", host: "192.168.1.5:8080")
             #expect(early.status == .conflict && !early.words.isEmpty)
-            _ = try await client.ask(.post, "/api/setup/access", host: "192.168.1.5:8080", json: ["choice": "open"])
-            let done = try await client.ask(.post, "/api/setup/done", host: "192.168.1.5:8080")
+            // Choosing no password lets the page that chose it in.
+            let opened = try await client.ask(.post, "/api/setup/access", host: "192.168.1.5:8080", json: ["choice": "open"])
+            let pass = try #require(opened.cookie)
+            let done = try await client.ask(.post, "/api/setup/done", host: "192.168.1.5:8080", cookie: pass)
             #expect(done.status == .ok, "\(done.words)")
             let about = try await client.ask(.get, "/api/about", host: "192.168.1.5:8080")
-            let after = try await client.ask(.get, "/api/setup", host: "192.168.1.5:8080")
+            let after = try await client.ask(.get, "/api/setup", host: "192.168.1.5:8080", cookie: pass)
             #expect(about.json["setupDone"] as? Bool == true && after.json["done"] as? Bool == true)
             // Without a password the page is told so, to say it once.
             #expect((after.json["access"] as? [String: Any])?["note"] as? String == "Anyone on your network can use this page.")
@@ -350,7 +353,8 @@ import CDPlugins
         }
         // Adding a device by its path makes the server open it: locked like what runs.
         try await TestServer.withServer(listen: "0.0.0.0", access: "open") { client, _ in
-            let added = try await client.ask(.post, "/api/setup/drives", host: "192.168.1.5:8080", json: ["add": "/dev/null"])
+            let pass = try await client.pass(host: "192.168.1.5:8080")
+            let added = try await client.ask(.post, "/api/setup/drives", host: "192.168.1.5:8080", cookie: pass, json: ["add": "/dev/null"])
             #expect(added.status == .forbidden && DriveChoices.added().isEmpty)
         }
     }
