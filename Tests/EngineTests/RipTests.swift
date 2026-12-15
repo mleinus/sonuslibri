@@ -412,8 +412,17 @@ import AudiobookEngine
         let (engine, root, _, readByThen) = await ripChecked("Damaged")
         defer { try? FileManager.default.removeItem(at: root) }
         #expect(readByThen == [2])
-        #expect(engine.alert?.message.contains("Track 2 is doubted, though it was read carefully") == true, "got \(engine.alert?.message ?? "")")
-        #expect(engine.data.books.first { $0.metadata.title == "Damaged" }?.discChecks?["1"]?.level == .minor)
+        #expect(engine.alert?.message == """
+            Track 2 doesn't match Doubting Database.
+            They were already read carefully. Clean the disc and import it again.
+            """, "got \(engine.alert?.message ?? "")")
+        let damaged = try #require(engine.data.books.first { $0.metadata.title == "Damaged" })
+        #expect(damaged.discChecks?["1"]?.level == .minor)
+        // The report track by track, for the page, and each file knows its track.
+        let report = try #require(engine.alert?.discs.first)
+        #expect(report.book == damaged.id && report.disc == 1 && report.title == "Disc 1 may have read errors")
+        #expect(report.tracks.map(\.track) == [2] && report.tracks.first?.services == [ServiceVerdict(service: "Doubting Database", verdict: .differs)])
+        #expect(damaged.chapters.flatMap(\.files).map(\.track) == [1, 2, 3])
         engine.closeLibrary()
 
         FakeCarefulReader.shared.reset()
@@ -422,7 +431,8 @@ import AudiobookEngine
         let (left, leftRoot, _, readThen) = await ripChecked("Left As Read")
         defer { try? FileManager.default.removeItem(at: leftRoot) }
         #expect(readThen == [], "the careful reader's re-reading is switched off")
-        #expect(left.alert?.message.contains("Track 2 is doubted") == true && left.alert?.message.contains("carefully") == false)
+        #expect(left.alert?.message.contains("Track 2 doesn't match Doubting Database.") == true
+                && left.alert?.message.contains("carefully") == false, "got \(left.alert?.message ?? "")")
         left.closeLibrary()
     }
 }

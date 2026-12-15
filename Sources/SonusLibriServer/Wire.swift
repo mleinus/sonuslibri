@@ -232,6 +232,8 @@ struct AlertView: Encodable {
     var id: UUID
     var title: String
     var message: String
+    /// The disc's report track by track, when the alert tells of discs just ripped.
+    var discs: [DiscReport]
 }
 
 struct UndoView: Encodable {
@@ -274,7 +276,7 @@ extension EngineServer {
         StateView(revision: revision, library: libraryView(), activity: engine.activity.map(ActivityView.init),
                   rips: engine.rips.map(ActivityView.init), queue: queueView(),
                   status: engine.status.map { StatusView(text: $0.text, files: $0.files.map(\.path)) },
-                  alert: engine.alert.map { AlertView(id: $0.id, title: $0.title, message: $0.message) },
+                  alert: engine.alert.map { AlertView(id: $0.id, title: $0.title, message: $0.message, discs: $0.discs) },
                   canUndo: engine.canUndo, canRedo: engine.canRedo, questions: front.questions, discs: discsView(), finding: findingView())
     }
 

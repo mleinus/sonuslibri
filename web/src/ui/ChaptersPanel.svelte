@@ -6,6 +6,7 @@
   import { api } from '../lib/api'
   import { attempt, can, perform } from '../lib/actions'
   import { app } from '../lib/app.svelte'
+  import { doubtNote, doubtsOf, doubtText } from '../lib/discs'
   import { clock, counted } from '../lib/format'
   import { outline, type OutlineRow } from '../lib/outline'
   import { player } from '../lib/player.svelte'
@@ -99,15 +100,21 @@
               aria-pressed={playing(row, disc)} onclick={() => listen(row, disc)}><Icon name={playing(row, disc) ? 'pause' : 'play'} /></button>
             {#if check}<span class="state {lights[check.level][0]}" role="img" aria-label={lights[check.level][2]}><Icon name={lights[check.level][1]} /></span>{/if}
             <b>Disc {disc}</b>
-            <span class="name muted">{counted(tracks(disc), 'track')}{check?.notes[0] ? ` · ${check.notes[0]}` : ''}</span>
+            <span class="name muted" title={check?.tracks?.map((one) => `Track ${one.track}: ${doubtText(one)}`).join('\n') ?? check?.notes.join('\n')}>{check?.tracks?.length ? doubtNote(check) : `${counted(tracks(disc), 'track')}${doubtNote(check) ? ` · ${doubtNote(check)}` : ''}`}</span>
             <span class="time">{clock(view.book.discLengths?.[disc] ?? 0)}</span>
           </li>
         {/if}
+        {@const doubts = doubtsOf(view.book, row.chapter)}
         <li class:on={sounding === row} class:inset={discOf(row) !== undefined}>
           <button class="btn icon plain" aria-label={playing(row) ? 'Pause' : `Listen from ${row.chapter.name}`} title={playing(row) ? 'Pause' : 'Listen from here'}
             aria-pressed={playing(row)} onclick={() => listen(row)}><Icon name={playing(row) ? 'pause' : 'play'} /></button>
           <span class="number">{index + 1}</span>
-          <span class="name">{row.chapter.name}</span>
+          {#if doubts.length}
+            {@const said = doubts.map((one) => (doubts.length > 1 ? `Track ${one.track}: ` : '') + doubtText(one)).join('\n')}
+            <span class="name doubted"><span class="text">{row.chapter.name}</span><span class="state {doubts.some((one) => one.severe) ? 'bad' : 'warn'}" role="img" aria-label={said} title={said}><Icon name="alert" /></span></span>
+          {:else}
+            <span class="name">{row.chapter.name}</span>
+          {/if}
           <span class="time">{clock(row.seconds)}</span>
         </li>
       {/each}

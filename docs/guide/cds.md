@@ -204,6 +204,18 @@ doubted tracks were already read again carefully (see [Careful reading](#careful
 For a doubtful or red disc, clean the disc and import it again, or read it with the careful
 reader if it didn't read it.
 
+When a disc's checks find something, a report comes up as its rip ends, for example "Disc 1
+may have read errors". On the Mac it says the tracks in a few lines, for example "Tracks 14
+and 15 don't match AccurateRip or CUETools", and what to do. On the web page each doubtful
+track has a row: **▶** to listen to it there, and a box for each database of other people's
+rips, a green ✓ where it matches, a red ✗ where it doesn't, and a grey – where the database
+has no rips of it. A track cut short or not read at all says so in red instead.
+**Show the Book** opens the book.
+
+On the web page, the book's chapter list shows how many tracks of a disc are in doubt beside
+the disc's light ("2 may have errors"), and the same mark after the name of each chapter that
+holds one. Point at a mark to see what was found.
+
 ## Earlier rips
 
 A folder ripped years ago with EAC, XLD or dBpoweramp, with its cue sheet or rip log, comes in

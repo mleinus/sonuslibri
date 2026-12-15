@@ -95,6 +95,8 @@ extension LibraryEngine {
         Task {
             var chapters: [Chapter] = []
             var skipped: [String] = []
+            // The disc's tracks in what was skipped, for the disc's report.
+            var unread: Set<Int> = []
             var canceled = false
             let discLabel = CDRip.discName(plan.disc, of: discCount)
             let trackCount = plan.asSingleFile ? 1 : cd.tracks.count
@@ -207,6 +209,7 @@ extension LibraryEngine {
                     var file = AudioFile(probed: probed, name: job.name, storedName: stored,
                                          monoContent: probed.channels == 2 ? plan.stereo.map { !$0 } : nil, disc: plan.disc)
                     file.discKey = plan.toc?.key
+                    if job.tracks.count == 1 { file.track = job.tracks[0].number }
                     file.loudness = try await Self.loudness(of: sources.map(\.url), cancel: activity.stop)
                     let chapter = Chapter(name: job.name, files: [file])
                     chapters.append(chapter)
@@ -221,6 +224,7 @@ extension LibraryEngine {
                     break
                 } catch {
                     skipped.append("\(job.name): \(error.localizedDescription)")
+                    unread.formUnion(job.tracks.map(\.number))
                 }
             }
             // Quitting pauses the disc: what is done stays, with its journal, for when the disc
@@ -237,6 +241,7 @@ extension LibraryEngine {
                 for url in ripped { try? FileManager.default.removeItem(at: url) }
                 chapters = []
                 skipped = []
+                unread = []
             }
             // Another drive ripping into the same book keeps the book and its folders.
             let shared = rips.contains { $0 !== activity && $0.bookID == targetID }
@@ -267,6 +272,20 @@ extension LibraryEngine {
             // the tracks as read, before the reading folder goes.
             var ripProblems: [RipProblem] = []
             var ripNotes: [String] = []
+            // The databases of other people's rips asked, with the tracks each matched, and the
+            // tracks read carefully: the disc's report says which said what.
+            var services: [(name: String, matched: Set<Int>)] = []
+            var readCarefully = carefully
+            /// A checker's report taken in: its problems named after its database, if it has one.
+            @MainActor func take(_ report: RipReport, of checker: any RipChecker) {
+                ripProblems += report.problems.map { problem in
+                    var problem = problem
+                    problem.service = checker.service
+                    return problem
+                }
+                if let note = report.note { ripNotes.append(note) }
+                if let name = checker.service { services.append((name, report.matched)) }
+            }
             if !canceled, !checked.isEmpty {
                 activity.step = "\(discLabel) · checking the rip"
                 var disc = RippedDisc(toc: plan.toc, drive: reader.driveName(of: cd), tracks: checked, repairFolder: reading,
@@ -277,8 +296,7 @@ extension LibraryEngine {
                 var checking = RipChecking()
                 for checker in Plugins.registry.enabled((any RipChecker).self) {
                     guard let report = await checking.ask(checker, about: disc) else { continue }
-                    ripProblems += report.problems
-                    if let note = report.note { ripNotes.append(note) }
+                    take(report, of: checker)
                     if !report.repaired.isEmpty, repaired.isEmpty {
                         repaired = report.repaired
                         fixNotes = report.note.map { [$0] } ?? []
@@ -333,11 +351,11 @@ extension LibraryEngine {
                     disc.repairFolder = nil
                     ripProblems = []
                     ripNotes = fixNotes
+                    services = []
                     var again = RipChecking()
                     for checker in Plugins.registry.enabled((any RipChecker).self) {
                         guard let report = await again.ask(checker, about: disc) else { continue }
-                        ripProblems += report.problems
-                        if let note = report.note { ripNotes.append(note) }
+                        take(report, of: checker)
                     }
                 }
                 // A checker put tracks right: their files are made again from the repaired tracks.
@@ -379,7 +397,11 @@ extension LibraryEngine {
                         ripNotes = fixNotes + ripNotes.filter { !fixNotes.contains($0) }
                     }
                 }
+                readCarefully = disc.carefullyRead
             }
+            // What the checks found, for the disc's light, its tracks' marks and its report.
+            let check = DiscCheck.from(skipped: skipped, problems: ripProblems, trackCount: tracks.count,
+                                       services: services, unread: unread, carefully: readCarefully)
             // The edition's cover, when the book has none yet.
             var cover: String?
             if !chapters.isEmpty, let url = plan.coverURL ?? plan.edition?.coverURL, existing?.coverArtName == nil,
@@ -458,7 +480,7 @@ extension LibraryEngine {
                         d.books[index].discLengths = lengths
                     }
                     var checks = d.books[index].discChecks ?? [:]
-                    checks[number] = DiscCheck.from(skipped: skipped, problems: ripProblems, trackCount: tracks.count)
+                    checks[number] = check
                     d.books[index].discChecks = checks
                     d.currentBook = index
                     // Shown in the side panel as found in the CD set's catalogue (or another, for the
@@ -485,19 +507,24 @@ extension LibraryEngine {
             // rip ends; a journal still there would have it continued as a paused rip of itself.
             dropJournal(log.discKey)
             rips.removeAll { $0 === activity }
-            var problems = skipped + ripProblems.map(\.message)
-            if !skipped.isEmpty {
-                problems.append("These tracks may be on a dirty, scratched or partly unreadable part of the disc.")
+            var said: (title: String, message: String, report: DiscReport?)?
+            if !chapters.isEmpty, check.level != .good {
+                // Of a track by its number when the check has one; skipped tracks of no number
+                // (one file for the whole disc) and problems of no track are said as they are.
+                let general = (unread.isEmpty ? skipped : []) + ripProblems.filter { $0.track == nil }.map(\.message)
+                let report = DiscReport(book: targetID, disc: plan.disc, check: check, skipped: !skipped.isEmpty, general: general)
+                said = (report.title, report.text, report)
+            } else if !skipped.isEmpty || !ripProblems.isEmpty {
+                said = ("The disc couldn't be imported", (skipped + ripProblems.map(\.message)).joined(separator: "\n"), nil)
             }
-            if !problems.isEmpty {
-                let heading = chapters.isEmpty ? "The disc couldn't be imported"
-                    : skipped.isEmpty ? "Disc \(plan.disc) may not have been read completely" : "Some tracks couldn't be imported"
+            if let said {
                 // The other drive's report, if still shown, is kept above this one.
                 if let shown = alert {
                     alert = WindowAlert(title: "Some discs may not have been read completely",
-                                        message: shown.title + "\n" + shown.message + "\n\n" + heading + "\n" + problems.joined(separator: "\n"))
+                                        message: shown.title + "\n" + shown.message + "\n\n" + said.title + "\n" + said.message,
+                                        discs: shown.discs + (said.report.map { [$0] } ?? []))
                 } else {
-                    alert = WindowAlert(title: heading, message: problems.joined(separator: "\n"))
+                    alert = WindowAlert(title: said.title, message: said.message, discs: said.report.map { [$0] } ?? [])
                 }
             }
             if !chapters.isEmpty {

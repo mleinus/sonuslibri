@@ -22,6 +22,8 @@ package struct AudioFile: Codable, Identifiable, Hashable {
     package var monoContent: Bool? = nil
     /// The CD it was imported from, in a set of discs.
     package var disc: Int? = nil
+    /// The disc's track it holds, for a file per track: the track the disc's report names.
+    package var track: Int? = nil
     /// That CD's table-of-contents key (`DiscTOC.key`): a disc counts as in the library while
     /// files carrying its key are, so removing its tracks lets it be ripped again.
     package var discKey: String? = nil
@@ -849,22 +851,79 @@ package struct DiscCheck: Codable, Hashable, Sendable {
     /// For an earlier rip brought in from files (#18), what its ripper's log says
     /// ("EAC log: all 18 tracks accurately ripped (5 rips agree), no errors").
     package var ripLog: String?
+    /// The tracks in doubt, as the disc's report and the tracks' marks show them; nil for a
+    /// disc checked before there were these.
+    package var tracks: [TrackCheck]?
 
-    package init(level: Level, notes: [String] = [], ripLog: String? = nil) {
+    package init(level: Level, notes: [String] = [], ripLog: String? = nil, tracks: [TrackCheck]? = nil) {
         self.level = level
         self.notes = notes
         self.ripLog = ripLog
+        self.tracks = tracks
     }
 
     /// The verdict from the problems found: tracks that couldn't be read or are cut short are
     /// severe; tracks that only disagree with other people's rips are minor, unless they are
-    /// more than a third of the disc's tracks.
-    package static func from(skipped: [String], problems: [RipProblem], trackCount: Int) -> DiscCheck {
+    /// more than a third of the disc's tracks. `services` are the databases of other people's
+    /// rips asked, in order, with the tracks each matched; `unread`, tracks that couldn't be
+    /// read at all; `carefully`, the tracks read with the careful reader.
+    package static func from(skipped: [String], problems: [RipProblem], trackCount: Int,
+                             services: [(name: String, matched: Set<Int>)] = [], unread: Set<Int> = [],
+                             carefully: Set<Int> = []) -> DiscCheck {
         let notes = skipped + problems.map(\.message)
         guard !notes.isEmpty else { return DiscCheck(level: .good) }
         let doubtful = Set(problems.compactMap(\.track)).count
         let severe = !skipped.isEmpty || problems.contains { $0.severe } || (trackCount > 0 && doubtful * 3 > trackCount)
-        return DiscCheck(level: severe ? .severe : .minor, notes: notes)
+        let numbers = Set(problems.compactMap(\.track)).union(unread).sorted()
+        let tracks = numbers.map { number in
+            let own = problems.filter { $0.track == number && $0.service == nil }
+            let differing = Set(problems.filter { $0.track == number }.compactMap(\.service))
+            return TrackCheck(
+                track: number,
+                services: services.map { service in
+                    ServiceVerdict(service: service.name, verdict: differing.contains(service.name) ? .differs
+                                   : service.matched.contains(number) ? .matches : .unknown)
+                },
+                found: (unread.contains(number) ? ["couldn't be read"] : []) + own.map { $0.short ?? $0.message },
+                severe: unread.contains(number) || own.contains { $0.severe },
+                carefully: carefully.contains(number))
+        }
+        return DiscCheck(level: severe ? .severe : .minor, notes: notes, tracks: tracks)
+    }
+}
+
+/// A track in doubt after its disc was ripped: what each database of other people's rips said
+/// of it, and what the disc's own reading found.
+package struct TrackCheck: Codable, Hashable, Sendable {
+    package var track: Int
+    /// In the order the databases were asked.
+    package var services: [ServiceVerdict]
+    /// In a few words each ("0:02 shorter than on the disc", "couldn't be read").
+    package var found: [String]
+    /// Sound is missing, not only in doubt.
+    package var severe: Bool
+    /// Read with the careful reader already: only a cleaner disc can help it now.
+    package var carefully: Bool
+
+    package init(track: Int, services: [ServiceVerdict], found: [String], severe: Bool, carefully: Bool) {
+        self.track = track
+        self.services = services
+        self.found = found
+        self.severe = severe
+        self.carefully = carefully
+    }
+}
+
+/// What one database of other people's rips said of a track: it matches, it differs, or the
+/// database has no rips of it to compare with (or wasn't reached).
+package struct ServiceVerdict: Codable, Hashable, Sendable {
+    package enum Verdict: String, Codable, Sendable { case matches, differs, unknown }
+    package var service: String
+    package var verdict: Verdict
+
+    package init(service: String, verdict: Verdict) {
+        self.service = service
+        self.verdict = verdict
     }
 }
 

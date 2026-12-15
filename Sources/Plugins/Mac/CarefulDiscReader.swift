@@ -145,7 +145,8 @@ package struct CarefulDiscReader: DiscReader, RipChecker {
             let places = spots.prefix(4).map { Format.clock($0.start) }.joined(separator: ", ")
             return RipProblem(track: item.track, message: "Track \(item.track): \(spots.count == 1 ? "a spot" : "\(spots.count) spots") "
                 + "never read the same twice (at \(places)\(spots.count > 4 ? " and more" : "")); it may click there. Cleaning the disc may help.",
-                              severe: spots.count > 4)
+                              severe: spots.count > 4,
+                              short: "\(spots.count == 1 ? "a spot" : "\(spots.count) spots") never read the same twice")
         }
         let confirmed = read.filter(\.outcome.confirmedByAccurateRip).count
         let corrected = read.reduce(0) { $0 + $1.outcome.corrected }

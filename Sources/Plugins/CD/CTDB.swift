@@ -462,6 +462,7 @@ package struct CTDBCheck: RipChecker {
 
     /// AccurateRip is asked first; a disc it confirms track by track isn't told here as well.
     package var secondOpinion: Bool { true }
+    package var service: String? { "CUETools" }
 
     package func check(_ disc: RippedDisc) async -> RipReport {
         guard let toc = disc.toc, !disc.tracks.isEmpty else { return RipReport() }
@@ -513,6 +514,6 @@ package struct CTDBCheck: RipChecker {
             RipProblem(track: track, message: "Track \(track) doesn't match the CUETools database, where other rips of this disc agree on it: "
                 + AccurateRipCheck.readErrors(carefully: disc.carefullyRead.contains(track)))
         }
-        return RipReport(problems: problems, note: note)
+        return RipReport(problems: problems, note: note, matched: Set(found.accurate.keys))
     }
 }

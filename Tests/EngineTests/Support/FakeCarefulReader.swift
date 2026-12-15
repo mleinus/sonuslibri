@@ -55,6 +55,7 @@ final class FakeDoubtingCheck: RipChecker, @unchecked Sendable {
     let id = "fake-doubting-check", name = "Fake Doubting Check", summary = "Doubts the tracks tests name.", version = "1.0.0", author = "Tests"
     let section = SettingsSection.cds
     var onByDefault: Bool { false }
+    var service: String? { "Doubting Database" }
     private let lock = NSLock()
     private var tracks: Set<Int> = []
     private var always = false
@@ -69,6 +70,8 @@ final class FakeDoubtingCheck: RipChecker, @unchecked Sendable {
             RipProblem(track: track.number, message: "Track \(track.number) is doubted"
                 + (disc.carefullyRead.contains(track.number) ? ", though it was read carefully" : ""))
         }
-        return RipReport(problems: problems, note: "Doubting check: \(problems.count) doubted")
+        let doubtedNow = Set(problems.compactMap(\.track))
+        return RipReport(problems: problems, note: "Doubting check: \(problems.count) doubted",
+                         matched: Set(disc.tracks.map(\.number)).subtracting(doubtedNow))
     }
 }

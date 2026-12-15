@@ -86,7 +86,7 @@ export interface StateView {
   rips: Activity[]
   queue: { paused: boolean; adds: number; waiting: string[]; creating: string[] }
   status: { text: string; files: string[] } | null
-  alert: { id: string; title: string; message: string } | null
+  alert: { id: string; title: string; message: string; discs?: DiscReport[] } | null
   canUndo: boolean
   canRedo: boolean
   questions: Question[]
@@ -120,6 +120,8 @@ export interface AudioFile {
   storedName?: string
   /// The disc it was ripped from, in a set.
   disc?: number
+  /// The disc's track it holds, for a file per track.
+  track?: number
 }
 
 export interface Chapter {
@@ -137,7 +139,7 @@ export interface Book {
   chapters: Chapter[]
   /// By disc number.
   discLengths?: Record<string, number>
-  discChecks?: Record<string, { level: 'good' | 'minor' | 'severe'; notes: string[] }>
+  discChecks?: Record<string, DiscCheck>
   buildOptions: AudiobookOptions
   /// Where the audiobook's files were made, on the server.
   builtFiles?: string[]
@@ -201,4 +203,41 @@ export interface ToolsView {
   makesHEAAC: boolean
   drives: Drive[]
   speech: { plugins: { id: string; name: string; on: boolean }[]; ready: string | null; modelsFolder: string; models: string[] }
+}
+
+/// What one database of other people's rips said of a track.
+export interface ServiceVerdict {
+  service: string
+  verdict: 'matches' | 'differs' | 'unknown'
+}
+
+/// A track in doubt after its disc was ripped.
+export interface TrackCheck {
+  track: number
+  services: ServiceVerdict[]
+  /// What the disc's own reading found, in a few words each.
+  found: string[]
+  severe: boolean
+  carefully: boolean
+}
+
+/// How a disc's rip went: its light, what was found, and the tracks in doubt (none for discs
+/// checked before there were these).
+export interface DiscCheck {
+  level: 'good' | 'minor' | 'severe'
+  notes: string[]
+  tracks?: TrackCheck[]
+}
+
+/// What is said of a disc whose checks found something, as its rip ends.
+export interface DiscReport {
+  book: string
+  disc: number
+  level: 'good' | 'minor' | 'severe'
+  title: string
+  intro: string
+  tracks: TrackCheck[]
+  lines: string[]
+  general: string[]
+  advice: string
 }

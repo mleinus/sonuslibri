@@ -3,6 +3,20 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.5 (17)
+
+### Changes
+
+- **A short report when a disc's checks find something.** Instead of one long sentence for
+  each track and each check, the report says the tracks in doubt together ("Tracks 14 and 15
+  don't match AccurateRip or CUETools") and what to do, in a few lines on the Mac. On the web
+  page each track in doubt has a row with **▶** to listen to it, and a box for each database
+  of other people's rips: a green ✓ where it matches, a red ✗ where it doesn't, a grey – where
+  it has no rips of the track. **Show the Book** opens the book.
+- **Tracks in doubt are marked in the book's chapters on the web page.** The disc says how many
+  ("2 may have errors") beside its light, and each chapter holding one has the same mark after
+  its name. Discs ripped from now on; earlier discs keep their notes.
+
 ## 1.4 (16)
 
 ### Changes

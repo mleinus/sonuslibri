@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { discDots, sessionDots, discStage, headline, type DiscSession, type DiscsView } from './discs'
+import { discDots, sessionDots, discStage, doubtNote, doubtsOf, doubtText, headline, trackStart, type DiscSession, type DiscsView } from './discs'
+import { outline } from './outline'
+import type { Book, TrackCheck } from './types'
 
 const session = (more: Partial<DiscSession> = {}): DiscSession => ({
   disc: 'Audio CD', tracks: [], working: false, matches: [], target: 'new', title: '', author: '', narrator: '', number: 1, discCount: '', discLabel: '',
@@ -64,5 +66,45 @@ describe("a disc's headline", () => {
     expect(discDots(1e9, [], [1]).length).toBe(999)
     expect(discDots(2.5, [], []).length).toBe(0)
     expect(discDots(Infinity, [], [4e9]).length).toBe(0)
+  })
+})
+
+describe("a disc's tracks in doubt", () => {
+  const neither: TrackCheck = {
+    track: 2, found: [], severe: false, carefully: true,
+    services: [{ service: 'AccurateRip', verdict: 'differs' }, { service: 'CUETools', verdict: 'differs' }],
+  }
+  const short: TrackCheck = { track: 3, found: ['0:02 shorter than on the disc'], severe: true, carefully: false, services: [{ service: 'AccurateRip', verdict: 'unknown' }] }
+  const file = (id: string, track: number | undefined, duration = 60) => ({ id, name: id, duration, disc: 1, track })
+  const book = {
+    id: 'b', metadata: {}, buildOptions: {},
+    chapters: [
+      { id: 'c1', name: 'Track 1', files: [file('f1', 1)] },
+      { id: 'c2', name: 'Tracks 2 and 3', files: [file('f2', 2), file('f3', 3, 30)] },
+      { id: 'c3', name: 'Track 4', files: [file('f4', 4)] },
+    ],
+    discChecks: { 1: { level: 'severe', notes: ['long'], tracks: [neither, short] } },
+  } as unknown as Book
+
+  it('are counted beside the light; a disc checked before says its first note', () => {
+    expect(doubtNote(book.discChecks?.[1])).toBe('2 may have errors')
+    expect(doubtNote({ level: 'minor', notes: ['Track 3 doesn\'t match AccurateRip'] })).toBe("Track 3 doesn't match AccurateRip")
+    expect(doubtNote({ level: 'good', notes: [] })).toBe('')
+  })
+
+  it('say which databases disagree and what the reading found', () => {
+    expect(doubtText(neither)).toBe("Doesn't match AccurateRip or CUETools")
+    expect(doubtText(short)).toBe('0:02 shorter than on the disc')
+  })
+
+  it('mark the chapters that hold them', () => {
+    expect(doubtsOf(book, book.chapters[1]!).map((one) => one.track)).toEqual([2, 3])
+    expect(doubtsOf(book, book.chapters[0]!)).toEqual([])
+  })
+
+  it('are listened to from where they begin', () => {
+    const rows = outline(book)
+    expect(trackStart(rows, 1, 3)).toEqual({ row: rows[1], at: 120, seconds: 30 })
+    expect(trackStart(rows, 1, 9)).toBeUndefined()
   })
 })

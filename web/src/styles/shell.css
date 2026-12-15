@@ -121,6 +121,9 @@
     &.wide { width: min(620px, calc(100vw - 32px)); }
     &::backdrop { background: color-mix(in oklch, var(--shade) 45%, transparent); }
     h2 { font-size: 16px; font-weight: 650; margin-bottom: 6px; }
+    /* A report's title, with the mark of how it went. */
+    h2.titled { display: flex; align-items: center; gap: 8px; svg { width: 18px; height: 18px; flex: none; color: var(--warn); } }
+    h2.titled.bad svg { color: var(--bad); }
     p { color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
     .row { margin-top: 18px; justify-content: flex-end; flex-wrap: wrap; }
     label { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
@@ -219,6 +222,8 @@
     .inset { padding-left: 20px; }
     .disc { grid-template-columns: 28px auto auto minmax(0, 1fr) auto; .state svg { width: 14px; height: 14px; } }
     .disc:not(:first-child) { margin-top: 6px; }
+    /* A chapter holding a track in doubt: the mark right after its name. */
+    .doubted { display: flex; align-items: center; gap: 6px; .text { overflow: hidden; text-overflow: ellipsis; } .state { flex: none; } .state svg { width: 14px; height: 14px; } }
   }
   /* The chapters found and waiting: when each begins, and its name. */
   .chapters > .lines:not(:has(.btn)) li { grid-template-columns: 62px minmax(0, 1fr); .time { order: -1; } }

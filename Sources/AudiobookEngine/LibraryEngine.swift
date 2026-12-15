@@ -2020,10 +2020,13 @@ package struct WindowAlert: Identifiable {
     package let id = UUID()
     package var title: String
     package var message: String
+    /// A disc's report for each disc it tells of, for a page that draws it track by track.
+    package var discs: [DiscReport]
 
-    package init(title: String, message: String) {
+    package init(title: String, message: String, discs: [DiscReport] = []) {
         self.title = title
         self.message = message
+        self.discs = discs
     }
 }
 
