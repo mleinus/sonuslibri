@@ -165,30 +165,72 @@ nonisolated package enum ChapterListener {
     /// The language a file is read in, told from its sound: a short stretch is heard in each
     /// language whose speech model is ready, and the one whose words the platform's language
     /// recogniser takes for that language wins. (The transcriber must be told the language; heard
-    /// in the wrong one it gives words that are no language.) Nil when none fits: the book is in
-    /// a language without a model here, or the stretch had no speech.
+    /// in the wrong one it gives words that are no language.) A recogniser that tells the
+    /// language itself hears the stretch once, and its words must still be that language's.
+    /// Nil when none fits: the book is in a language without a model here, or the stretch had
+    /// no speech.
     package static func guessLanguage(of url: URL, name: String, duration: Double,
                                       report: (@Sendable (Double, Language, [HeardWord]?, LanguageFit?) -> Void)? = nil) async -> Language? {
         let candidates = installedLanguages(in: await languages())
         guard !candidates.isEmpty else { return nil }
+        var itTells = candidates.count > 1
         for start in guessStarts(duration: duration) {
-            var fits: [(Language, LanguageFit?)] = []
-            for language in candidates {
-                var fit: LanguageFit?
-                var words: [HeardWord]?
-                // The recogniser fails outright on some stretches: the one after it is tried once.
-                for from in [start, start + guessSeconds] where words == nil && from + guessSeconds <= max(duration, guessSeconds) {
-                    do { words = try await transcribe(url, name: name, locale: language.locale, range: (from, guessSeconds), onHeard: { _ in }) } catch {
-                        Log.note("Telling the language of \(name) as \(language.id) at \(Int(from.rounded())) s: \(String(describing: error))")
-                    }
-                }
-                if let words { fit = self.fit(words, to: language) }
-                report?(start, language, words, fit)
-                fits.append((language, fit))
+            var fits: [(Language, LanguageFit?)]?
+            if itTells {
+                fits = await fitsInItsOwnLanguage(url, name: name, start: start, duration: duration, among: candidates, report: report)
+                itTells = fits != nil
             }
-            if let told = told(by: fits) { return told }
+            if fits == nil { fits = await fitsInEach(candidates, url, name: name, start: start, duration: duration, report: report) }
+            if let told = told(by: fits ?? []) { return told }
         }
         return nil
+    }
+
+    /// The stretches a stretch at `start` is heard in: it, and should the recogniser fail
+    /// outright on it, the one after it, once.
+    private static func tries(_ start: Double, duration: Double) -> [Double] {
+        [start, start + guessSeconds].filter { $0 + guessSeconds <= max(duration, guessSeconds) }
+    }
+
+    /// How a stretch's words fit each language, heard in each in turn (nil for a language the
+    /// recogniser failed on).
+    private static func fitsInEach(_ candidates: [Language], _ url: URL, name: String, start: Double, duration: Double,
+                                   report: (@Sendable (Double, Language, [HeardWord]?, LanguageFit?) -> Void)?) async -> [(Language, LanguageFit?)] {
+        var fits: [(Language, LanguageFit?)] = []
+        for language in candidates {
+            var fit: LanguageFit?
+            var words: [HeardWord]?
+            for from in tries(start, duration: duration) where words == nil {
+                do { words = try await transcribe(url, name: name, locale: language.locale, range: (from, guessSeconds), onHeard: { _ in }) } catch {
+                    Log.note("Telling the language of \(name) as \(language.id) at \(Int(from.rounded())) s: \(String(describing: error))")
+                }
+            }
+            if let words { fit = self.fit(words, to: language) }
+            report?(start, language, words, fit)
+            fits.append((language, fit))
+        }
+        return fits
+    }
+
+    /// How a stretch's words fit the language the recogniser heard them in by itself: one
+    /// hearing. Empty when it heard a language there's no model for here, or failed; nil when
+    /// the recogniser can't tell languages apart by itself.
+    private static func fitsInItsOwnLanguage(_ url: URL, name: String, start: Double, duration: Double, among candidates: [Language],
+                                             report: (@Sendable (Double, Language, [HeardWord]?, LanguageFit?) -> Void)?) async -> [(Language, LanguageFit?)]? {
+        guard let recogniser else { return nil }
+        for from in tries(start, duration: duration) {
+            do {
+                guard let heard = try await recogniser.wordsInItsOwnLanguage(in: url, name: name, range: (from, guessSeconds)) else { return nil }
+                let code = Locale(identifier: heard.language).language.languageCode?.identifier
+                guard let language = candidates.first(where: { $0.locale.language.languageCode?.identifier == code }) else { return [] }
+                let fit = self.fit(heard.words, to: language)
+                report?(start, language, heard.words, fit)
+                return [(language, fit)]
+            } catch {
+                Log.note("Telling the language of \(name) at \(Int(from.rounded())) s: \(String(describing: error))")
+            }
+        }
+        return []
     }
 
     /// How much of a file is heard to tell its language.

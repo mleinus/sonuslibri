@@ -17,6 +17,7 @@ package protocol SpeechRecogniser: AudiobookPlugin {
                onWords: @escaping @Sendable ([HeardWord]) -> Void) async throws -> [HeardWord]
     func wordsAlone(in url: URL, name: String, locale: Locale, from start: Double, seconds: Double) async throws -> [HeardWord]?
     var listeners: Int { get }
+    func wordsInItsOwnLanguage(in url: URL, name: String, range: (start: Double, seconds: Double)) async throws -> (language: String, words: [HeardWord])?
 }
 ```
 
@@ -25,6 +26,12 @@ package protocol SpeechRecogniser: AudiobookPlugin {
   was heard. `onHeard` is told how far it has got (seconds), `onWords` each batch of words.
 - `wordsAlone` hears one stretch and times its words from the file's start; `nil` means the
   recogniser failed on that stretch, and the app tries it in shorter pieces.
+- `wordsInItsOwnLanguage` is for a recogniser that tells languages apart by itself: it hears
+  a stretch in the language it takes it to be and says which, by code ("fi"). A book's
+  language is then told from one hearing of a stretch, not one in each language the
+  recogniser knows. The words must still read as that language. It returns `nil` by default,
+  and the stretch is heard in each language in turn. Both Whisper plugins tell the language
+  (`-l auto` for whisper-cli); a model that hears English only doesn't.
 - Stopping is the task being cancelled.
 
 Everything that listens is offered only while a recogniser is on. With none, those buttons

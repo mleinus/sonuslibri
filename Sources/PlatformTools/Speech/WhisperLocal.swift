@@ -86,11 +86,26 @@ package struct WhisperLocal: LocalSpeech {
     package func words(in url: URL, name: String, locale: Locale, range: (start: Double, seconds: Double)?,
                        onHeard: @escaping @Sendable (Double) -> Void,
                        onWords: @escaping @Sendable ([HeardWord]) -> Void) async throws -> [HeardWord] {
+        try await hear(url, name: name, language: SpeechPlugins.code(of: locale), range: range, onHeard: onHeard, onWords: onWords).words
+    }
+
+    package func wordsInItsOwnLanguage(in url: URL, name: String, range: (start: Double, seconds: Double)) async throws -> (language: String, words: [HeardWord])? {
+        // A model that hears English only (….en) can't tell languages apart.
+        guard SpeechModels.languages(ofFile: try ready().model.lastPathComponent).count > 1 else { return nil }
+        return try await hear(url, name: name, language: "auto", range: range, onHeard: { _ in }, onWords: { _ in })
+    }
+
+    /// The words heard in `language` ("auto": the model tells it), and the language they were
+    /// heard in.
+    private func hear(_ url: URL, name: String, language: String, range: (start: Double, seconds: Double)?,
+                      onHeard: @escaping @Sendable (Double) -> Void,
+                      onWords: @escaping @Sendable ([HeardWord]) -> Void) async throws -> (language: String, words: [HeardWord]) {
         let (tool, model) = try ready()
         let threads = String(Int(values.number("threads")))
-        return try await SpeechSound.with(url, name: name, range: range) { wav, seconds, folder in
+        var heardIn = language
+        let words = try await SpeechSound.with(url, name: name, range: range) { wav, seconds, folder in
             let answer = folder.appendingPathComponent("heard")
-            var arguments = ["-m", model.path, "-l", SpeechPlugins.code(of: locale), "-t", threads, "-ojf", "-of", answer.path, "-pp", "-f", wav.path]
+            var arguments = ["-m", model.path, "-l", language, "-t", threads, "-ojf", "-of", answer.path, "-pp", "-f", wav.path]
             // Words timed by the model's attention (`WhisperWords.Piece.moment`); it needs flash attention off.
             if let size = SpeechModels.alignment(ofFile: model.lastPathComponent) { arguments += ["-nfa", "-dtw", size] }
             let result = try await ToolRunner.run(tool, arguments, onErrorLine: { line in
@@ -106,10 +121,12 @@ package struct WhisperLocal: LocalSpeech {
                 throw SpeechFailure.unreadable(name, "whisper-cli gave no answer")
             }
             let words = try SpeechText.words(whisperJSON: data)
+            if let told = SpeechText.language(whisperJSON: data) { heardIn = told }
             onHeard(seconds)
             onWords(words)
             return words
         }
+        return (heardIn, words)
     }
 
     package func wordsAlone(in url: URL, name: String, locale: Locale, from start: Double, seconds: Double) async throws -> [HeardWord]? {
