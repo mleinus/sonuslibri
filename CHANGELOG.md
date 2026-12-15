@@ -3,6 +3,28 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.3 (8)
+
+### The careful reader steps in by itself
+
+- **On the Mac, tracks the macOS CD Reader gets wrong are read again carefully**, before the
+  disc comes out. A track macOS can't read is read with the Careful CD Reader straight away,
+  rather than left out of the book. A track AccurateRip, the CUETools database or the length
+  check doubts is read again carefully once the disc is read; its file is made again and the
+  disc is checked again. Stop ends the reading again and keeps the tracks as first read.
+- **The Careful CD Reader has a new setting**, **Read tracks the macOS reader gets wrong
+  again, carefully**, on at first.
+- **A track that still differs after careful reading** says so: "it may have read errors,
+  though it was read carefully. Clean the disc and import it again." It no longer suggests
+  the careful reader that already read it.
+
+### Fixes
+
+- **On the Linux server, a track repaired from the CUETools database is no longer lost.**
+  Putting the repaired track in deleted the track's file before the new one could take its
+  place, so the disc's book missed that track. The new file now replaces the old one in a
+  single step, on the Mac as well.
+
 ## 1.2 (7)
 
 ### Fixes

@@ -74,6 +74,16 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
         #expect(AccurateRipCheck.report(accurate: [:], differing: [], tracks: 2).note == "AccurateRip: no track could be checked")
     }
 
+    /// A track read carefully that still disagrees with other people's rips isn't sent to the
+    /// careful reader again: only a clean disc can help it.
+    @Test func aDoubtAfterCarefulReadingAsksOnlyForACleanDisc() {
+        let plain = AccurateRipCheck.report(accurate: [1: 3], differing: [2], tracks: 2)
+        #expect(plain.problems.first?.message.hasSuffix("Clean the disc and import it again, or read it with the careful reader.") == true)
+        let careful = AccurateRipCheck.report(accurate: [1: 3], differing: [2], tracks: 2, carefully: [2])
+        #expect(careful.problems.first?.message == "Track 2 doesn't match AccurateRip, where other rips of this disc agree on it: "
+                + "it may have read errors, though it was read carefully. Clean the disc and import it again.")
+    }
+
     /// A database that can't be reached is a short note, not an alarm: the rip is as good as it was.
     @Test func anUnreachableDatabaseIsAShortNote() {
         #expect(CTDBCheck.note(for: CTDB.LookupError.unreachable("it didn't answer in time")) == "CTDB: not checked (it didn't answer in time)")

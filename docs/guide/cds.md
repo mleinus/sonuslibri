@@ -155,9 +155,16 @@ unknown disc takes about twice as long.
 
 - **On the Mac**, the **macOS CD Reader** is used at first and reads each track once. Choose
   **Careful CD Reader** in **Settings → CDs → Read discs with** for scratched or worn discs.
-  The Careful CD Reader has two settings of its own: **Read a spot that differs up to** (2 to
-  40 more times, 10 at first) and **Read a track only once when AccurateRip confirms it** (on
-  at first).
+  The Careful CD Reader has three settings of its own: **Read a spot that differs up to** (2 to
+  40 more times, 10 at first), **Read a track only once when AccurateRip confirms it** (on
+  at first) and **Read tracks the macOS reader gets wrong again, carefully** (on at first).
+- **The careful reader steps in by itself** while the macOS CD Reader reads the discs. A track
+  macOS can't read is read carefully straight away. A track AccurateRip, the CUETools database
+  or the length check doubts after the disc is read is read again carefully before the disc
+  comes out, and the disc is checked again. The status line says "reading track 7 again,
+  carefully", and the note after the disc names the tracks read again. Stop ends the reading
+  again, and the tracks stay as first read. Turn **Read tracks the macOS reader gets wrong
+  again, carefully** off to leave doubted tracks as they are.
 - **On Linux**, the server's **CD Drive** reader always reads this way, with the same two
   settings.
 
@@ -184,8 +191,10 @@ The result is kept with each disc as a light on its disc row in the book panel (
 | Red | **Sound missing or unreadable** | A track couldn't be read, or came out shorter than the disc says, or most of the tracks disagree |
 | Plain disc | **Not checked** | The disc was ripped before checks were kept |
 
-Point at a disc row to see every note, one line each, and the disc's loudness. For a doubtful
-or red disc, clean the disc and import it again, or read it with the careful reader.
+Point at a disc row to see every note, one line each, and the disc's loudness. On the Mac,
+doubted tracks were already read again carefully (see [Careful reading](#careful-reading)).
+For a doubtful or red disc, clean the disc and import it again, or read it with the careful
+reader if it didn't read it.
 
 ## Earlier rips
 

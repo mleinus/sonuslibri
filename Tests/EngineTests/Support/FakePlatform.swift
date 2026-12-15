@@ -166,9 +166,10 @@ final class RecordingFrontEnd: FrontEnd {
         Platform.install(textLanguage: PlainTextLanguage())
         Platform.install(settings: MemorySettingsStore())
         Platform.install(secrets: MemorySecretsStore())
-        // The last two are off unless a test turns them on: a plugin with a setting that runs
-        // something, and one that keeps a secret.
-        EnginePlugins.install(PluginRegistry([FakeTarget.shared, FakeCatalogue.shared, SpeechCommand(), HomeServerTarget(.audiobookshelf)]),
+        // The rest are off unless a test turns them on: a plugin with a setting that runs
+        // something, one that keeps a secret, a careful disc reader and a rip check.
+        EnginePlugins.install(PluginRegistry([FakeTarget.shared, FakeCatalogue.shared, SpeechCommand(), HomeServerTarget(.audiobookshelf),
+                                              FakeCarefulReader.shared, FakeDoubtingCheck.shared]),
                               discReader: FakeDiscReader.shared)
         let settings = AppSettings.shared
         settings.prepareAddedBooks = false

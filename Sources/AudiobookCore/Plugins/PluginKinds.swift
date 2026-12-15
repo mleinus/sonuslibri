@@ -31,12 +31,20 @@ package protocol DiscReader: AudiobookPlugin {
     /// long as the returned object is kept (nil: it watches for as long as the program runs,
     /// or not at all). A reader that can't watch never calls.
     func watchDiscs(_ changed: @escaping @Sendable (DiscChange) -> Void) -> AnyObject?
+    /// It reads each track carefully (twice, compared): a track it read that the rip checks
+    /// doubt isn't helped by reading it carefully again, only by a clean disc.
+    var readsCarefully: Bool { get }
+    /// A careful reader that reads tracks again for a reader that doesn't read carefully: a
+    /// track that reader can't read, or that the rip checks doubt, while the disc is still in.
+    var rereadsDoubtedTracks: Bool { get }
 }
 
 extension DiscReader {
     package func driveName(of disc: AudioCD) -> String? { nil }
     package func connectedDrives() -> [String] { [] }
     package func watchDiscs(_ changed: @escaping @Sendable (DiscChange) -> Void) -> AnyObject? { nil }
+    package var readsCarefully: Bool { false }
+    package var rereadsDoubtedTracks: Bool { false }
 }
 
 /// A disc going into a drive or coming out of one, with its address when the system says.
@@ -77,13 +85,18 @@ package struct RippedDisc: Sendable {
     /// A folder of the app's where a checker may write repaired copies of tracks (`RipReport.
     /// repaired`); nil when tracks mustn't be repaired (they are someone's own files).
     package var repairFolder: URL?
+    /// The tracks read carefully (`DiscReader.readsCarefully`): a doubt about one of them asks
+    /// for a clean disc, not for the careful reader.
+    package var carefullyRead: Set<Int>
 
-    package init(toc: DiscTOC?, drive: String? = nil, tracks: [Track], corrected: Bool = false, repairFolder: URL? = nil) {
+    package init(toc: DiscTOC?, drive: String? = nil, tracks: [Track], corrected: Bool = false, repairFolder: URL? = nil,
+                 carefullyRead: Set<Int> = []) {
         self.toc = toc
         self.drive = drive
         self.tracks = tracks
         self.corrected = corrected
         self.repairFolder = repairFolder
+        self.carefullyRead = carefullyRead
     }
 }
 

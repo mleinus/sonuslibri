@@ -150,4 +150,87 @@ import AudiobookEngine
         DriveCheck.run()
         #expect(AppSettings.shared.drives.map(\.name) == ["FAKE DRIVE 1.0"])
     }
+
+    /// A disc ripped with the drive's own reader and the fakes for the careful reader and a rip
+    /// check turned on; the rip's outcome, and the careful reader's tracks read by the time the
+    /// disc was done (it comes out only then).
+    private func ripChecked(_ title: String, tracks: Int = 3) async -> (engine: LibraryEngine, root: URL, outcome: CDImportOutcome?, readByThen: [Int]?) {
+        let (engine, _, root) = FakePlatform.engine()
+        Plugins.registry.setOn(FakeCarefulReader.shared, true)
+        Plugins.registry.setOn(FakeDoubtingCheck.shared, true)
+        // A disc not put in the drive: the session doesn't take it up as well.
+        let url = URL(fileURLWithPath: "/fake-drive/\(title)", isDirectory: true)
+        let disc = AudioCD(url: url, name: title, tracks: (1...tracks).map { CDTrack(url: url.appendingPathComponent("\($0) Audio Track.aiff"), name: "Audio Track", number: $0) })
+        let toc = DiscTOC(firstTrack: 1, offsets: (0..<tracks).map { 150 + $0 * 20_000 }, leadout: 150 + tracks * 20_000)
+        var outcome: CDImportOutcome?, readByThen: [Int]?
+        engine.importCD(disc, CDImport(tracks: disc.tracks, stereo: false, title: title, author: "Tester", toc: toc), reader: FakeDiscReader.shared) {
+            outcome = $0
+            readByThen = FakeCarefulReader.shared.reads
+        }
+        _ = await FakePlatform.wait(seconds: Self.patience) { outcome != nil && engine.rips.isEmpty }
+        Plugins.registry.setOn(FakeCarefulReader.shared, false)
+        Plugins.registry.setOn(FakeDoubtingCheck.shared, false)
+        return (engine, root, outcome, readByThen)
+    }
+
+    /// A track the rip checks doubt is read again with the careful reader before the disc is
+    /// done, so while it is still in the drive: its file is made again from the careful
+    /// reading and the disc is checked again, and nothing is left to report.
+    @Test func aTrackTheChecksDoubtIsReadAgainCarefully() async throws {
+        FakeCarefulReader.shared.reset()
+        FakeDoubtingCheck.shared.doubt([2])
+        defer { FakeDoubtingCheck.shared.doubt([]); FakeDiscReader.shared.removeAll() }
+        let (engine, root, outcome, readByThen) = await ripChecked("Doubted")
+        defer { try? FileManager.default.removeItem(at: root) }
+        guard case .imported(_, let skipped) = outcome else { Issue.record("not imported: \(String(describing: outcome))"); return }
+        #expect(skipped.isEmpty)
+        #expect(readByThen == [2], "only the doubted track is read again, before the disc is done")
+        #expect(FakeDiscReader.shared.reads == [1, 2, 3])
+        let book = try #require(engine.data.books.first { $0.metadata.title == "Doubted" })
+        #expect(book.chapters.count == 3 && book.chapters.flatMap(\.files).allSatisfy { FileManager.default.fileExists(atPath: engine.audioURL($0).path) })
+        #expect(book.discChecks?["1"]?.level == .good, "checked again, the disc is good")
+        #expect(engine.alert == nil, "nothing is left to report (got \(engine.alert?.message ?? ""))")
+        engine.closeLibrary()
+    }
+
+    /// A track the drive's reader can't read is read with the careful reader straight away,
+    /// rather than left out of the book.
+    @Test func aTrackThatCantBeReadIsReadCarefully() async throws {
+        FakeCarefulReader.shared.reset()
+        FakeDiscReader.shared.failAt = 2
+        defer { FakeDiscReader.shared.removeAll() }
+        let (engine, root, outcome, readByThen) = await ripChecked("Unreadable")
+        defer { try? FileManager.default.removeItem(at: root) }
+        guard case .imported(_, let skipped) = outcome else { Issue.record("not imported: \(String(describing: outcome))"); return }
+        #expect(skipped.isEmpty, "every track is in (got \(skipped))")
+        #expect(readByThen == [2])
+        let book = try #require(engine.data.books.first { $0.metadata.title == "Unreadable" })
+        #expect(book.chapters.count == 3)
+        #expect(engine.alert == nil, "got \(engine.alert?.message ?? "")")
+        engine.closeLibrary()
+    }
+
+    /// When careful reading doesn't settle the doubt (the disc is damaged there), the doubt is
+    /// reported, saying the track was read carefully. With the careful reader's re-reading
+    /// switched off, a doubted track stays as the drive's reader read it.
+    @Test func aDoubtCarefulReadingDoesntSettleIsReported() async throws {
+        FakeCarefulReader.shared.reset()
+        FakeDoubtingCheck.shared.doubt([2], stubborn: true)
+        defer { FakeDoubtingCheck.shared.doubt([]); FakeDiscReader.shared.removeAll() }
+        let (engine, root, _, readByThen) = await ripChecked("Damaged")
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(readByThen == [2])
+        #expect(engine.alert?.message.contains("Track 2 is doubted, though it was read carefully") == true, "got \(engine.alert?.message ?? "")")
+        #expect(engine.data.books.first { $0.metadata.title == "Damaged" }?.discChecks?["1"]?.level == .minor)
+        engine.closeLibrary()
+
+        FakeCarefulReader.shared.reset()
+        FakeCarefulReader.shared.rereads = false
+        defer { FakeCarefulReader.shared.reset() }
+        let (left, leftRoot, _, readThen) = await ripChecked("Left As Read")
+        defer { try? FileManager.default.removeItem(at: leftRoot) }
+        #expect(readThen == [], "the careful reader's re-reading is switched off")
+        #expect(left.alert?.message.contains("Track 2 is doubted") == true && left.alert?.message.contains("carefully") == false)
+        left.closeLibrary()
+    }
 }

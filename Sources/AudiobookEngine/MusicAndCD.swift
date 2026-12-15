@@ -107,6 +107,12 @@ extension LibraryEngine {
             // Each job's file, to make again from repaired tracks (CTDB repair).
             var made: [Int: URL] = [:]
             let reader = chosenReader ?? Plugins.discReader
+            // A careful reader standing by for a reader that doesn't read carefully: it reads a
+            // track that reader can't read, and those the rip checks doubt, while the disc is in.
+            let careful = reader.readsCarefully ? nil : Plugins.registry.enabled((any DiscReader).self).first {
+                $0.readsCarefully && $0.rereadsDoubtedTracks && $0.id != reader.id
+            }
+            var carefully: Set<Int> = reader.readsCarefully ? Set(jobs.flatMap(\.tracks).map(\.number)) : []
             // The reader reads each track into the disc's folder; the encoder and the rip checks
             // read it there, so the disc is read once. The journal beside it records each track
             // read and done; both go when the disc is in its book.
@@ -152,8 +158,19 @@ extension LibraryEngine {
                            FileManager.default.fileExists(atPath: reading.appendingPathComponent(read.source).path) {
                             source = reading.appendingPathComponent(read.source)
                         } else {
-                            source = try await reader.readTrack(t, of: cd, into: reading, cancel: activity.stop) { f in
+                            let progress: @Sendable (Double) -> Void = { f in
                                 Task { @MainActor in activity.fraction = base + (part + f * size) * readShare / count }
+                            }
+                            do {
+                                source = try await reader.readTrack(t, of: cd, into: reading, cancel: activity.stop, progress: progress)
+                            } catch {
+                                if case WriterError.canceled = error { throw error }
+                                guard let careful, !activity.canceled else { throw error }
+                                let shown = activity.step
+                                activity.step = shown + " · reading it carefully"
+                                source = try await careful.readTrack(t, of: cd, into: reading, cancel: activity.stop, progress: progress)
+                                activity.step = shown
+                                carefully.insert(t.number)
                             }
                             log.read.removeAll { $0.track == t.number }
                             log.read.append(RipJournal.Read(track: t.number, source: source.lastPathComponent))
@@ -254,9 +271,11 @@ extension LibraryEngine {
             var ripNotes: [String] = []
             if !canceled, !checked.isEmpty {
                 activity.step = "\(discLabel) · checking the rip"
-                var disc = RippedDisc(toc: plan.toc, drive: reader.driveName(of: cd), tracks: checked, repairFolder: reading)
+                var disc = RippedDisc(toc: plan.toc, drive: reader.driveName(of: cd), tracks: checked, repairFolder: reading,
+                                      carefullyRead: carefully)
                 var repaired: [Int: URL] = [:]
-                var repairNotes: [String] = []
+                // What was put right (repaired, read again), kept when the disc is checked again.
+                var fixNotes: [String] = []
                 var checking = RipChecking()
                 for checker in Plugins.registry.enabled((any RipChecker).self) {
                     guard let report = await checking.ask(checker, about: disc) else { continue }
@@ -264,25 +283,20 @@ extension LibraryEngine {
                     if let note = report.note { ripNotes.append(note) }
                     if !report.repaired.isEmpty, repaired.isEmpty {
                         repaired = report.repaired
-                        repairNotes = report.note.map { [$0] } ?? []
+                        fixNotes = report.note.map { [$0] } ?? []
                         break
                     }
                 }
-                // A checker put tracks right: their files are made again from the repaired
-                // tracks, and the disc is checked again as it now is.
-                if !repaired.isEmpty {
-                    activity.step = "\(discLabel) · putting the repaired tracks in"
-                    var putIn: Set<Int> = []
-                    var failure: String?
-                    for job in jobs where job.tracks.contains(where: { repaired[$0.number] != nil }) {
-                        guard let dest = made[job.number] else {
-                            failure = "\(job.name) wasn't made"
-                            break
-                        }
+                // Tracks' files made again from new copies of the tracks (repaired, or read again),
+                // the rest of each file's tracks as read. The tracks put in, and what went wrong.
+                @MainActor func putIn(_ copies: [Int: URL]) async -> (done: Set<Int>, failure: String?) {
+                    var done: Set<Int> = []
+                    for job in jobs where job.tracks.contains(where: { copies[$0.number] != nil }) {
+                        guard let dest = made[job.number] else { return (done, "\(job.name) wasn't made") }
                         do {
                             var segments: [WriterSegment] = []
                             for t in job.tracks {
-                                guard let source = repaired[t.number] ?? checked.first(where: { $0.number == t.number })?.source else { throw WriterError.canceled }
+                                guard let source = copies[t.number] ?? disc.tracks.first(where: { $0.number == t.number })?.source else { throw WriterError.canceled }
                                 segments.append(WriterSegment(url: source, start: 0, duration: try await AudioProbe.duration(of: source)))
                             }
                             let tags = CDRip.tags(track: job.name, number: job.number, of: trackCount, title: title, author: author,
@@ -297,31 +311,74 @@ extension LibraryEngine {
                                 try? FileManager.default.removeItem(at: temp)
                                 throw error
                             }
-                            do { _ = try FileManager.default.replaceItemAt(dest, withItemAt: temp) } catch {
+                            // A rename over the file swaps it in at once. FileManager's replaceItemAt
+                            // on Linux deletes the file first and then fails, losing the track.
+                            guard rename(temp.path, dest.path) == 0 else {
+                                let why = String(cString: strerror(errno))
                                 try? FileManager.default.removeItem(at: temp)
-                                throw error
+                                throw WriterError.cannotWrite("\(dest.lastPathComponent) couldn't be replaced: \(why)")
                             }
-                            for t in job.tracks where repaired[t.number] != nil { putIn.insert(t.number) }
+                            for t in job.tracks where copies[t.number] != nil { done.insert(t.number) }
                         } catch {
-                            failure = "\(job.name): \(error.localizedDescription)"
-                            break
+                            return (done, "\(job.name): \(error.localizedDescription)")
                         }
                     }
-                    // Checked again as the files now are: the tracks put in as repaired, the
-                    // rest as read, so the problems shown are the real ones.
-                    disc.tracks = checked.map { t in
+                    return (done, nil)
+                }
+                // Checked again as the files now are, so the problems shown are the real ones.
+                @MainActor func checkAgain(_ copies: [Int: URL], putIn done: Set<Int>) async {
+                    disc.tracks = disc.tracks.map { t in
                         var t = t
-                        if putIn.contains(t.number), let url = repaired[t.number] { t.source = url }
+                        if done.contains(t.number), let url = copies[t.number] { t.source = url }
                         return t
                     }
                     disc.repairFolder = nil
                     ripProblems = []
-                    ripNotes = failure.map { ["CTDB: the repaired tracks couldn't all be put in (\($0)), so those stay as read"] } ?? repairNotes
+                    ripNotes = fixNotes
                     var again = RipChecking()
                     for checker in Plugins.registry.enabled((any RipChecker).self) {
                         guard let report = await again.ask(checker, about: disc) else { continue }
                         ripProblems += report.problems
                         if let note = report.note { ripNotes.append(note) }
+                    }
+                }
+                // A checker put tracks right: their files are made again from the repaired tracks.
+                if !repaired.isEmpty {
+                    activity.step = "\(discLabel) · putting the repaired tracks in"
+                    let (done, failure) = await putIn(repaired)
+                    if let failure { fixNotes = ["CTDB: the repaired tracks couldn't all be put in (\(failure)), so those stay as read"] }
+                    await checkAgain(repaired, putIn: done)
+                }
+                // Tracks the checks still doubt are read again with the careful reader while the
+                // disc is in, rather than leaving that to be done by hand. Stop ends the reading
+                // again; the tracks stay as first read.
+                let doubted = Set(ripProblems.compactMap(\.track)).subtracting(disc.carefullyRead)
+                    .intersection(disc.tracks.map(\.number)).sorted()
+                if let careful, !doubted.isEmpty {
+                    let folder = reading.appendingPathComponent("careful", isDirectory: true)
+                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    var reread: [Int: URL] = [:]
+                    for (k, number) in doubted.enumerated() {
+                        guard !activity.canceled, let t = jobs.flatMap(\.tracks).first(where: { $0.number == number }) else { break }
+                        activity.step = "\(discLabel) · reading track \(number) again, carefully"
+                        activity.fraction = Double(k) / Double(doubted.count)
+                        do {
+                            reread[number] = try await careful.readTrack(t, of: cd, into: folder, cancel: activity.stop) { f in
+                                Task { @MainActor in activity.fraction = (Double(k) + f) / Double(doubted.count) }
+                            }
+                        } catch {
+                            if case WriterError.canceled = error { break }
+                            fixNotes.append("Track \(number) couldn't be read again carefully (\(error.localizedDescription))")
+                        }
+                    }
+                    if !reread.isEmpty, !activity.canceled {
+                        activity.step = "\(discLabel) · putting the tracks read again in"
+                        let (done, failure) = await putIn(reread)
+                        disc.carefullyRead.formUnion(done)
+                        if let failure { fixNotes.append("The tracks read again couldn't all be put in (\(failure)), so those stay as first read") }
+                        await checkAgain(reread, putIn: done)
+                    } else if !fixNotes.isEmpty {
+                        ripNotes = fixNotes + ripNotes.filter { !fixNotes.contains($0) }
                     }
                 }
             }

@@ -49,7 +49,9 @@ package struct CarefulDiscReader: DiscReader, RipChecker {
         a piece (a third of a second) at a time. A piece that differs is read again, after reading \
         elsewhere so the drive can't answer from its cache, until two readings agree. Pieces that \
         never agree are kept as read most often and reported after the disc. A track AccurateRip \
-        confirms after the first reading isn't read again. Choose it in Settings → CDs → Read discs with.
+        confirms after the first reading isn't read again. Choose it in Settings → CDs → Read discs with. \
+        While the macOS reader reads the discs, this one reads again a track macOS can't read, and \
+        a track AccurateRip or the CUETools database doubts, before the disc comes out.
         """
     package var settings: [PluginSetting] {
         [PluginSetting(key: "rereads", title: "Read a spot that differs up to",
@@ -57,8 +59,14 @@ package struct CarefulDiscReader: DiscReader, RipChecker {
                        kind: .number(range: 2...40, step: 1, default: 10, unit: "more times")),
          PluginSetting(key: "trustAccurateRip", title: "Read a track only once when AccurateRip confirms it",
                        help: "A track whose checksum other people's rips agree on was read exactly; reading it again changes nothing.",
+                       kind: .toggle(default: true)),
+         PluginSetting(key: "rereadDoubted", title: "Read tracks the macOS reader gets wrong again, carefully",
+                       help: "While the macOS reader reads the discs: a track it can't read, or one AccurateRip or the CUETools database doubts, is read again with this reader before the disc comes out.",
                        kind: .toggle(default: true))]
     }
+
+    package var readsCarefully: Bool { true }
+    package var rereadsDoubtedTracks: Bool { stored.bool("rereadDoubted") }
 
     private let macOS = MacDiscReader()
     package func audioDiscs() -> [AudioCD] { macOS.audioDiscs() }
@@ -141,14 +149,19 @@ package struct CarefulDiscReader: DiscReader, RipChecker {
         }
         let confirmed = read.filter(\.outcome.confirmedByAccurateRip).count
         let corrected = read.reduce(0) { $0 + $1.outcome.corrected }
+        // Only some of the disc's tracks read here: those the macOS reader got wrong, read again.
+        let some = read.count < disc.tracks.count
         var parts: [String] = []
         if confirmed > 0 { parts.append("\(confirmed) of \(read.count) tracks confirmed by AccurateRip") }
         if read.count > confirmed {
-            let rest = confirmed > 0 ? "the rest" : read.count == 1 ? "the track" : "every track"
+            let rest = confirmed > 0 ? "the rest" : read.count == 1 ? (some ? "it" : "the track")
+                : some ? (read.count == 2 ? "both" : "all \(read.count)") : "every track"
             parts.append(problems.isEmpty ? "\(rest) read the same twice"
                          : "\(problems.count) of \(read.count - confirmed) with spots that never read the same")
         }
         if corrected > 0 { parts.append("\(corrected) \(corrected == 1 ? "spot" : "spots") read again until right") }
-        return RipReport(problems: problems, note: "Careful reading: " + parts.joined(separator: ", "))
+        let numbers = read.map(\.track).sorted().map(String.init)
+        let which = numbers.count == 1 ? "track \(numbers[0])" : "tracks " + numbers.dropLast().joined(separator: ", ") + " and " + numbers[numbers.count - 1]
+        return RipReport(problems: problems, note: "Careful reading" + (some ? " of \(which)" : "") + ": " + parts.joined(separator: ", "))
     }
 }

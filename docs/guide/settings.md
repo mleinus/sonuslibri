@@ -222,6 +222,7 @@ is looked up. See also [CD settings](cds.md#cd-settings).
 | **Careful CD Reader** (Mac) | Reads each track twice and compares, re-reading spots that differ: for scratched or worn discs. Slower. A switch. It also reports spots that never read the same twice |
 | **Careful CD Reader** → **Read a spot that differs up to** | From 2 to 40 more times, 10 at first. More tries help a damaged disc and take longer when a spot never reads the same |
 | **Careful CD Reader** → **Read a track only once when AccurateRip confirms it** | On at first. A track other people's rips agree on was read exactly, so reading it again changes nothing |
+| **Careful CD Reader** → **Read tracks the macOS reader gets wrong again, carefully** | On at first. While the macOS CD Reader reads the discs, a track it can't read, or one AccurateRip, the CUETools database or the length check doubts, is read again with the Careful CD Reader before the disc comes out. The Careful CD Reader itself must be on |
 | **CD Drive** (web page) | The server's own reader: reads each track from the drive twice and compares, re-reading spots that differ. A switch, with the same **Read a spot that differs up to** and **Read a track only once when AccurateRip confirms it** as above |
 | **Disc Databases** | Names a disc and its tracks from MusicBrainz and CDDB servers such as gnudb and freedb. A switch, with its list of **Lookup services** (below) |
 | **Track Length Check** | After a disc is ripped, checks that each track is as long as the disc says and tells you when one is cut short. A switch |

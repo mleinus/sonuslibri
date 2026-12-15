@@ -2872,10 +2872,22 @@ enum SelfTest {
         let before = reading.appendingPathComponent("03.wav")
         try? CarefulReading.Outcome(unstable: [.init(start: 65, length: 0.2)], corrected: 1, confirmedByAccurateRip: false).save(beside: before)
         let resumed = await CarefulDiscReader().check(RippedDisc(toc: toc, tracks: [.init(number: 3, source: before)]))
-        try? FileManager.default.removeItem(at: reading)
         expect(resumed.problems.map(\.track) == [3] && resumed.problems[0].message.contains("1:05")
                && resumed.note?.contains("1 spot read again") == true,
                "a paused rip's report still has the unstable spots of the tracks read before the pause (got \(resumed.problems.map(\.message)))")
+
+        // Two tracks of a disc read again carefully, after the checks doubted them as the macOS
+        // reader read them: the note names those two, not "every track".
+        let macOS = reading.appendingPathComponent("01.aiff")
+        for (n, corrected) in [(14, 0), (15, 2)] {
+            try? CarefulReading.Outcome(unstable: [], corrected: corrected, confirmedByAccurateRip: false)
+                .save(beside: reading.appendingPathComponent(String(format: "%02d.wav", n)))
+        }
+        let again = await CarefulDiscReader().check(RippedDisc(toc: toc, tracks: [.init(number: 13, source: macOS)]
+            + [14, 15].map { .init(number: $0, source: reading.appendingPathComponent(String(format: "%02d.wav", $0))) }))
+        try? FileManager.default.removeItem(at: reading)
+        expect(again.problems.isEmpty && again.note == "Careful reading of tracks 14 and 15: both read the same twice, 2 spots read again until right",
+               "the careful reader's note names the tracks it read again, when it read only some (got \(again.note ?? "none"))")
 
         let match = DiscMatch(service: "second", album: "Book", artist: "Writer", tracks: ["One"])
         let found = await DiscLookup.lookup(toc, providers: [TestDiscs(id: "first", answer: []), TestDiscs(id: "second", answer: [match]),
