@@ -62,6 +62,36 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// A disc left in whose table is read at once (as a Linux drive's is) isn't taken for a paused
+    /// rip of itself when its rip ends: its journal is gone by then. Found on the server: with
+    /// ejecting off, a disc's 17 tracks went into its book 203 times, and Stop on the rip that
+    /// kept starting again deleted them.
+    @Test func aDiscLeftInIsntContinuedAsAPausedRipOfItself() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let ejects = AppSettings.shared.ejectAfterCD
+        AppSettings.shared.ejectAfterCD = false
+        defer { AppSettings.shared.ejectAfterCD = ejects }
+        let session = engine.cdImport
+        let disc = FakeDiscReader.shared.insert(tracks: 2, table: 41)
+        defer { FakeDiscReader.shared.removeAll() }
+        #expect(await FakePlatform.wait { session.cd?.url == disc.url && session.toc != nil && !session.working })
+        session.title = "Left In With Its Table"
+        session.rip()
+        #expect(await FakePlatform.wait(seconds: Self.patience) {
+            engine.rips.isEmpty && engine.data.books.contains { $0.metadata.title == "Left In With Its Table" }
+        })
+        #expect(await FakePlatform.wait(seconds: 5) { session.cd?.url == disc.url }, "the disc is the disc in the drive again")
+        try? await Task.sleep(for: .seconds(2))
+        let book = try #require(engine.data.books.first { $0.metadata.title == "Left In With Its Table" })
+        #expect(book.chapters.count == 2, "its tracks are in the book once (got \(book.chapters.count))")
+        #expect(engine.rips.isEmpty && engine.pausedRips.isEmpty, "and it isn't ripped again from a journal left behind")
+        FakeDiscReader.shared.removeAll()
+        _ = await FakePlatform.wait(seconds: 10) { session.cd == nil && !session.working && !session.checkingChannels && engine.rips.isEmpty }
+        try? await Task.sleep(for: .milliseconds(300))
+        engine.closeLibrary()
+    }
+
     /// A disc taken out before it is imported takes its book's details with it: the next disc
     /// may be another book's, and isn't to be named after the first.
     @Test func aDiscTakenOutTakesItsBookDetailsWithIt() async throws {
