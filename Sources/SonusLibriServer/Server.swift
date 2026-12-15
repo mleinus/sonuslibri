@@ -78,7 +78,7 @@ package struct ServerOptions: Sendable {
 
 package enum ServerInfo {
     package static let name = "SonusLibri"
-    package static var version: String { AppVersion.current }
+    package static var version: String { AppVersion.shown }
     package static var system: String {
         #if os(Linux)
         "Linux"

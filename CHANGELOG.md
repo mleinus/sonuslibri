@@ -1,8 +1,9 @@
 # Changelog
 
-What changed in SonusLibri, newest first.
+What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
+the build in brackets, a small feature the second number, a big change the first.
 
-## Unreleased
+## 1.1 (3)
 
 ### Fixes
 
@@ -10,6 +11,7 @@ What changed in SonusLibri, newest first.
   closed, the top of the panel (cover, title, checklist) and its Audiobook part could stay on
   the book shown before, while the Details below showed the clicked one. Undo and Redo now
   also select the book they change.
+- The Linux server says its build too, as the Mac's About window does: 1.1 (3).
 
 ## 1.1 (preview)
 
