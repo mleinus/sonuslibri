@@ -65,3 +65,8 @@ The same Linux tests run on GitHub Actions for every push to master and every pu
 - [docs/setup-docker.md](docs/setup-docker.md): installing on Unraid or Docker
 - [CHANGELOG.md](CHANGELOG.md): what the app does, for people using it
 - [docs/plugins](docs/plugins/README.md): writing a plugin
+
+## License
+
+SonusLibri is under the [MIT License](LICENSE). The software by others inside it, and its
+licenses, are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

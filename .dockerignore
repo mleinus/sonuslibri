@@ -16,6 +16,7 @@ Sources/PlatformMac
 Sources/Plugins/Mac
 Package.resolved
 *.md
+!THIRD-PARTY-NOTICES.md
 mechanics.json
 docker-compose.yml
 # The page arrives packed in Sources/SonusLibriServer/WebFiles.swift.

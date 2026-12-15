@@ -499,8 +499,8 @@ enum SelfTest {
             r["series"] = series
             return FinnaLookup.edition(r)
         }
-        let varjostaja = inSeries("s1", "Varjostaja", "Hammar, Nils", [["name": "[Elsa Brink]", "additional": "[5]."], ["name": "[Elsa Brink]", "additional": "[5]"]])
-        expect(varjostaja?.seriesLine == "Elsa Brink, Book 5", "a library record gives the series and the book's number, without the cataloguer's brackets (got \(varjostaja?.seriesLine ?? "-"))")
+        let seuraaja = inSeries("s1", "Seuraaja", "Lindvall, Erik", [["name": "[Ebba Lund]", "additional": "[5]."], ["name": "[Ebba Lund]", "additional": "[5]"]])
+        expect(seuraaja?.seriesLine == "Ebba Lund, Book 5", "a library record gives the series and the book's number, without the cataloguer's brackets (got \(seuraaja?.seriesLine ?? "-"))")
         let list = inSeries("s2", "Unohdettu merkki", "Archer, Tom", [["name": "WSOY äänikirja"]], format: "2/Book/AudioBook/CD/")
         expect(list?.series == nil, "a publisher's list, which has no number, isn't taken for the book's series")
         let shared = FinnaLookup.withSeries([
@@ -524,7 +524,7 @@ enum SelfTest {
                && shop?.coverURL?.absoluteString.hasSuffix("&width=1600") == true,
                "a bookshop product gives the author, reader, playing time, ISBN, language, genre, description and a large cover")
         // The shop's series and number, as it tags a crime series' third book; an audiobook
-        // it left unnumbered (Avain kukkaruukun alla) takes the number of its e-book.
+        // it left unnumbered (Kirje kukkaruukun alla) takes the number of its e-book.
         func shopBook(_ id: Int, _ title: String, _ author: String, _ format: String, _ more: [String]) -> BookResult? {
             SuomalainenLookup.product(["id": NSNumber(value: id), "title": title,
                                        "tags": ["Kirjoittaja:\(author)", "Tuotemuoto:\(format)"] + more])
@@ -533,9 +533,9 @@ enum SelfTest {
         expect(merkki?.series == "Adam Kessler" && merkki?.seriesNumber == "3" && merkki?.seriesLine == "Adam Kessler, Book 3",
                "a bookshop product gives the book's number in its series (got \(merkki?.seriesLine ?? "-"))")
         let editions = SuomalainenLookup.withSeriesNumbers([
-            shopBook(2, "Avain kukkaruukun alla", "Mervi Lahtela", "Äänikirja", ["Sarja:Helmi Saari"]),
-            shopBook(3, "Avain kukkaruukun alla", "Mervi Lahtela", "E-kirja", ["Sarja:Helmi Saari", "Sarjanumero:2"]),
-            shopBook(4, "Iltarusko", "Mervi Lahtela", "Äänikirja", ["Sarja:Tuulikki Oja ratkaisee", "Sarjanumero:3"]),
+            shopBook(2, "Kirje kukkaruukun alla", "Sanna Lehtonen", "Äänikirja", ["Sarja:Hilja Kangas"]),
+            shopBook(3, "Kirje kukkaruukun alla", "Sanna Lehtonen", "E-kirja", ["Sarja:Hilja Kangas", "Sarjanumero:2"]),
+            shopBook(4, "Aamukaste", "Sanna Lehtonen", "Äänikirja", ["Sarja:Tyyne Laine ratkaisee", "Sarjanumero:3"]),
             shopBook(5, "Nainen lautalla", "Fiona Calder", "Äänikirja", ["Sarja:Otavan äänikirja"])].compactMap { $0 })
         expect(editions.map { $0.seriesNumber ?? "-" } == ["2", "2", "3", "-"],
                "an audiobook the shop left unnumbered takes its number from another edition of the same book, never from another book (got \(editions.map { $0.seriesNumber ?? "-" }))")
@@ -550,9 +550,9 @@ enum SelfTest {
         expect(listed("Otavan äänikirja") == "" && listed("WSOY äänikirja", number: "12", publisher: "Werner Söderström") == ""
                && listed("Minerva Crime", publisher: "Minerva Kustannus") == "" && listed("Otavan kirjasto") == "",
                "a publisher's list isn't a book's series: one named for the product, or unnumbered with the publisher's name in it")
-        expect(listed("Ingrid Malmberg") == "" && listed("Malmberg", number: "2") == "" && listed("Hammar", author: "Nils Hammar, Outi Laine") == "",
+        expect(listed("Ingrid Malmberg") == "" && listed("Malmberg", number: "2") == "" && listed("Lindvall", author: "Erik Lindvall, Outi Laine") == "",
                "the author's name isn't a book's series")
-        expect(listed("Helmi Saari") == "Helmi Saari" && listed("Gravekeeper", publisher: "Crime Time") == "Gravekeeper"
+        expect(listed("Hilja Kangas") == "Hilja Kangas" && listed("Nightwalker", publisher: "Crime Time") == "Nightwalker"
                && listed("Otavan saaga", number: "3") == "Otavan saaga, Book 3" && listed("Ingrid Malmbergin sukutarina") == "Ingrid Malmbergin sukutarina",
                "a real series stays: unnumbered, numbered with the publisher's name in it, or with the author's name and more")
         var kessler = Metadata(title: "Unohdettu merkki", author: "Tom Archer")
@@ -1249,8 +1249,8 @@ enum SelfTest {
              "A Winter of Wolves", ["Edwin T. T. Marchbank"], ["Rolf De Grasse"]),
             ("en", "Random house audio presents a dance of herons, book 4 of A Song of Salt and Stone, by Edwin T. T. Marchbank. Read for you by Owen Lacey.",
              "A Dance of Herons", ["Edwin T. T. Marchbank"], ["Owen Lacey"]),
-            ("en", "Sleepers by Carl R. Vantz. published by G.P. Putnam Sons. Copyright 1991 by Hollin Incorporated All Rights Reserved. The author's Dedication.",
-             "Sleepers", ["Carl R. Vantz"], []),
+            ("en", "Drifters by Carl R. Vantz. published by G.P. Putnam Sons. Copyright 1991 by Hollin Incorporated All Rights Reserved. The author's Dedication.",
+             "Drifters", ["Carl R. Vantz"], []),
             ("en", "Presents an unabridged recording of \"the road to Marisol\" by hugh Calloway, narrated by Peter Lindgren. This book is copyrighted 1983 and 1984 by Brightwater NV.",
              "The Road to Marisol", ["Hugh Calloway"], ["Peter Lindgren"]),
             ("en", "Hugh Calloway. William Morrow and Co. Inc. New York. Copyright 1994 by Hugh Calloway. A note from Hugh Calloway. One day in 1981 or 1982,",
@@ -1263,23 +1263,23 @@ enum SelfTest {
              "Silver Duke", ["Christine Varela"], []),
             ("fi", "WSOY:n äänikirja Aarni Vuorela myrskylyhty lukija toivo Rinne levy yksi",
              "Myrskylyhty", ["Aarni Vuorela"], ["Toivo Rinne"]),
-            ("fi", "Tammen äänikirja 2 0 16 Oiva Pihlava ruuvi Riikka äänitys Kaikula Tampere kertoja Pasi Kervinen Oskari lle Tuulille veetulle",
-             "Ruuvi Riikka", ["Oiva Pihlava"], ["Pasi Kervinen"]),
-            ("fi", "Tapio Lepistö kylmä kortteli kustantaja Crime time lukija toivo Rinne henkilöitä tapahtumat ovat keksittyjä maanantai 3. 2.",
-             "Kylmä kortteli", ["Tapio Lepistö"], ["Toivo Rinne"]),
-            ("fi", "Mervi lahtela ja Hilkka Ranta avain kukkaruukun alla kustantaja Bašar 2 0 19 lukija Kaisa Nurmi Lontoo 2 0 16 nainen",
-             "Avain kukkaruukun alla", ["Mervi Lahtela", "Hilkka Ranta"], ["Kaisa Nurmi"]),
-            ("fi", "Sirkka Lumme meren laulu äänikirjan on julkaissut kustannusosakeyhtiö Otava vuonna 2 0 15 lukijat Sirkka Lumme ja Arvo Heino lukijalle lähes",
-             "Meren laulu", ["Sirkka Lumme"], ["Sirkka Lumme", "Arvo Heino"]),
-            ("fi", "Tammen äänikirja Nils Hammar varjostaja äänitys Kaikula Tampere 2 0 17 kertoja Mikko TJ Haapala vasta kun ensimmäinen",
-             "Varjostaja", ["Nils Hammar"], ["Mikko TJ Haapala"]),
-            ("fi", "Tammen äänikirja Marja Ilomäki kupari kello kertojana näyttelijä Hanna Rautio Berg ensimmäinen Elina Sarre dekkari",
-             "Kupari kello", ["Marja Ilomäki"], ["Hanna Rautio"]),
-            ("fi", "Tammen äänikirja Oiva Pihlava Iiron kaukoputki äänitys Kaikula Tampere 2 0 11 kertoja Reijo lindholm",
-             "Iiron kaukoputki", ["Oiva Pihlava"], ["Reijo Lindholm"]),
-            ("fi", "Saara Lehmus kultainen kreivitär tammen äänikirja lukija Tuija Pesonen edellisten tytär",
-             "Kultainen kreivitär", ["Saara Lehmus"], ["Tuija Pesonen"]),
-            ("fi", "Gravekeeper kirjoittanut Arto lukija Juha-Pekka Ruusila", nil, [], ["Juha-Pekka Ruusila"]),
+            ("fi", "Tammen äänikirja 2 0 16 Veli Kaartinen nappi Noora äänitys Kaikula Tampere kertoja Jari Lounela Eetu lle Kaisalle jannelle",
+             "Nappi Noora", ["Veli Kaartinen"], ["Jari Lounela"]),
+            ("fi", "Kari Vuoristo harmaa kortteli kustantaja Crime time lukija toivo Rinne henkilöitä tapahtumat ovat keksittyjä maanantai 3. 2.",
+             "Harmaa kortteli", ["Kari Vuoristo"], ["Toivo Rinne"]),
+            ("fi", "Sanna lehtonen ja Riitta Salo kirje kukkaruukun alla kustantaja Bašar 2 0 19 lukija Elina Hovila Lontoo 2 0 16 nainen",
+             "Kirje kukkaruukun alla", ["Sanna Lehtonen", "Riitta Salo"], ["Elina Hovila"]),
+            ("fi", "Marjut Kivelä tuulen laulu äänikirjan on julkaissut kustannusosakeyhtiö Otava vuonna 2 0 15 lukijat Marjut Kivelä ja Pentti Uusitalo lukijalle lähes",
+             "Tuulen laulu", ["Marjut Kivelä"], ["Marjut Kivelä", "Pentti Uusitalo"]),
+            ("fi", "Tammen äänikirja Erik Lindvall seuraaja äänitys Kaikula Tampere 2 0 17 kertoja Jukka TK Rantala vasta kun ensimmäinen",
+             "Seuraaja", ["Erik Lindvall"], ["Jukka TK Rantala"]),
+            ("fi", "Tammen äänikirja Leena Aaltola hopea kello kertojana näyttelijä Anni Kuusela Holm ensimmäinen Iida Harju dekkari",
+             "Hopea kello", ["Leena Aaltola"], ["Anni Kuusela"]),
+            ("fi", "Tammen äänikirja Veli Kaartinen Ainon kaukoputki äänitys Kaikula Tampere 2 0 11 kertoja Kalle granqvist",
+             "Ainon kaukoputki", ["Veli Kaartinen"], ["Kalle Granqvist"]),
+            ("fi", "Helmi Kataja hopeinen kreivitär tammen äänikirja lukija Paula Heikura edellisten tytär",
+             "Hopeinen kreivitär", ["Helmi Kataja"], ["Paula Heikura"]),
+            ("fi", "Nightwalker kirjoittanut Sami lukija Juha-Matti Laaksola", nil, [], ["Juha-Matti Laaksola"]),
         ]
         let wrong = real.compactMap { language, said, title, authors, narrators -> String? in
             let found = OpeningSpotter.opening(in: words(said), before: nil, language: language)
@@ -3385,7 +3385,7 @@ enum SelfTest {
     /// "Lindqvist" by Talviyö Henrik): the book's own title and author are searched with next.
     private static func checkWrittenSearch() {
         let written = BookSuggestion.writtenSearch(title: " Majakanvartijan Talvi ", author: "Henrik Lindqvist", heardTitle: "Lindqvist", heardAuthors: ["Talviyö Henrik"])
-        let same = BookSuggestion.writtenSearch(title: "Ruuvi-Riikka", author: "Oiva Pihlava", heardTitle: "ruuvi riikka", heardAuthors: ["Oiva Pihlava"])
+        let same = BookSuggestion.writtenSearch(title: "Nappi-Noora", author: "Veli Kaartinen", heardTitle: "nappi noora", heardAuthors: ["Veli Kaartinen"])
         let untitled = BookSuggestion.writtenSearch(title: "", author: "Henrik Lindqvist", heardTitle: "Lindqvist", heardAuthors: [])
         expect(written?.title == "Majakanvartijan Talvi" && written?.author == "Henrik Lindqvist" && same == nil && untitled == nil,
                "lookup: a book whose heard opening finds nothing is searched for by its own title and author, when they differ from what was heard")

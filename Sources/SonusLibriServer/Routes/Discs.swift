@@ -229,6 +229,12 @@ extension EngineServer {
             asked.engine.cdImport.refresh()
             return [:]
         }
+        // Re-check: the drive looked at anew, and the disc in it looked up again.
+        action(router, "/api/discs/recheck") { asked in
+            guard asked.server.options.discs else { throw Asked.cannot("This program isn't watching any disc drive.") }
+            asked.engine.cdImport.recheck()
+            return [:]
+        }
         action(router, "/api/discs/lookup") { asked in
             try withDisc(asked).lookUp()
             return [:]

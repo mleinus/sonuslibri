@@ -1571,8 +1571,8 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
         let written = BookSuggestion.writtenSearch(title: "Majakanvartijan Talvi", author: "Henrik Lindqvist",
                                                    heardTitle: "Lindqvist", heardAuthors: ["Talviyö Henrik"])
         #expect(written?.title == "Majakanvartijan Talvi" && written?.author == "Henrik Lindqvist")
-        #expect(BookSuggestion.writtenSearch(title: "Ruuvi-Riikka", author: "Oiva Pihlava",
-                                             heardTitle: "ruuvi riikka", heardAuthors: ["Oiva Pihlava"]) == nil)
+        #expect(BookSuggestion.writtenSearch(title: "Nappi-Noora", author: "Veli Kaartinen",
+                                             heardTitle: "nappi noora", heardAuthors: ["Veli Kaartinen"]) == nil)
         #expect(BookSuggestion.writtenSearch(title: "", author: "Henrik Lindqvist", heardTitle: "Lindqvist", heardAuthors: []) == nil)
     }
 }

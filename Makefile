@@ -18,6 +18,8 @@ app:
 	ditto --arch $(ARCH) .build/release/whisper.framework "$(APP)/Contents/Frameworks/whisper.framework"
 	cp Resources/Info.plist "$(APP)/Contents/Info.plist"
 	cp Resources/AppIcon.icns "$(APP)/Contents/Resources/AppIcon.icns"
+	# The license, and the notices of the software by others inside, go with every copy.
+	cp LICENSE THIRD-PARTY-NOTICES.md "$(APP)/Contents/Resources/"
 	# The user guide, for Help (its pictures stay out: the help panel has no room for them).
 	mkdir -p "$(APP)/Contents/Resources/Guide"
 	cp docs/guide/*.md "$(APP)/Contents/Resources/Guide/"
