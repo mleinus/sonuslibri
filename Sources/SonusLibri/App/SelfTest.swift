@@ -1773,19 +1773,35 @@ enum SelfTest {
         window.isReleasedWhenClosed = false
         window.contentViewController = host
         window.setContentSize(NSSize(width: 1080, height: 680))
-        // The columns pass their least widths on after a layout: lay out until that has settled.
-        for _ in 0..<5 {
-            window.layoutIfNeeded()
-            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
-        }
         // The outer split view holds the sidebar and, under it, the list beside the details.
         func splitViews(in view: NSView) -> [NSSplitView] {
             ((view as? NSSplitView).map { [$0] } ?? []) + view.subviews.flatMap(splitViews)
         }
-        let least = window.contentMinSize.width
-        let needed = splitViews(in: host.view).map(\.fittingSize.width).max() ?? .infinity
-        expect(least >= needed, "the library window is never narrower than its columns with the book details open "
-               + "(least width \(Int(least)), columns need \(Int(needed)))")
+        // A split view also holds each column at a width it prefers, not one it requires: at first a
+        // placeholder, later (sooner on a busy Mac) the column's width in the window, and then the
+        // columns seem to need the whole window. They are measured with those preferences let go.
+        func needed() -> CGFloat {
+            splitViews(in: host.view).map { split in
+                let preferred = split.constraints.filter { $0.firstAttribute == .width && $0.priority < .required }
+                let priorities = preferred.map(\.priority)
+                preferred.forEach { $0.priority = .fittingSizeCompression - 1 }
+                defer { zip(preferred, priorities).forEach { $0.priority = $1 } }
+                return split.fittingSize.width
+            }.max() ?? .infinity
+        }
+        // The columns pass their least widths on after a layout, later on a busy Mac: lay out until
+        // neither width has changed for five turns, ten seconds at most.
+        var widths = (least: window.contentMinSize.width, needed: needed()), steady = 0
+        let giveUp = Date(timeIntervalSinceNow: 10)
+        while steady < 5, Date() < giveUp {
+            window.layoutIfNeeded()
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+            let now = (least: window.contentMinSize.width, needed: needed())
+            steady = now == widths ? steady + 1 : 0
+            widths = now
+        }
+        expect(widths.least >= widths.needed, "the library window is never narrower than its columns with the book details open "
+               + "(least width \(Int(widths.least)), columns need \(Int(widths.needed)))")
         window.close()
     }
 
