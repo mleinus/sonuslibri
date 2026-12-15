@@ -2,6 +2,15 @@
 
 What changed in SonusLibri, newest first.
 
+## Unreleased
+
+### Fixes
+
+- **On the Mac, the side panel shows the book you click.** After a book had been opened and
+  closed, the top of the panel (cover, title, checklist) and its Audiobook part could stay on
+  the book shown before, while the Details below showed the clicked one. Undo and Redo now
+  also select the book they change.
+
 ## 1.1 (preview)
 
 ### Fixes

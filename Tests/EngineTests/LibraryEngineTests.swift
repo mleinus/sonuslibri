@@ -44,6 +44,36 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// The side panel shows the current book: it is the selected one as soon as a book is
+    /// clicked, and after Undo the book the undone change was in is the one selected.
+    @Test func theCurrentBookIsAlwaysOneOfTheSelected() {
+        _ = FakePlatform.installed
+        let root = newRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = LibraryEngine(library: Library(root: root))
+        engine.add(books: ["Lantern Road", "Winter Harbour", "Quiet Engines"].map { Book(metadata: Metadata(title: $0)) })
+        let ids = engine.data.books.map(\.id)
+
+        engine.selectedBooks = [ids[2]]
+        #expect(engine.data.metadata.title == "Quiet Engines")
+        engine.selectedBooks = [ids[1], ids[2]]
+        #expect(engine.data.metadata.title == "Quiet Engines")
+        engine.selectedBooks = [ids[0], ids[1]]
+        #expect(engine.data.metadata.title == "Lantern Road")
+
+        engine.selectedBooks = [ids[1]]
+        engine.setMetadata { $0.year = 1999 }
+        engine.selectedBooks = [ids[2]]
+        engine.undo()
+        #expect(engine.selectedBooks == [ids[1]])
+        #expect(engine.data.metadata.title == "Winter Harbour" && engine.data.metadata.year == nil)
+        engine.selectedBooks = [ids[0]]
+        engine.redo()
+        #expect(engine.data.books[1].metadata.year == 1999)
+        #expect(engine.selectedBooks == [engine.data.book.id])
+        engine.closeLibrary()
+    }
+
     @Test func aLibraryOpenInAnotherCopyOfTheProgramIsOnlyRead() throws {
         _ = FakePlatform.installed
         let root = newRoot()
