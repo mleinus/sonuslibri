@@ -172,7 +172,16 @@ package struct LinuxDiscReader: DiscReader, RipChecker {
         known.watchers(1)
         Thread.detachNewThread {
             defer { known.watchers(-1) }
-            func discs() -> Set<URL> { Set(reader.devices().compactMap { reader.look(in: $0).disc?.url }) }
+            // Every disc in a drive has the drive's address, so each is known by its table too:
+            // a disc swapped for another between two looks is told as one going and one coming.
+            func discs() -> [String: URL] {
+                var found: [String: URL] = [:]
+                for device in reader.devices() {
+                    let seen = reader.look(in: device)
+                    if let url = seen.disc?.url { found[url.absoluteString + " " + (seen.toc?.key ?? "")] = url }
+                }
+                return found
+            }
             var before = discs()
             while kept.isSet {
                 Thread.sleep(forTimeInterval: reader.interval)
@@ -180,7 +189,8 @@ package struct LinuxDiscReader: DiscReader, RipChecker {
                 let now = discs()
                 // Looking takes a moment: what it found after the watch was let go is told to nobody.
                 guard kept.isSet else { return }
-                let (came, went) = (now.subtracting(before), before.subtracting(now))
+                let came = now.filter { before[$0.key] == nil }.map(\.value)
+                let went = before.filter { now[$0.key] == nil }.map(\.value)
                 before = now
                 guard !came.isEmpty || !went.isEmpty else { continue }
                 Task { @MainActor in

@@ -62,6 +62,32 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// A disc taken out before it is imported takes its book's details with it: the next disc
+    /// may be another book's, and isn't to be named after the first.
+    @Test func aDiscTakenOutTakesItsBookDetailsWithIt() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = engine.cdImport
+        let first = FakeDiscReader.shared.insert(tracks: 3, table: 3)
+        #expect(await FakePlatform.wait { session.cd?.url == first.url && session.toc != nil && !session.working })
+        session.title = "The Lantern Keeper"
+        session.author = "Ada Marsh"
+        session.narrator = "June Hale"
+        session.discCountText = "11"
+        FakeDiscReader.shared.removeAll()
+        let second = FakeDiscReader.shared.insert(tracks: 4, table: 4)
+        #expect(await FakePlatform.wait { session.cd?.url == second.url && session.toc != nil && !session.working })
+        #expect(session.title.isEmpty && session.author.isEmpty && session.narrator.isEmpty && session.discCountText.isEmpty,
+                "got “\(session.title)”, “\(session.author)”, “\(session.narrator)”, “\(session.discCountText)”")
+        #expect(session.disc == 1 && session.editions.isEmpty && session.edition == nil)
+        // The disc's examination reads the engine when it comes back: the drive is emptied and
+        // the session let finish before the engine goes.
+        FakeDiscReader.shared.removeAll()
+        _ = await FakePlatform.wait(seconds: 10) { session.cd == nil && !session.working && !session.checkingChannels }
+        try? await Task.sleep(for: .milliseconds(300))
+        engine.closeLibrary()
+    }
+
     @Test func aSecondDiscOfASetJoinsTheFirst() async throws {
         let (engine, front, root) = FakePlatform.engine()
         defer { try? FileManager.default.removeItem(at: root) }
