@@ -679,8 +679,6 @@ struct LibraryBrowser: View {
             .padding(.vertical, 6)
         }
         .onChange(of: doc.selectedBooks) {
-            // The side panel shows the first selected book.
-            if let i = doc.data.books.firstIndex(where: { doc.selectedBooks.contains($0.id) }) { doc.selectBook(i) }
             // One book clicked: its chapters show under it, and the last one's close.
             if selectingQuietly {
                 selectingQuietly = false

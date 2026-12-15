@@ -122,8 +122,16 @@ package final class LibraryEngine {
     /// The book opened from the library (double-click) to its discs, chapters and files; nil
     /// shows the library.
     package var openBookID: UUID?
-    /// Books selected in the library, for Create Audiobook and the side panel.
-    package var selectedBooks = Set<UUID>()
+    /// Books selected in the library, for Create Audiobook and the side panel. The side panel
+    /// shows the current book, so it becomes one of these at once: when the library view made it
+    /// so afterwards, in a second change, the panel's top could stay on the earlier book.
+    package var selectedBooks = Set<UUID>() {
+        didSet {
+            guard !selectedBooks.contains(data.book.id),
+                  let i = data.books.firstIndex(where: { selectedBooks.contains($0.id) }) else { return }
+            selectBook(i)
+        }
+    }
     /// The side panel with the selected book's details.
     package var showBookPanel = true
     /// What the library list is searched for (#13); empty shows every book.
@@ -453,6 +461,7 @@ package final class LibraryEngine {
         redoStack.append(data)
         data = previous
         selection.removeAll()
+        showChangedBook()
     }
 
     package func redo() {
@@ -460,6 +469,14 @@ package final class LibraryEngine {
         undoStack.append(data)
         data = next
         selection.removeAll()
+        showChangedBook()
+    }
+
+    /// Undo and Redo bring back the book that was current then, the one the change was in: the
+    /// library selects it, so the side panel and the selection show the same book.
+    private func showChangedBook() {
+        guard openBookID == nil, !selectedBooks.contains(data.book.id) else { return }
+        selectedBooks = [data.book.id]
     }
 
     package func edit(_ change: (inout LibraryData) -> Void) {
