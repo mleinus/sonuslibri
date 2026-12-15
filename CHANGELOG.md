@@ -3,6 +3,25 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.4 (16)
+
+### Changes
+
+- **SonusLibri is under the MIT License.** The app and the Docker image (in
+  `/usr/share/doc/sonuslibri`) come with the license and with the notices of the software by
+  others inside them: whisper.cpp, Svelte, ICU and the Swift server packages.
+- **Re-check and Import Disc.** On the web page's Import CD, one **Re-check** beside
+  **Import Disc** looks at the drive again and the disc up again; it replaces **Look Again**
+  and **Look It Up Again**. It is also there with no disc shown. The Mac's window for a
+  server's drive says **Re-check** too.
+
+### Fixes
+
+- **The next disc of a set doesn't keep the number of the disc taken out.** With a set being
+  imported and ejecting after a rip switched off, swapping the ripped disc for one whose
+  information gives no number kept the number of the disc that went, and the new disc was
+  "already in" the book. It now starts from the lowest disc still missing.
+
 ## 1.4 (15)
 
 ### Fixes
@@ -712,7 +731,7 @@ the build in brackets, a small feature the second number, a big change the first
   where a catalogue knows it) when its details are looked up again; a number typed by hand
   is kept. The shop doesn't say how many books a series has, so "of 6" still comes only
   from AudioSilo, from the files' own tags, or typed.
-- Finna gives the series too ("Elina Sarre, Book 12"): the libraries' records hold it and
+- Finna gives the series too ("Iida Harju, Book 12"): the libraries' records hold it and
   it was never asked for. A record that leaves the series out (a CD set's often does) takes
   it from another edition of the same book, and a publisher's list such as "WSOY äänikirja",
   which has no number, isn't taken for a series. Series is now one of the details Finna can

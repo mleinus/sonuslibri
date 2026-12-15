@@ -64,7 +64,6 @@
     </hgroup>
     {#if stage === 'importing' && discs?.set}<button class="btn" title="Stop waiting for the set's other discs" onclick={() => ask('end-set')}>End the Set Here</button>{/if}
     {#if stage !== 'noDrive'}
-      <button class="btn" onclick={() => ask('refresh')}>Look Again</button>
       <button class="btn" disabled={stage === 'importing' || !session} onclick={() => ask('eject')}><Icon name="eject" />Eject</button>
     {/if}
   </div>
@@ -79,6 +78,7 @@
       <div class="empty">
         <h2>{discs?.lines?.[0] ?? 'Put an audio CD in the drive'}</h2>
         <p>{discs?.lines?.[1] ?? 'It shows up here by itself.'}</p>
+        <p><button class="btn" title="Have the server look at its drive again" onclick={() => ask('recheck')}>Re-check</button></p>
       </div>
     {/if}
 
@@ -121,8 +121,8 @@
           {#if session.working}<p class="state now small" role="status"><Icon name="search" />{session.trying ? `Asking ${session.trying}…` : 'Looking the disc up…'}</p>{/if}
           {#if session.error}<p class="state bad small" role="alert"><Icon name="alert" />{session.error}</p>{/if}
           <p class="row">
-            <button class="btn primary large" disabled={!session.canImport || session.working} onclick={start}><Icon name="disc" />Import This Disc</button>
-            <button class="btn" disabled={session.working} onclick={() => ask('lookup')}>Look It Up Again</button>
+            <button class="btn primary large" disabled={!session.canImport || session.working} onclick={start}><Icon name="disc" />Import Disc</button>
+            <button class="btn" disabled={session.working} title="Look at the drive again, and the disc up in the databases and catalogues again" onclick={() => ask('recheck')}>Re-check</button>
           </p>
         </div>
       </section>

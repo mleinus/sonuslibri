@@ -36,9 +36,10 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
     /// The discs ejected, in order.
     var ejected: [URL] { lock.withLock { out } }
 
-    /// Puts a disc of so many tracks in the drive and says so to whoever watches.
+    /// Puts a disc of so many tracks in the drive and says so to whoever watches (unless not
+    /// `telling`: a disc the drive's watcher missed).
     @MainActor @discardableResult
-    func insert(tracks count: Int, table seed: Int? = nil) -> AudioCD {
+    func insert(tracks count: Int, table seed: Int? = nil, telling: Bool = true) -> AudioCD {
         let url = URL(fileURLWithPath: "/fake-drive/Audio CD \(UUID().uuidString.prefix(6))", isDirectory: true)
         let tracks = (1...count).map { CDTrack(url: url.appendingPathComponent("\($0) Audio Track.aiff"), name: "Audio Track", number: $0) }
         let disc = AudioCD(url: url, name: "Audio CD", tracks: tracks)
@@ -47,7 +48,7 @@ final class FakeDiscReader: DiscReader, @unchecked Sendable {
             DiscTOC(firstTrack: 1, offsets: (0..<count).map { 150 + $0 * (20_000 + seed * 100) }, leadout: 150 + count * (20_000 + seed * 100))
         }
         let watching = lock.withLock { discs.append(disc); tables[url] = table; return watchers }
-        for tell in watching { tell(.appeared(url)) }
+        if telling { for tell in watching { tell(.appeared(url)) } }
         return disc
     }
 

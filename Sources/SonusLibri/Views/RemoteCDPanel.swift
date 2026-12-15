@@ -200,8 +200,8 @@ struct RemoteCDPanel: View {
             Button { Task { await remote.send("discs/eject") } } label: { Label("Eject", systemImage: "eject.fill").labelStyle(.iconOnly) }
                 .help("Eject the disc in the server's drive")
                 .disabled(session == nil || session?.importing == true)
-            Button("Look Again") { Task { await remote.send("discs/refresh") } }
-                .help("Have the server look at its drive again")
+            Button("Re-check") { Task { await remote.send("discs/recheck") } }
+                .help("Have the server look at its drive again, and the disc in it up again")
                 .disabled(remote.state == nil)
             if remote.state == nil, remote.problem != nil {
                 Button("Open Settings…") { close(); openSettings() }

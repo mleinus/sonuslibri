@@ -195,6 +195,63 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// A disc of a set taken out takes its number with it: the next disc, with nothing to say
+    /// its own, starts from the lowest disc still missing. Found on the server: disc 2, named
+    /// "CD02" by its information, was taken out, and disc 1 went in as "disc 2 is already in".
+    @Test func theNextDiscOfASetDoesntKeepTheNumberOfTheOneTakenOut() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let ejects = AppSettings.shared.ejectAfterCD
+        AppSettings.shared.ejectAfterCD = false
+        defer { AppSettings.shared.ejectAfterCD = ejects }
+        let session = engine.cdImport
+        defer { session.endSet(); FakeDiscReader.shared.removeAll() }
+        #expect(await Self.examine(session, tracks: 2, table: 51))
+        session.title = "A Set Of Three"
+        session.discCountText = "3"
+        session.disc = 2
+        session.rip()
+        #expect(await FakePlatform.wait(seconds: Self.patience) {
+            engine.rips.isEmpty && engine.data.books.contains { $0.metadata.title == "A Set Of Three" }
+        })
+        #expect(await FakePlatform.wait(seconds: 5) { session.cd != nil && !session.working })
+        // The disc left in is disc 2 again, as its information says.
+        session.disc = 2
+        FakeDiscReader.shared.removeAll()
+        #expect(await FakePlatform.wait { session.cd == nil })
+        #expect(await Self.examine(session, tracks: 3, table: 52))
+        #expect(session.disc == 1, "the next disc is the lowest still missing (got \(session.disc))")
+        #expect(session.errorText?.contains("already in") != true, "got \(session.errorText ?? "-")")
+        FakeDiscReader.shared.removeAll()
+        _ = await FakePlatform.wait(seconds: 10) { session.cd == nil && !session.working && !session.checkingChannels }
+        try? await Task.sleep(for: .milliseconds(300))
+        engine.closeLibrary()
+    }
+
+    /// Re-check looks at the drive anew: it finds a disc the drive didn't tell of, and the disc
+    /// shown, still there, stays the disc shown and is looked up again.
+    @Test func reCheckFindsADiscTheDriveDidntTellOf() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = engine.cdImport
+        defer { FakeDiscReader.shared.removeAll() }
+        let disc = FakeDiscReader.shared.insert(tracks: 2, table: 61, telling: false)
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(session.cd == nil, "the drive didn't tell of the disc")
+        session.recheck()
+        #expect(await FakePlatform.wait { session.cd?.url == disc.url && session.toc != nil && !session.working })
+        let table = session.toc
+        session.disc = 3
+        session.recheck()
+        #expect(await FakePlatform.wait { !session.working })
+        #expect(session.cd?.url == disc.url && session.toc == table && session.disc == 3,
+                "the same disc stays, with what was set for it")
+        FakeDiscReader.shared.removeAll()
+        _ = await FakePlatform.wait(seconds: 10) { session.cd == nil && !session.working && !session.checkingChannels }
+        try? await Task.sleep(for: .milliseconds(300))
+        engine.closeLibrary()
+    }
+
     @Test func aStoppedRipContinuesFromItsJournal() async throws {
         let (engine, _, root) = FakePlatform.engine()
         defer { try? FileManager.default.removeItem(at: root) }

@@ -49,6 +49,8 @@ RUN --mount=type=bind,from=ffmpeg,source=/,target=/ffmpeg-own \
         if [ -x "/ffmpeg-own/usr/local/bin/$tool" ]; then cp "/ffmpeg-own/usr/local/bin/$tool" "/usr/local/bin/$tool"; fi; \
     done
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+# The license, and the notices of the software by others inside, beside Debian's own.
+COPY LICENSE THIRD-PARTY-NOTICES.md /usr/share/doc/sonuslibri/
 RUN chmod 755 /usr/local/bin/entrypoint.sh && mkdir -p /config /library /audiobooks /music /models /input
 
 # The account the program runs as (Unraid's own: nobody, users).

@@ -250,8 +250,8 @@ package enum FinnaLookup {
         return result.withoutListAsSeries
     }
 
-    /// A record's series and the book's number in it: `[{"name": "Elsa Brink", "additional":
-    /// "5"}]`, which some libraries write in brackets ("[Elsa Brink]", "[5]."). Only a
+    /// A record's series and the book's number in it: `[{"name": "Ebba Lund", "additional":
+    /// "5"}]`, which some libraries write in brackets ("[Ebba Lund]", "[5]."). Only a
     /// numbered series counts: one without a number is nearly always a publisher's list
     /// ("WSOY äänikirja"), which isn't a series the book belongs to.
     package static func series(_ value: Any?) -> (name: String, number: String)? {

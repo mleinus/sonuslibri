@@ -75,9 +75,8 @@ On the web page, Import CD is a page with a few parts:
 
 | Part | What it does |
 |---|---|
-| **Import This Disc** | Rips the disc. When the disc looks already imported, it asks first whether to import it again |
-| **Look It Up Again** | Asks the disc databases and catalogues again |
-| **Look Again** (top) | Has the server look at its drive again |
+| **Import Disc** | Rips the disc. When the disc looks already imported, it asks first whether to import it again |
+| **Re-check** | Has the server look at its drive again, and asks the disc databases and catalogues again about the disc in it. Shown with no disc too, for a disc the page hasn't noticed |
 | **Eject** | Ejects the disc. Off while a disc is being imported |
 | **End the Set Here** | Shown while a set is being imported. Stops waiting for the set's other discs |
 | **Found as**, **Goes into**, **Title**, **Author**, **Read by**, **Disc** *n* **of** *N*, **Edition** | The disc's name, the author, the reader, the disc's number in its set and how many discs the set has, and the edition you have. They are looked up and filled in; change them when a service names the disc wrongly. **Found as** has **None of these** to leave the disc's name to you. **Goes into** starts at **A new book** |
@@ -225,7 +224,7 @@ and the server, and the disc is ripped where the drive is.
 
 With the server's drive chosen, the Import CD window shows the disc the server found, with the
 choices **Disc information**, **Goes into**, **Title**, **Author**, **Read by** and **Disc**
-*n* **of** *N*, and **Import**, **Look Again**, **Eject**, **Stop** and **Throw Away**. It
+*n* **of** *N*, and **Import**, **Re-check**, **Eject**, **Stop** and **Throw Away**. It
 follows the rip as it runs. **Open Settings…** is offered when the server has no drive it may
 use.
 

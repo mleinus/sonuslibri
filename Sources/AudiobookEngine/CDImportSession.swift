@@ -283,7 +283,11 @@ package final class CDImportSession {
         tracks = []
         matches = []; attempts = []; chosen = nil; stereo = nil; toc = nil
         trying = nil; checkingChannels = false; listening = false; heardNames = nil; errorText = nil
-        guard setBook == nil else { return }
+        guard setBook == nil else {
+            // The number was the disc's that went: the set's next starts from the lowest missing.
+            if let book = targetBook { disc = book.nextDisc(excluding: doc.reservedDiscs(of: book.id)) }
+            return
+        }
         editions = []; edition = nil; editionNote = nil; editionsFor = ""; findingEditions = false
         cover = nil; coverFor = ""
         let found = defaultTarget()
@@ -326,6 +330,22 @@ package final class CDImportSession {
             checkingChannels = false
             continueIfReady()
         }
+    }
+
+    /// Re-check: the drive is looked at anew. The disc shown, still in it, is looked up again;
+    /// a disc not seen yet, or another in its place that the drive didn't tell of, is worked
+    /// out afresh.
+    package func recheck() {
+        guard !importing else { return }
+        let free = Plugins.discReader.audioDiscs().filter { doc.rip(of: $0) == nil }
+        if let cd, let shown = toc,
+           let still = free.first(where: { $0.url.standardizedFileURL.path == cd.url.standardizedFileURL.path }),
+           (Plugins.discReader.tableOfContents(of: still)?.key ?? shown.key) == shown.key {
+            lookUp()
+            return
+        }
+        if cd != nil { forgetDisc() }
+        refresh()
     }
 
     package func lookUp() {

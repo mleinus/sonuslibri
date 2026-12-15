@@ -138,7 +138,7 @@ package enum OpeningSpotter {
         /// Titles are written with every main word capitalised (English), not only the first.
         var titleCase = false
         /// Heard without punctuation, an announcement opens with the author's name and the title
-        /// with no word for either: "Tapio Lepistö Kylmäkortteli kustantaja Crime Time".
+        /// with no word for either: "Kari Vuoristo Harmaakortteli kustantaja Crime Time".
         var authorFirst = false
         /// Said before a reader's name, not part of it: "näyttelijä" (actor).
         var roles: [String] = []
@@ -285,7 +285,7 @@ package enum OpeningSpotter {
         let punctuated = spoken.contains { word in
             word.text.split(separator: " ").contains { ($0.last.map { ".,!?:".contains($0) } ?? false) && $0.contains(where: \.isLetter) }
         }
-        // Marker words are never part of a name ("Gravekeeper kirjoittanut Arto").
+        // Marker words are never part of a name ("Nightwalker kirjoittanut Sami").
         let notNames = Set(markers.titleStops + markers.audiobookOf + markers.narrator.flatMap { $0 } + markers.author.flatMap { $0 })
         func named(_ words: [String]) -> (names: [String], used: Int) {
             Self.names(words, and: markers.and, punctuated: punctuated, notNames: notNames, roles: Set(markers.roles))
@@ -350,7 +350,7 @@ package enum OpeningSpotter {
                     return
                 }
             }
-            // "Tapio Lepistö Kylmäkortteli kustantaja …": the author's name opens it, the title follows.
+            // "Kari Vuoristo Harmaakortteli kustantaja …": the author's name opens it, the title follows.
             if authors.isEmpty, markers.authorFirst, !punctuated {
                 let found = named(sentence.words)
                 let title = titleUntilStop(sentence.words.dropFirst(found.used))
@@ -549,8 +549,8 @@ package enum OpeningSpotter {
     /// The names at the start of these words, and how many words they take: capitalised words,
     /// parted by commas and "and", each name two to five words. Stops at the first word that
     /// isn't part of a name. Without punctuation each name is a first and a last name (with a
-    /// middle initial: "Mikko TJ Haapala"), either of them may be heard in lowercase
-    /// ("toivo Rinne", "Reijo lindholm"), and a role before it ("näyttelijä") is passed over.
+    /// middle initial: "Jukka TK Rantala"), either of them may be heard in lowercase
+    /// ("toivo Rinne", "Kalle granqvist"), and a role before it ("näyttelijä") is passed over.
     private static func names(_ words: [String], and: [String], punctuated: Bool = true,
                               notNames: Set<String> = [], roles: Set<String> = []) -> (names: [String], used: Int) {
         var names: [String] = []
