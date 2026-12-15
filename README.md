@@ -5,8 +5,8 @@
 <h1 align="center">SonusLibri</h1>
 
 <p align="center">
-  Turns audiobook CDs and audio files into proper audiobooks:<br>
-  one <code>.m4b</code> with real chapters, a cover and the book's details.
+  Turns audiobook CDs and audio files into proper <code>.m4b</code> audiobooks:<br>
+  with chapters, a cover art and the book's details.
 </p>
 
 <p align="center">
@@ -18,21 +18,17 @@
 
 ![The library on the Mac](docs/guide/images/mac-library.png)
 
-A CD cuts a book into tracks wherever the disc needed it, not where the chapters are.
-SonusLibri rips the discs, listens for the reader saying "Chapter one", and puts the chapters
-where they belong. It comes as a **Mac app** and as a **Linux server** in Docker that you use
+SonusLibri rips the discs, detects the chapters and place them where they belong.
+It comes as a **Mac app** and as a **Linux server** in Docker that you use
 from a web browser.
 
 The name is Latin: *sonus*, sound, and *libri*, of the book.
 
 ## What it does
 
-- **Finds the chapters by listening.** Speech recognition hears the headings in the book and
-  names the chapters after them, on your own Mac or server. It understands English and Finnish
-  headings best, and plain chapter numbers in many other languages. Chapter names and times
-  can also come from a catalogue, and you check them before they are used.
+- **Finds the chapters by listening.** Uses speech recognition models to detect chapters on your own Mac or server.
 - **Rips whole CD sets into one book.** Discs go in in any order. Each one is recognised,
-  ripped and ejected, and the next starts by itself when you put it in. Chapters are found
+  ripped and ejected, and the next starts by itself when you put it in. Chapters are detected
   while the next disc is being read.
 - **Uses a CD drive in another computer.** If your Mac has no drive, the Mac app can rip with
   the one in your Linux server and bring the book over, or leave it in the server's library.
