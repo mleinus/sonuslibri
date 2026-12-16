@@ -13,6 +13,15 @@ struct FindingView: Encodable {
         var now: Bool
     }
 
+    /// A chapter beginning heard, for the Queue.
+    struct Found: Encodable {
+        var title: String
+        /// Seconds from the book's start.
+        var start: Double
+        /// The words heard there.
+        var heard: String
+    }
+
     var canListen: Bool
     /// Why listening isn't offered, and what to do about it.
     var whyNot: String?
@@ -23,6 +32,8 @@ struct FindingView: Encodable {
     var file: String?
     /// Where it is heard, when a Mac has a part in it: "Listening on your Mac".
     var place: String?
+    /// The chapters heard so far in the book being listened to now.
+    var found: [Found]
     /// Books the catalogues are being asked about.
     var lookingUp: [UUID]
 }
@@ -131,9 +142,11 @@ extension EngineServer {
         let hearing = engine.chapterHearing
         let offered = ChapterListener.isOffered
         let books = (hearing.current.map { [$0] } ?? []) + hearing.waitingBooks
+        let found = engine.data.books.first { $0.id == hearing.current }.map(hearing.headingsSoFar) ?? []
         return FindingView(canListen: offered, whyNot: offered ? nil : whyNoListening, review: engine.booksToReview,
                            hearing: books.map { .init(book: $0, fraction: hearing.fraction(of: $0), now: hearing.current == $0) },
                            file: hearing.current == nil ? nil : hearing.currentFileName, place: macs.whereHeard,
+                           found: found.map { .init(title: $0.name(withSpokenTitle: true), start: $0.start, heard: $0.heard) },
                            lookingUp: engine.data.books.map(\.id).filter(engine.isLookingUp))
     }
 

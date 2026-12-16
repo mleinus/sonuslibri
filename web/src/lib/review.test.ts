@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { hearingOf, namesAfter, skippedAfter, type FindingView, type Heading } from './review'
 
 const heading = (id: string, more: Partial<Heading> = {}): Heading => ({ id, title: id, start: 0, heard: id, skipped: false, ...more })
-const finding = (more: Partial<FindingView> = {}): FindingView => ({ canListen: true, review: [], hearing: [], lookingUp: [], ...more })
+const finding = (more: Partial<FindingView> = {}): FindingView => ({ canListen: true, review: [], hearing: [], found: [], lookingUp: [], ...more })
 
 describe('changing the headings heard', () => {
   it('sends the whole set of the ones left out, as the server replaces it', () => {
