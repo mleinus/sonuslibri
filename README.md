@@ -26,8 +26,8 @@ The name is Latin: *sonus*, sound, and *libri*, of the book.
 ## What it does
 
 - **Finds the chapters by listening.** Speech recognition on your own Mac or server detects the
-  spoken chapter headings. It supports multiple languages, but the speech models hear some
-  better than others.
+  spoken chapter headings. It supports multiple languages, but works better in some
+  than in others.
 - **Rips whole CD sets into one book.** Insert the discs in any order. Each one is recognised,
   ripped and ejected, and the next starts by itself when you insert it.
 - **Uses a CD drive in another computer.** A Mac without a drive can rip with the one in your

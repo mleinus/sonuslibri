@@ -83,7 +83,7 @@
         <section class="panel group">
           <h3>Programs</h3>
           <Programs tools={tools.tools} />
-          {#if !tools.makesHEAAC}<p class="muted small">This ffmpeg has no HE-AAC encoder, so the smallest audiobook sizes aren't offered.</p>{/if}
+          {#if !tools.makesHEAAC}<p class="muted small">This FFmpeg can't make HE-AAC, so the “Smaller Files” qualities are made as AAC, at twice the size.</p>{/if}
         </section>
       {/if}
 
