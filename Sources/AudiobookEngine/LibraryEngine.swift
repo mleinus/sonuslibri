@@ -1257,14 +1257,20 @@ package final class LibraryEngine {
             }
             details = await withCDSet(details, title: book.metadata.title.isEmpty ? title : book.metadata.title, author: book.metadata.author, inBook: id)
             var source: String?
+            // Names a catalogue writes just as they were heard: right, whatever else sounds like them.
+            var right = Set<String>()
             func spelledFrom(_ heard: [String], _ written: (BookResult) -> String) -> [String] {
                 heard.map { name in
+                    if let result = same.first(where: { NameMatcher.people(in: written($0)).contains(name) }) {
+                        source = source ?? result.source
+                        right.insert(name)
+                        return name
+                    }
                     for result in same {
                         if let match = NameMatcher.closest(to: name, among: NameMatcher.people(in: written(result)), atLeast: NameMatcher.sameTitle) {
                             source = source ?? result.source
                             return match
                         }
-                        if NameMatcher.people(in: written(result)).contains(name) { return name }
                     }
                     return name
                 }
@@ -1275,11 +1281,12 @@ package final class LibraryEngine {
             let answered = details != nil || problems.isEmpty
             setOpening(ofBook: id) { opening in
                 if spellNames, let source {
+                    func known(_ name: String, _ names: [String]) -> String { right.contains(name) ? name : NameMatcher.closest(to: name, among: names) ?? name }
                     // A catalogue's spelling for this title outranks a like-sounding name seen before.
                     opening.spellAsHeard()
                     let kept = (opening.authors, opening.narrators)
-                    opening.spell(authors: zip(kept.0, newAuthors).map { $1 == $0 ? (NameMatcher.closest(to: $0, among: authors) ?? $0) : $1 },
-                                  narrators: zip(kept.1, newNarrators).map { $1 == $0 ? (NameMatcher.closest(to: $0, among: narrators + authors) ?? $0) : $1 },
+                    opening.spell(authors: zip(kept.0, newAuthors).map { $1 == $0 ? known($0, authors) : $1 },
+                                  narrators: zip(kept.1, newNarrators).map { $1 == $0 ? known($0, narrators + authors) : $1 },
                                   from: source)
                 }
                 if answered { opening.namesChecked = true }

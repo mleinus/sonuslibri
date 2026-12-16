@@ -461,6 +461,7 @@ extension LibraryEngine {
                     var filled: [BookField] = []
                     if let e = plan.edition {
                         if m.narratedBy.isEmpty, let reader = e.narrator { m.narratedBy = reader; filled.append(.narrator) }
+                        if m.takeSeries(of: e, onlyMissing: true) { filled.append(.series) }
                         if m.date == nil, let year = e.year { m.year = year; filled.append(.year) }
                         if m.language == nil, let language = e.language { m.language = language; filled.append(.language) }
                         if m.realGenres.isEmpty, !e.genres.isEmpty { m.genres = e.genres; filled.append(.genres) }

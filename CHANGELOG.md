@@ -3,6 +3,15 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.6 (25)
+
+### Fixes
+
+- **A book ripped from CDs gets its series and number**, like its year and genres, when the CD set
+  found for it has them. They were left out.
+- **A reader or author heard correctly keeps their name.** When a catalogue has the book with the
+  name as it was heard, a like-sounding name from another book no longer replaces it.
+
 ## 1.6 (24)
 
 ### Fixes

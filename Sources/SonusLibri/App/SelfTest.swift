@@ -581,6 +581,12 @@ enum SelfTest {
         expect(completed.discCount == 11 && completed.coverURL == shop?.coverURL && completed.source(of: .cover) == SuomalainenLookup.source
                && completed.source(of: .year) == FinnaLookup.source && !completed.description.isEmpty,
                "the library's CD set keeps its discs and gets the bookshop's large cover and description, credited to the shop")
+        var alone = named!, inSeries = shop!
+        (alone.series, alone.seriesNumber) = (nil, nil)
+        (inSeries.series, inSeries.seriesNumber) = ("Adam Kessler", "3")
+        let placed = SuomalainenLookup.complete(alone, with: inSeries)
+        expect(placed.seriesLine == "Adam Kessler, Book 3" && placed.source(of: .series) == SuomalainenLookup.source,
+               "a CD set the library has in no series gets the bookshop's (got \(placed.seriesLine))")
         var tiny = shop!
         tiny.coverSize = PixelSize(width: 235, height: 239)
         expect(SuomalainenLookup.complete(named!, with: tiny).coverURL == named!.coverURL, "a cover smaller than 500 px isn't taken")
