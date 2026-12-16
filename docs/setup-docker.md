@@ -95,8 +95,8 @@ docker run -d --name sonuslibri --hostname sonuslibri -p 8080:8080 \
   copy" for up to ten minutes after a crash or an update.
 
 Then open `http://localhost:8080` on the same computer and go through
-[the first visit](#4-the-first-visit). From another computer, use the server's IP address instead of
-`localhost`, for example `http://192.0.2.10:8080`.
+[the first visit](#4-the-first-visit). From another computer, replace
+`localhost` with the server's IP address, which `hostname -I` prints on the server.
 
 ## With Docker Compose
 
