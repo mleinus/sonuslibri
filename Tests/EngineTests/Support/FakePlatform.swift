@@ -15,6 +15,8 @@ struct FakeRecogniser: SpeechRecogniser {
     var takes: Double = 0
     /// The language it hears its words in by itself, as Whisper can; nil: it must be told.
     var tellsLanguage: String?
+    /// The model it says it hears with.
+    var hears = "fake-speech small"
     /// What was asked for, in order: "whole", or "start+seconds".
     let asked = Asked()
 

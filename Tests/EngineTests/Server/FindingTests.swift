@@ -382,6 +382,57 @@ import SonusLibriServer
         }
     }
 
+    /// How many of a book's files Find Chapters has `recogniser` hear.
+    private static func heard(by recogniser: FakeRecogniser, _ id: UUID, _ engine: LibraryEngine, _ client: any TestClientProtocol) async throws -> Int {
+        try await ChapterListener.with(recogniser: recogniser) {
+            let before = recogniser.asked.all.count
+            let asked = try await client.ask(.post, "/api/listen", json: ["books": [id.uuidString]])
+            #expect(asked.status == .ok, "\(asked.words)")
+            #expect(await FakePlatform.wait(seconds: 10) { !engine.chapterHearing.isHearing(id) && engine.chapterHearing.toReview.contains(id) })
+            return recogniser.asked.all.count - before
+        }
+    }
+
+    /// Found on the server: a set was heard by a small model, a better one was chosen, and Find
+    /// Chapters went on from 81%, with what the small one had made of the rest.
+    @Test func anotherModelHearsTheBookFromItsStart() async throws {
+        let words = spoken("Chapter one. It began like this", from: 2)
+        let small = FakeRecogniser(words: words, hears: "fake-speech small"), large = FakeRecogniser(words: words, hears: "fake-speech large")
+        try await ChapterListener.with(recogniser: small) {
+            try await TestServer.with { client, engine in
+                let id = try await TestServer.addBook("Twice Heard", to: engine)
+                _ = try await client.ask(.post, "/api/books/\(id)/metadata", json: ["language": "en"])
+                #expect(await FakePlatform.wait(seconds: 10) { !engine.chapterHearing.isHearing(id) })
+                let files = try Self.book(id, in: engine).chapters.flatMap(\.files)
+                _ = try await Self.heard(by: small, id, engine, client)
+                #expect(try await Self.heard(by: small, id, engine, client) == 0, "the same model isn't asked twice")
+                #expect(try await Self.heard(by: large, id, engine, client) >= files.count, "another hears every file")
+                #expect(try await Self.heard(by: large, id, engine, client) == 0)
+                #expect(try Self.book(id, in: engine).chapters.flatMap(\.files).allSatisfy { $0.heard?.by == "fake-speech large" })
+            }
+        }
+    }
+
+    /// What an earlier version heard doesn't say by what. A book heard whole is shown as it is; one
+    /// heard only in part is heard from its start.
+    @Test func aBookHalfHeardByAnUnknownModelIsHeardFromItsStart() async throws {
+        let one = FakeRecogniser(words: spoken("Chapter one. It began like this", from: 2))
+        try await ChapterListener.with(recogniser: one) {
+            try await TestServer.with { client, engine in
+                let id = try await TestServer.addBook("Half Heard", to: engine)
+                _ = try await client.ask(.post, "/api/books/\(id)/metadata", json: ["language": "en"])
+                #expect(await FakePlatform.wait(seconds: 10) { !engine.chapterHearing.isHearing(id) })
+                _ = try await Self.heard(by: one, id, engine, client)
+                let i = try #require(engine.data.books.firstIndex { $0.id == id })
+                for c in engine.data.books[i].chapters.indices { engine.data.books[i].chapters[c].files[0].heard?.by = nil }
+                #expect(try await Self.heard(by: one, id, engine, client) == 0, "heard whole: shown at once")
+                let last = engine.data.books[i].chapters.count - 1
+                engine.data.books[i].chapters[last].files[0].heard = nil
+                #expect(try await Self.heard(by: one, id, engine, client) >= last + 1)
+            }
+        }
+    }
+
     @Test func aBookBeingHeardIsStopped() async throws {
         let words = spoken("Chapter one. It began like this", from: 2)
         // Slow enough that the stop arrives while the book is being heard, not after.

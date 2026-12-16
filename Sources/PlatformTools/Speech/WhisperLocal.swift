@@ -65,6 +65,7 @@ package struct WhisperLocal: LocalSpeech {
     }
 
     package var isReady: Bool { tool != nil && model != nil }
+    package var hears: String { "\(id) \(model?.lastPathComponent ?? "")" }
 
     package func languages() async -> [SpeechLanguage] {
         // A model named ….en (ggml-base.en.bin) hears English only.

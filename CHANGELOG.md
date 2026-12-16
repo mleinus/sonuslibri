@@ -3,6 +3,15 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.6 (24)
+
+### Fixes
+
+- **Find Chapters listens to the whole book again after you choose another speech model.** It went on
+  from where the old model had stopped, and kept what that one had heard.
+- On the web page, a speech model downloaded under Settings → Tools can be chosen under Services at
+  once. The page had to be reloaded first.
+
 ## 1.6 (23)
 
 ### Fixes
