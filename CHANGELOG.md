@@ -7,8 +7,8 @@ the build in brackets, a small feature the second number, a big change the first
 
 ### New
 
-- **The Docker image runs on ARM too**, such as a Raspberry Pi with a 64-bit system. It has the same
-  name as before: Docker takes the one that fits the computer.
+- **The Docker image runs on 64-bit ARM computers too.** It has the same name as before: Docker takes
+  the one that fits the computer.
 
 ### Fixes
 
