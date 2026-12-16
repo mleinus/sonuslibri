@@ -382,6 +382,29 @@ import SonusLibriServer
         }
     }
 
+    /// The Queue lists the chapters as they are heard, before the book is done.
+    @Test func chaptersHeardSoFarAreInTheState() async throws {
+        let words = spoken("Chapter one. It began like this", from: 2) + spoken("Chapter two. It went on", from: 300)
+        try await ChapterListener.with(recogniser: FakeRecogniser(words: words, takes: 1)) {
+            try await TestServer.with { client, engine in
+                let id = try await TestServer.addBook("Slowly Heard", to: engine)
+                _ = try await client.ask(.post, "/api/books/\(id)/metadata", json: ["language": "en"])
+                _ = try await client.ask(.post, "/api/listen", json: ["books": [id.uuidString]])
+                var found: [[String: Any]] = []
+                let until = Date().addingTimeInterval(20)
+                while found.isEmpty, engine.chapterHearing.isHearing(id), Date() < until {
+                    found = ((try await client.ask(.get, "/api/state")).json["finding"] as? [String: Any])?["found"] as? [[String: Any]] ?? []
+                    try await Task.sleep(for: .milliseconds(50))
+                }
+                #expect(engine.chapterHearing.isHearing(id), "shown while it is still being heard")
+                #expect((found.first?["title"] as? String)?.hasPrefix("Chapter 1") == true && (found.first?["heard"] as? String)?.contains("began") == true, "\(found)")
+                #expect(await FakePlatform.wait(seconds: 30) { !engine.chapterHearing.isHearing(id) })
+                let after = (try await client.ask(.get, "/api/state")).json["finding"] as? [String: Any]
+                #expect((after?["found"] as? [Any])?.isEmpty == true, "nothing is being heard any more")
+            }
+        }
+    }
+
     /// Found on a Mac: the reader was heard right, and the catalogue has the book read by them, but
     /// a like-sounding reader of another book took their place.
     @Test func aNameTheCatalogueHasAsHeardIsKept() async throws {

@@ -4,7 +4,7 @@
 /// change the first; the build always goes up by one, never back.
 package enum AppVersion {
     package static let current = "1.8"
-    package static let build = 27
+    package static let build = 28
     /// The version as people see it, with its build: the Mac's About window shows the same.
     package static var shown: String { "\(current) (\(build))" }
 }

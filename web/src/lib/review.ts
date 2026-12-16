@@ -8,6 +8,8 @@ export interface FindingView {
   file?: string
   /// Where it is heard, when a Mac has a part in it: "Listening on your Mac".
   place?: string
+  /// The chapters heard so far in the book being listened to now.
+  found: { title: string; start: number; heard: string }[]
   lookingUp: string[]
 }
 

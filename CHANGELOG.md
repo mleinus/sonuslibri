@@ -3,6 +3,12 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.8 (28)
+
+### Fixes
+
+- The Queue on the server's page lists the chapters as they are heard, as the Mac app does.
+
 ## 1.8 (27)
 
 ### New

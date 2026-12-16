@@ -160,6 +160,7 @@ minutes. Until then, Undo brings it back.
 ![The queue on the Mac](images/mac-queue.png)
 
 **Queue** in the sidebar shows what is being made, what waits, and the books being analysed.
+Chapters show up under a book as they are heard.
 
 | Control | What it does |
 |---|---|

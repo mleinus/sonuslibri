@@ -4,7 +4,7 @@
   import { api } from '../lib/api'
   import { attempt, create } from '../lib/actions'
   import { app } from '../lib/app.svelte'
-  import { counted } from '../lib/format'
+  import { clock, counted } from '../lib/format'
   import { underWay } from '../lib/making'
   import { page } from '../lib/page.svelte'
   import { hearingOf } from '../lib/review'
@@ -97,6 +97,17 @@
             <Cover id={book.id} title={book.title} picture={book.cover} size={80} />
             <div><b>{book.title || 'Untitled'}</b><p class="small muted">{hearingOf(server?.finding, book.id)}</p></div>
             <button class="btn" onclick={() => post('/api/listen/stop', { books: [book.id] })}>Stop</button>
+            {#if server?.finding?.hearing.find((one) => one.now)?.book === book.id}
+              {#if server.finding.found.length}
+                <ol class="heard small" aria-label="Chapters heard so far">
+                  {#each server.finding.found as chapter, index (index)}
+                    <li><time>{clock(chapter.start)}</time><span class="name">{chapter.title}</span><span class="muted words">“{chapter.heard}”</span></li>
+                  {/each}
+                </ol>
+              {:else}
+                <p class="heard small muted">No chapter headings heard yet. They show here as they are heard.</p>
+              {/if}
+            {/if}
           </li>
         {/each}
       </ul>
