@@ -385,18 +385,22 @@ import SonusLibriServer
     /// The Queue lists the chapters as they are heard, before the book is done.
     @Test func chaptersHeardSoFarAreInTheState() async throws {
         let words = spoken("Chapter one. It began like this", from: 2) + spoken("Chapter two. It went on", from: 300)
-        try await ChapterListener.with(recogniser: FakeRecogniser(words: words, takes: 1)) {
+        try await ChapterListener.with(recogniser: FakeRecogniser(words: words, takes: 3)) {
             try await TestServer.with { client, engine in
                 let id = try await TestServer.addBook("Slowly Heard", to: engine)
                 _ = try await client.ask(.post, "/api/books/\(id)/metadata", json: ["language": "en"])
                 _ = try await client.ask(.post, "/api/listen", json: ["books": [id.uuidString]])
                 var found: [[String: Any]] = []
+                // From the same reply as the headings: the book may be done by the next one.
+                var beingHeard = false
                 let until = Date().addingTimeInterval(20)
                 while found.isEmpty, engine.chapterHearing.isHearing(id), Date() < until {
-                    found = ((try await client.ask(.get, "/api/state")).json["finding"] as? [String: Any])?["found"] as? [[String: Any]] ?? []
+                    let finding = (try await client.ask(.get, "/api/state")).json["finding"] as? [String: Any]
+                    found = finding?["found"] as? [[String: Any]] ?? []
+                    beingHeard = (finding?["hearing"] as? [[String: Any]])?.contains { $0["book"] as? String == id.uuidString && $0["now"] as? Bool == true } == true
                     try await Task.sleep(for: .milliseconds(50))
                 }
-                #expect(engine.chapterHearing.isHearing(id), "shown while it is still being heard")
+                #expect(beingHeard, "shown while it is still being heard")
                 #expect((found.first?["title"] as? String)?.hasPrefix("Chapter 1") == true && (found.first?["heard"] as? String)?.contains("began") == true, "\(found)")
                 #expect(await FakePlatform.wait(seconds: 30) { !engine.chapterHearing.isHearing(id) })
                 let after = (try await client.ask(.get, "/api/state")).json["finding"] as? [String: Any]
