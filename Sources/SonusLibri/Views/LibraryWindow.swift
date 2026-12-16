@@ -39,6 +39,18 @@ struct LibraryWindow: View {
         .navigationSubtitle(LibraryWindowTitle.subtitle(for: doc.library.root))
         .focusedSceneValue(\.libraryDocument, doc)
         .task { await RemoteCD.shared.keepBringing(into: doc) }
+        // Whether the services are there, for their icons; asked anew a moment after their
+        // settings change. Pictures, demo books and the self-test leave the person's services alone.
+        .task(id: RemoteCD.shared.server) {
+            guard !DocumentRegistry.leavesServicesAlone, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            await RemoteCD.shared.keepLooking()
+        }
+        .task(id: Plugins.shared.revision) {
+            guard !DocumentRegistry.leavesServicesAlone, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            doc.services.forgetTokens()
+            await doc.services.check(asking: false)
+            await doc.services.watch()
+        }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             LibraryWindow.loadURLs(providers) { urls in doc.addFiles(urls, into: doc.addTarget) }
             return true

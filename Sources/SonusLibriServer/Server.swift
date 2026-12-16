@@ -203,7 +203,7 @@ package func runServer(engine: LibraryEngine, options: ServerOptions) async thro
     // Services are stopped last one first: the work is wound up and the pages let go before
     // the HTTP server is asked to stop, which waits for every answer still being sent.
     let group = ServiceGroup(configuration: .init(
-        services: [application, WindingUp(server: server), LettingGo(engine: engine)],
+        services: [application, WindingUp(server: server), LettingGo(engine: engine), Watching(server: server)],
         gracefulShutdownSignals: [.sigterm, .sigint],
         logger: application.logger))
     do {
@@ -229,6 +229,18 @@ private struct LettingGo: Service {
                 try? await Task.sleep(for: .seconds(60))
                 await MainActor.run { engine.settleRemovals(olderThan: Self.patience) }
             }
+        }
+    }
+}
+
+/// Asks the services set up in Settings now and then whether they are there, while a page is
+/// open to show it.
+private struct Watching: Service {
+    let server: EngineServer
+
+    func run() async throws {
+        await cancelWhenGracefulShutdown {
+            await server.engine.services.watch { @MainActor in server.events.pages > 0 && server.access.whyLocked == nil }
         }
     }
 }

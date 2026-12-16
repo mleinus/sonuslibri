@@ -4,7 +4,7 @@ import { chime } from './chime'
 import { afterError, apply, refresh } from './events'
 import type { About, BookView, StateView } from './types'
 
-const events = ['hello', 'library', 'activity', 'rips', 'queue', 'status', 'alert', 'undo', 'questions', 'discs', 'finding', 'book', 'sound', 'notice']
+const events = ['hello', 'library', 'activity', 'rips', 'queue', 'status', 'alert', 'undo', 'questions', 'discs', 'finding', 'services', 'book', 'sound', 'notice']
 
 /// The one copy of what the server knows, kept current by its events. Every view reads it;
 /// nothing else holds server state.

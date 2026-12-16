@@ -22,6 +22,11 @@ final class DocumentRegistry {
         library.mendMadeBooks()
     }
 
+    /// Whether the app only shows itself for a picture, with none of the person's things in it.
+    static var isForPictures: Bool { DemoBooks.requested || CommandLine.arguments.contains("--screenshot") }
+    /// Whether this run has no business asking the person's services anything.
+    static var leavesServicesAlone: Bool { isForPictures || CommandLine.arguments.contains("--self-test") }
+
     /// The library folder from Settings. Pictures (`--screenshot`) and demo books use a fresh
     /// throwaway library, so they never write into the person's.
     static func chosenLibrary() -> Library {
@@ -30,7 +35,7 @@ final class DocumentRegistry {
         if let i = args.firstIndex(of: "--library"), i + 1 < args.count {
             return Library(root: URL(fileURLWithPath: args[i + 1], isDirectory: true))
         }
-        if DemoBooks.requested || args.contains("--screenshot") { return Library.throwaway() }
+        if isForPictures { return Library.throwaway() }
         let path = AppSettings.shared.cdRipFolder
         if path.isEmpty { Library.moveEarlierDefaultFolder() }
         return Library(root: path.isEmpty ? Library.defaultRoot : URL(fileURLWithPath: path, isDirectory: true))

@@ -92,6 +92,19 @@ export interface StateView {
   questions: Question[]
   discs: DiscsView
   finding: FindingView | null
+  services: ServiceStatus[]
+}
+
+/// How a service set up in Settings is doing, as its icon shows it.
+export interface ServiceStatus {
+  id: string
+  name: string
+  standing: 'checking' | 'up' | 'away' | 'trouble'
+  words: string
+  detail: string
+  /// False when it was asked and nothing came back.
+  answering: boolean
+  lastSeen?: string
 }
 
 export interface Metadata {

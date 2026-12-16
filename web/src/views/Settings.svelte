@@ -41,6 +41,8 @@
     try {
       view = await api.get<SettingsView>('/api/settings')
       problem = ''
+      // A service's icon follows what was just changed there.
+      if (route.parts[1] === 'services') api.post('/api/services/check').catch(() => {})
     } catch (error) {
       problem = words(error)
     }

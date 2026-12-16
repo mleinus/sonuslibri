@@ -80,6 +80,8 @@ package final class LibraryEngine {
     /// Hears books for chapter headings in the background: each ripped disc while the next one
     /// rips, and the books Find Chapters queues.
     @ObservationIgnored package lazy var chapterHearing = ChapterHearing(doc: self)
+    /// Whether the services books are sent to are there.
+    package let services = ServiceWatch()
     /// Adding files or making audiobooks; discs being ripped are in `rips`. Either one of these
     /// runs, or one or more rips (one per drive), never both.
     package var activity: Activity? {

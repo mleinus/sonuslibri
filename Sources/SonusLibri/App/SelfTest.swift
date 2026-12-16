@@ -1995,6 +1995,24 @@ enum SelfTest {
         expect(HomeServerToken.read(service: newService, earlierService: nil) == "token-123"
                    && HomeServerToken.read(service: oldService, earlierService: nil) == nil,
                "and moved to the new entry")
+        expect(Platform.secrets.secretWithoutAsking(for: newService) == "token-123", "a token this build saved is read without a question")
+
+        // One saved by another program (as by the build before an update) is there, but reading
+        // it would put the keychain's question on the screen.
+        func security(_ command: String, _ rest: [String] = []) {
+            let tool = Process()
+            tool.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+            tool.arguments = [command, "-s", "SonusLibri self-test: foreign", "-a", "api-token"] + rest
+            tool.standardOutput = FileHandle.nullDevice
+            tool.standardError = FileHandle.nullDevice
+            guard (try? tool.run()) != nil else { return }
+            tool.waitUntilExit()
+        }
+        security("add-generic-password", ["-w", "token-456"])
+        defer { security("delete-generic-password") }
+        expect(Platform.secrets.hasSecret(for: "SonusLibri self-test: foreign")
+                   && Platform.secrets.secretWithoutAsking(for: "SonusLibri self-test: foreign") == nil,
+               "a token another build saved is left alone by a check nobody asked for")
     }
 
     private static func checkPlayerSeek() {

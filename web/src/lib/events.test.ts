@@ -7,7 +7,7 @@ const summary = (id: string): BookSummary => ({ id, title: id, author: '', narra
 const state = (revision: number, ids: string[]): StateView => ({
   revision, library: { name: 'Library', books: ids.map(summary) }, activity: null, rips: [],
   queue: { paused: false, adds: 0, waiting: [], creating: [] }, status: null, alert: null,
-  canUndo: false, canRedo: false, questions: [], discs: { drives: [], session: null, set: null, waiting: [], lines: null }, finding: null,
+  canUndo: false, canRedo: false, questions: [], discs: { drives: [], session: null, set: null, waiting: [], lines: null }, finding: null, services: [],
 })
 const view = (id: string): BookView => ({ book: { id, metadata: { title: id, author: '', narratedBy: '', genre: '', description: '' }, chapters: [], buildOptions: { audio: { preset: 'mono', encoder: 'aac', dataRate: 64000, channels: 1, sampleRate: 44100, passthrough: true }, format: 'm4b', partStyle: 'files' } }, created: 'notCreated', seconds: 60, parts: [], audio: '', estimatedBytes: 0, sources: [] })
 const fresh = (): Known => ({ state: null, books: new Map() })
@@ -27,6 +27,13 @@ describe('events from the server', () => {
     expect(known.state?.queue.paused).toBe(true)
     expect(known.state?.revision).toBe(8)
     expect(known.state?.library.books.length).toBe(1)
+  })
+
+  it('how the services are doing is a slice too', () => {
+    const known: Known = { state: state(1, []), books: new Map() }
+    const shelf = { id: 'audiobookshelf', name: 'Audiobookshelf', standing: 'up', words: 'Connected', detail: '' }
+    expect(apply(known, 'services', { revision: 2, services: [shelf] })).toBe(true)
+    expect(known.state?.services).toEqual([shelf])
   })
 
   it('an event older than what is known changes nothing', () => {

@@ -214,6 +214,34 @@ final class RemoteCD {
         await refresh()
     }
 
+    /// How the server is doing, for its icon in the toolbar; nil while none is set up.
+    private(set) var standing: ServiceStatus?
+
+    /// Asks the server whether it is there and lets this Mac in.
+    func look() async {
+        guard let server else {
+            let problem = RemoteServer.whyNot(address: address, token: token)
+            standing = problem.map {
+                ServiceStatus(id: "sonuslibri", name: "SonusLibri Server", standing: .trouble, words: "Needs a look", detail: ServiceStatus.line($0))
+            }
+            return
+        }
+        let found = await server.standing(after: standing)
+        // The address or token was changed meanwhile: the answer is about another server.
+        if server == self.server { standing = found }
+    }
+
+    /// Keeps asking until its task is cancelled.
+    func keepLooking() async {
+        while !Task.isCancelled {
+            await look()
+            try? await Task.sleep(for: .seconds(15))
+        }
+    }
+
+    /// A made-up standing for pictures of the window (`--demo-books services`).
+    func picture(_ status: ServiceStatus) { standing = status }
+
     /// For Settings: whether the address and token reach a server, in words.
     func check() async -> String {
         await refresh()

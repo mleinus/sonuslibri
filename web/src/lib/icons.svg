@@ -6,6 +6,8 @@
   <symbol id="disc" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5"/><circle cx="9" cy="9" r="1.8"/></symbol>
   <symbol id="eject" viewBox="0 0 18 18"><path d="M9 4l5 6H4zM4 13.5h10"/></symbol>
   <symbol id="books" viewBox="0 0 18 18"><path d="M3 3.5h3v11H3zM6 3.5h3v11H6zM10 5.2l2.8-.8 2.4 9.6-2.8.8z"/></symbol>
+  <symbol id="book" viewBox="0 0 18 18"><path d="M14 12.5V3H6a2 2 0 00-2 2v8.5A1.5 1.5 0 005.5 15H14v-2.5H5.5A1.5 1.5 0 004 13.8M7.5 6h3.5"/></symbol>
+  <symbol id="mac" viewBox="0 0 18 18"><rect x="2.5" y="3.5" width="13" height="8.5" rx="1.5"/><path d="M9 12v2.5M6 14.5h6"/></symbol>
   <symbol id="queue" viewBox="0 0 18 18"><rect x="2.5" y="3.5" width="13" height="11" rx="2"/><path d="M5.5 7h7M5.5 9.5h7M5.5 12h4"/></symbol>
   <symbol id="wave" viewBox="0 0 18 18"><path d="M3 8v2M5.5 5.5v7M8 3.5v11M10.5 6v6M13 4.5v9M15.5 8v2"/></symbol>
   <symbol id="server" viewBox="0 0 18 18"><rect x="3" y="3" width="12" height="5" rx="1.5"/><rect x="3" y="10" width="12" height="5" rx="1.5"/><path d="M6 5.5h.01M6 12.5h.01"/></symbol>

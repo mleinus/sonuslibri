@@ -8,6 +8,8 @@ package protocol SecretsStore: Sendable {
     /// Whether a secret is kept, without reading it (reading can ask the person to allow it).
     func hasSecret(for service: String) -> Bool
     func secret(for service: String) -> String?
+    /// The secret if it can be had without asking the person anything; nil when it can't.
+    func secretWithoutAsking(for service: String) -> String?
     /// Keeps a secret; nil removes it. False when it couldn't be kept.
     @discardableResult func setSecret(_ value: String?, for service: String) -> Bool
     /// Whether the store was read and keeps no secret for `service`: false when it couldn't be
@@ -17,6 +19,7 @@ package protocol SecretsStore: Sendable {
 
 extension SecretsStore {
     package func surelyLacks(_ service: String) -> Bool { !hasSecret(for: service) }
+    package func secretWithoutAsking(for service: String) -> String? { secret(for: service) }
 }
 
 /// Secrets kept only while the program runs: for tests, and until a store is installed.

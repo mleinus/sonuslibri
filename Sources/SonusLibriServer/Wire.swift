@@ -34,6 +34,8 @@ struct StateView: Encodable {
     var discs: DiscsView
     /// Books waiting for review, being listened to or looked up; whether listening is offered.
     var finding: FindingView
+    /// The services set up in Settings, and whether each is there.
+    var services: [ServiceStatus]
 
     // Nothing is left out when it is nil: a page reads "activity": null as "nothing is being done".
     func encode(to encoder: any Encoder) throws {
@@ -50,9 +52,10 @@ struct StateView: Encodable {
         try container.encode(questions, forKey: .questions)
         try container.encode(discs, forKey: .discs)
         try container.encode(finding, forKey: .finding)
+        try container.encode(services, forKey: .services)
     }
 
-    enum CodingKeys: String, CodingKey { case revision, library, activity, rips, queue, status, alert, canUndo, canRedo, questions, discs, finding }
+    enum CodingKeys: String, CodingKey { case revision, library, activity, rips, queue, status, alert, canUndo, canRedo, questions, discs, finding, services }
 }
 
 struct LibraryView: Encodable {
@@ -277,7 +280,8 @@ extension EngineServer {
                   rips: engine.rips.map(ActivityView.init), queue: queueView(),
                   status: engine.status.map { StatusView(text: $0.text, files: $0.files.map(\.path)) },
                   alert: engine.alert.map { AlertView(id: $0.id, title: $0.title, message: $0.message, discs: $0.discs) },
-                  canUndo: engine.canUndo, canRedo: engine.canRedo, questions: front.questions, discs: discsView(), finding: findingView())
+                  canUndo: engine.canUndo, canRedo: engine.canRedo, questions: front.questions, discs: discsView(), finding: findingView(),
+                  services: engine.services.statuses)
     }
 
     func snapshot() -> Snapshot {
@@ -289,6 +293,7 @@ extension EngineServer {
             "questions": data(state.questions),
             "discs": data(state.discs),
             "finding": data(state.finding),
+            "services": data(state.services),
         ]
         return Snapshot(slices: slices, books: Dictionary(engine.data.books.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }))
     }

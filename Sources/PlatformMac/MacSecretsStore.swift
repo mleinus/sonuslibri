@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import Synchronization
 import AudiobookCore
 
 /// The Mac's keychain as the program's secrets store: generic passwords, one per service,
@@ -24,6 +25,26 @@ package struct MacSecretsStore: SecretsStore {
         var item: CFTypeRef?
         guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
         return String(data: data, encoding: .utf8)
+    }
+
+    private static let quiet = Mutex(())
+
+    /// macOS asks about a secret saved by another build of the app (each update is one). Here
+    /// the question is turned off for the moment of reading, so such a secret isn't had.
+    package func secretWithoutAsking(for service: String) -> String? {
+        Self.quiet.withLock { _ in
+            guard Self.allowQuestions(false) else { return nil }
+            defer { _ = Self.allowQuestions(true) }
+            return secret(for: service)
+        }
+    }
+
+    /// The one switch for this that the login keychain heeds (`kSecUseAuthenticationUI` is for
+    /// the other keychain only). Looked up by name, as it is marked deprecated with no successor.
+    private static func allowQuestions(_ allowed: Bool) -> Bool {
+        typealias Switch = @convention(c) (DarwinBoolean) -> OSStatus
+        guard let found = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "SecKeychainSetUserInteractionAllowed") else { return false }
+        return unsafeBitCast(found, to: Switch.self)(DarwinBoolean(allowed)) == errSecSuccess
     }
 
     @discardableResult

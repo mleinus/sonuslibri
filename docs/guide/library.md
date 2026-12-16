@@ -34,6 +34,7 @@ On the Mac the toolbar has:
 | **Find Chapters** | [Listens for chapter headings](chapters.md#find-chapters). While books wait for review it reads **3 to Review** and opens [Review](adding-and-reviewing.md#review) |
 | **Send** | [Sends the audiobooks to a server](making-audiobooks.md#send-to-server), once one is set up |
 | **Create Audiobook** | [Makes the selected books into audiobooks](making-audiobooks.md#create-audiobook) |
+| A box, a book | [Whether your servers are there](#service-icons) |
 | **Book Details** | Shows or hides the book panel |
 
 On the Mac, **View → Customize Toolbar…** changes which buttons show.
@@ -41,6 +42,20 @@ On the Mac, **View → Customize Toolbar…** changes which buttons show.
 On the web page, the toolbar has **Sidebar**, **Add Files**, **Import CD** (**1** means a disc is
 in), **Eject**, **Find Chapters**, **Create Audiobook** and **Details**. Rest the pointer on a grey
 button to see why it is off.
+
+### Service icons
+
+Each server you have set up has a small icon in the toolbar: a book for Audiobookshelf and, on the Mac, a
+box for the [SonusLibri server](cds.md#a-drive-on-another-computer-mac) whose CD drive you use.
+
+| Icon | Meaning |
+|---|---|
+| Green | Connected |
+| Grey, crossed out | The SonusLibri server isn't answering. Its computer may be off |
+| Grey | Not checked yet. After an update macOS asks before SonusLibri may use a token: click the icon and **Check Now** |
+| Red, with a mark | Something needs a look: Audiobookshelf isn't answering, or a token isn't accepted |
+
+Click an icon to see why, to check again, or to open its settings.
 
 ### The status display
 
