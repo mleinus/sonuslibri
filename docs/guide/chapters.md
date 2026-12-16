@@ -43,8 +43,15 @@ For a CD set, click a disc row to select all its tracks.
 **Find Chapters** (on the Mac, ⇧⌘L; the toolbar button; or the **Find** step in a book's checklist)
 analyses the book in the background to find where each chapter begins. Nothing is played aloud.
 It works from what the reader says, such as "Chapter one", "Chapter 12", "Luku 3",
-"Kolmastoista luku" or "Neljäs osa", and from numbered sections. It understands English and
-Finnish headings best, and many other languages' plain numbers.
+"Kolmastoista luku" or "Neljäs osa", and from numbered sections.
+
+It knows how chapters are announced in these languages, both as "Chapter three" and as "Third
+chapter": Arabic, Bulgarian, Catalan, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish,
+French, German, Greek, Hebrew, Hungarian, Icelandic, Indonesian, Italian, Latvian, Lithuanian,
+Norwegian, Polish, Portuguese, Romanian, Russian, Serbian, Slovak, Slovenian, Spanish, Swedish,
+Turkish, Ukrainian and Vietnamese. In Chinese, Hindi, Japanese, Korean and Thai it knows numbered
+chapters. How many headings are found depends on how well the speech recognition hears the
+language: with Whisper, a larger model misses fewer, most of all outside English.
 
 Several books can be analysed one after another: select them and choose **Find Chapters in 3
 Books**. They are analysed in the background, beside rips and audiobooks being made, and the

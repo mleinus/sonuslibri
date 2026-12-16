@@ -92,10 +92,14 @@ package struct HeardInFile: Codable, Hashable, Sendable {
 
     /// The finder's version now. 2 reads chapter numbers from a hundred on, takes a number set
     /// apart by a lesser pause and a long one, and starts a file's first heading where the file starts.
-    package static let currentVersion = 2
+    /// 3 knows "third chapter" in many more languages; English and Finnish are heard as by 2.
+    package static let currentVersion = 3
 
-    /// Whether the file was analysed by the finder as it is now.
-    package var isCurrent: Bool { openingOnly != true && titles == true && (version ?? 1) >= Self.currentVersion }
+    /// Whether the file was analysed by a finder that hears its language as the one now does.
+    package var isCurrent: Bool {
+        let since = ["en", "fi"].contains(Locale(identifier: language).language.languageCode?.identifier) ? 2 : Self.currentVersion
+        return openingOnly != true && titles == true && (version ?? 1) >= since
+    }
 
     package init(language: String, headings: [HeardChapter], opening: HeardOpening? = nil) {
         self.language = language
@@ -425,7 +429,7 @@ package enum ChapterSpotter {
 
     /// Every chapter and part word with its kind, the longest first.
     private static let headingWords: [(word: String, kind: HeardChapter.Kind)] =
-        (chapterWords.map { ($0, HeardChapter.Kind.chapter) } + partWords.map { ($0, HeardChapter.Kind.part) })
+        (chapterWords.map { ($0, HeardChapter.Kind.chapter) } + partWords.subtracting(partWordsAlone).map { ($0, HeardChapter.Kind.part) })
             .sorted { ($0.0.count, $0.0) > ($1.0.count, $1.0) }
 
     /// The heading word a longer word begins with, when at least this many letters follow it:
@@ -609,7 +613,9 @@ package enum ChapterSpotter {
         "chapter", "luku", "kapitel", "kapittel", "hoofdstuk", "chapitre", "capítulo", "capitulo", "capítol",
         "capitolo", "capitolul", "rozdział", "rozdzial", "kapitola", "fejezet", "poglavlje", "poglavje", "κεφάλαιο",
         "глава", "розділ", "bölüm", "peatükk", "nodaļa", "skyrius", "bab", "chương", "פרק", "الفصل", "فصل",
-        "अध्याय", "kafli", "บทที่", "장",
+        "अध्याय", "kafli", "บทที่", "장", "поглавље",
+        // "Tredje kapitlet", "al doilea capitol".
+        "kapitlet", "kapittelet", "capitol",
         // "Day one": a book told day by day.
         "päivä",
     ].map(normalized))
@@ -618,6 +624,12 @@ package enum ChapterSpotter {
     static let partWords: Set<String> = Set([
         "part", "osa", "del", "teil", "deel", "partie", "parte", "część", "část", "časť", "rész", "часть", "частина",
         "kısım", "dio", "knjiga", "book", "kirja", "bok", "buch", "livre", "libro",
+    ].map(normalized)).union(partWordsAlone)
+
+    /// Those never looked for inside a longer word: short enough to begin words of other languages.
+    private static let partWordsAlone: Set<String> = Set([
+        "част", "део", "книга", "kniha", "könyv", "partea", "μέρος", "βιβλίο", "dalis", "daļa", "hluti", "الجزء", "חלק",
+        "bagian", "phần", "भाग",
     ].map(normalized))
 
     /// Headings without a number, taken only when said on their own.
@@ -627,6 +639,13 @@ package enum ChapterSpotter {
         "introduzione", "inleiding", "preface", "foreword", "esipuhe", "förord", "forord", "vorwort", "préface",
         "prefacio", "prefazione", "voorwoord", "afterword", "jälkisanat", "efterord", "nachwort", "postface",
         "interlude", "välisoitto", "mellanspel", "zwischenspiel",
+        "indledning", "efterskrift", "innledning", "etterord", "proloog", "epiloog", "nawoord", "introdução", "prefácio",
+        "posfácio", "introducció", "epíleg", "introducere", "prefață", "wstęp", "przedmowa", "posłowie", "předmluva", "úvod",
+        "doslov", "predslov", "предисловие", "введение", "послесловие", "передмова", "вступ", "пролог", "епілог", "післямова",
+        "предговор", "въведение", "епилог", "послеслов", "predgovor", "uvod", "pogovor", "πρόλογος", "επίλογος", "εισαγωγή",
+        "önsöz", "giriş", "sonsöz", "prológus", "epilógus", "előszó", "bevezetés", "utószó", "eessõna", "järelsõna", "prologs",
+        "epilogs", "priekšvārds", "prologas", "epilogas", "pratarmė", "įžanga", "المقدمة", "مقدمة", "الخاتمة", "הקדמה", "מבוא",
+        "pendahuluan", "formáli", "eftirmáli",
     ].map(normalized))
 }
 
@@ -739,20 +758,19 @@ struct NumberWords {
         chapterWord = Self.chapterNames[book] ?? "Chapter"
         chapterKey = ChapterSpotter.normalized(chapterWord)
         partWord = Self.partNames[book] ?? "Part"
+        var own = OrdinalWords.cardinals(in: book)
         for code in Set(["en", book]) {
             let spell = NumberFormatter()
             spell.locale = Locale(identifier: code)
             spell.numberStyle = .spellOut
             for n in 1...150 {
-                if let s = spell.string(from: NSNumber(value: n)) { cardinals[Self.squash(s)] = n }
+                guard let s = spell.string(from: NSNumber(value: n)) else { continue }
+                cardinals[Self.squash(s)] = n
+                if code == book { own[Self.squash(s)] = n }
             }
         }
-        for list in Self.ordinalWords {
-            for (i, forms) in list.enumerated() {
-                for form in forms.split(separator: "/") { ordinals[Self.squash(String(form))] = i + 1 }
-            }
-        }
-        for (word, n) in Self.longerOrdinals() { ordinals[Self.squash(word)] = n }
+        cardinals.merge(own) { $1 }
+        ordinals = OrdinalWords.known(in: book, cardinals: own)
     }
 
     /// A number said on its own: digits (1 to 199) or a spelled-out cardinal ("yksi", "two").
@@ -767,43 +785,23 @@ struct NumberWords {
         return nil
     }
 
-    /// English and Finnish ordinals from 13 to 99 ("thirteenth", "twenty-first", "kolmastoista",
-    /// "kahdeskymmenesensimmäinen"), for headings such as "Kolmastoista luku".
-    static func longerOrdinals() -> [(String, Int)] {
-        let enUnits = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"]
-        let enTeens = ["thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth"]
-        let enTens = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
-        let enTenths = ["twentieth", "thirtieth", "fortieth", "fiftieth", "sixtieth", "seventieth", "eightieth", "ninetieth"]
-        let fiUnits = ["ensimmäinen", "toinen", "kolmas", "neljäs", "viides", "kuudes", "seitsemäs", "kahdeksas", "yhdeksäs"]
-        // In compounds "ensimmäinen" and "toinen" become "yhdes" and "kahdes".
-        let fiStems = ["yhdes", "kahdes", "kolmas", "neljäs", "viides", "kuudes", "seitsemäs", "kahdeksas", "yhdeksäs"]
-        var list: [(String, Int)] = []
-        for (i, word) in enTeens.enumerated() { list.append((word, 13 + i)) }
-        for unit in 3...9 { list.append((fiStems[unit - 1] + "toista", 10 + unit)) }
-        for tens in 2...9 {
-            list.append((enTenths[tens - 2], tens * 10))
-            list.append((fiStems[tens - 1] + "kymmenes", tens * 10))
-            for unit in 1...9 {
-                list.append((enTens[tens - 2] + enUnits[unit - 1], tens * 10 + unit))
-                list.append((fiStems[tens - 1] + "kymmenes" + fiUnits[unit - 1], tens * 10 + unit))
-            }
-        }
-        return list
-    }
-
     /// "Chapter" in each language, for chapters found as a number said on its own.
     static let chapterNames: [String: String] = [
         "en": "Chapter", "fi": "Luku", "sv": "Kapitel", "da": "Kapitel", "nb": "Kapittel", "no": "Kapittel", "de": "Kapitel",
         "nl": "Hoofdstuk", "fr": "Chapitre", "es": "Capítulo", "pt": "Capítulo", "it": "Capitolo", "ca": "Capítol",
         "ro": "Capitolul", "pl": "Rozdział", "cs": "Kapitola", "sk": "Kapitola", "hu": "Fejezet", "hr": "Poglavlje",
         "ru": "Глава", "uk": "Розділ", "tr": "Bölüm", "el": "Κεφάλαιο", "id": "Bab", "ms": "Bab", "vi": "Chương",
+        "sl": "Poglavje", "bs": "Poglavlje", "sr": "Поглавље", "bg": "Глава", "et": "Peatükk", "lv": "Nodaļa", "lt": "Skyrius",
+        "is": "Kafli", "ar": "الفصل", "he": "פרק", "hi": "अध्याय",
     ]
 
     /// "Part" in each language, for the parts of a book that only counts its chapters from one again.
     static let partNames: [String: String] = [
         "en": "Part", "fi": "Osa", "sv": "Del", "da": "Del", "nb": "Del", "no": "Del", "de": "Teil", "nl": "Deel",
         "fr": "Partie", "es": "Parte", "pt": "Parte", "it": "Parte", "pl": "Część", "cs": "Část", "sk": "Časť", "hu": "Rész",
-        "ru": "Часть", "uk": "Частина", "tr": "Kısım",
+        "ru": "Часть", "uk": "Частина", "tr": "Kısım", "ca": "Part", "ro": "Partea", "hr": "Dio", "bs": "Dio", "sl": "Del",
+        "sr": "Део", "bg": "Част", "el": "Μέρος", "et": "Osa", "lv": "Daļa", "lt": "Dalis", "is": "Hluti", "id": "Bagian",
+        "ms": "Bahagian", "vi": "Phần", "ar": "الجزء", "he": "חלק", "hi": "भाग",
     ]
 
     /// The number starting at `tokens[start]`, and how many words it took (the longest reading wins).
@@ -887,7 +885,7 @@ struct NumberWords {
     }
 
     static func squash(_ text: String) -> String {
-        ChapterSpotter.normalized(text).filter { !$0.isWhitespace && $0 != "-" && $0 != "\u{AD}" }
+        ChapterSpotter.normalized(text).filter { !$0.isWhitespace && !"-\u{AD}'’ʼ".contains($0) }
     }
 
     /// "21", "21.", "21st", "3rd", "2e", "1er", "1º".
@@ -927,27 +925,4 @@ struct NumberWords {
         guard chars.count == 1, let n = digit[chars[0]], n > 0 else { return nil }
         return n
     }
-
-    /// First to twelfth in languages whose recogniser may spell ordinals out (forms split by "/").
-    static let ordinalWords: [[String]] = [
-        ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"],
-        ["ensimmäinen", "toinen", "kolmas", "neljäs", "viides", "kuudes", "seitsemäs", "kahdeksas", "yhdeksäs", "kymmenes",
-         "yhdestoista", "kahdestoista"],
-        ["första", "andra", "tredje", "fjärde", "femte", "sjätte", "sjunde", "åttonde", "nionde", "tionde", "elfte", "tolfte"],
-        ["første", "anden/andre", "tredje", "fjerde", "femte", "sjette", "syvende/sjuende", "ottende/åttende", "niende",
-         "tiende", "ellevte", "tolvte"],
-        ["erste/erstes/erster/ersten", "zweite/zweites/zweiter", "dritte/drittes/dritter", "vierte/viertes/vierter",
-         "fünfte/fünftes/fünfter", "sechste/sechstes/sechster", "siebte/siebtes/siebter", "achte/achtes/achter",
-         "neunte/neuntes/neunter", "zehnte/zehntes/zehnter", "elfte/elftes/elfter", "zwölfte/zwölftes/zwölfter"],
-        ["eerste", "tweede", "derde", "vierde", "vijfde", "zesde", "zevende", "achtste", "negende", "tiende", "elfde", "twaalfde"],
-        ["premier/première", "deuxième/second/seconde", "troisième", "quatrième", "cinquième", "sixième", "septième",
-         "huitième", "neuvième", "dixième", "onzième", "douzième"],
-        ["primero/primer/primera", "segundo/segunda", "tercero/tercer/tercera", "cuarto/cuarta", "quinto/quinta",
-         "sexto/sexta", "séptimo/séptima", "octavo/octava", "noveno/novena", "décimo/décima", "undécimo/undécima",
-         "duodécimo/duodécima"],
-        ["primo/prima", "secondo/seconda", "terzo/terza", "quarto/quarta", "quinto/quinta", "sesto/sesta",
-         "settimo/settima", "ottavo/ottava", "nono/nona", "decimo/decima", "undicesimo/undicesima", "dodicesimo/dodicesima"],
-        ["primeiro/primeira", "segundo/segunda", "terceiro/terceira", "quarto/quarta", "quinto/quinta", "sexto/sexta",
-         "sétimo/sétima", "oitavo/oitava", "nono/nona", "décimo/décima", "décimo primeiro", "décimo segundo"],
-    ]
 }
