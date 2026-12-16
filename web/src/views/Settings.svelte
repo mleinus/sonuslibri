@@ -47,6 +47,31 @@
   }
   load()
 
+  // What a section offers may have changed since it was read: a speech model fetched under
+  // Tools is a choice under Services. One still being fetched is waited for there.
+  const section = $derived(current?.id)
+  let opened: string | undefined
+  $effect(() => {
+    if (opened && section && section !== opened) load()
+    opened = section
+    if (section !== 'services') return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let fetching = false, left = false
+    const look = async () => {
+      const { models } = await api.get<{ models: { downloading: boolean }[] }>('/api/speech/models').catch(() => ({ models: [] }))
+      if (left) return
+      const now = models.some((model) => model.downloading)
+      if (fetching && !now) load()
+      fetching = now
+      if (now) timer = setTimeout(look, 2000)
+    }
+    look()
+    return () => {
+      left = true
+      clearTimeout(timer)
+    }
+  })
+
   // The parts that aren't plain settings are asked for when their section is opened.
   $effect(() => {
     const id = current?.id

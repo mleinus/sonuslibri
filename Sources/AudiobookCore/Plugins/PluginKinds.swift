@@ -396,6 +396,9 @@ package protocol SpeechRecogniser: AudiobookPlugin {
     /// One stretch of a file heard on its own, its words timed from the file's start; nil
     /// when the recogniser fails on the stretch (it is then heard in shorter pieces).
     func wordsAlone(in url: URL, name: String, locale: Locale, from start: Double, seconds: Double) async throws -> [HeardWord]?
+    /// What it hears with: itself and, when it has several, the model chosen. A file heard with
+    /// another is heard again when its chapters are looked for.
+    var hears: String { get }
     /// How many stretches of a file it is worth hearing at once.
     var listeners: Int { get }
     /// For a recogniser that tells languages apart by itself, as Whisper does: the words in a
@@ -406,6 +409,7 @@ package protocol SpeechRecogniser: AudiobookPlugin {
 }
 
 extension SpeechRecogniser {
+    package var hears: String { "\(id) \(name)" }
     package var listeners: Int { 1 }
     package func wordsInItsOwnLanguage(in url: URL, name: String, range: (start: Double, seconds: Double)) async throws -> (language: String, words: [HeardWord])? { nil }
 }

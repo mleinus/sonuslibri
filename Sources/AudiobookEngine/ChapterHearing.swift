@@ -183,8 +183,8 @@ package final class ChapterHearing {
     }
 
     /// Find Chapters for several books (or one while other work runs): each book's files not
-    /// heard yet in its language are heard in turn (every file when `again`), and the book goes
-    /// to Review. `quietly` for books being prepared, which say so themselves.
+    /// heard yet in its language by the model now chosen are heard in turn (every file when
+    /// `again`), and the book goes to Review. `quietly` for books being prepared, which say so themselves.
     package func findChapters(inBooks ids: [UUID], again: Bool = false, quietly: Bool = false) {
         guard let doc, ChapterListener.isOffered else { return }
         var added = 0
@@ -193,13 +193,16 @@ package final class ChapterHearing {
             // One item per stored file: the pieces of a file cut at chapters are heard once.
             var stored = Set<String>()
             let files = book.chapters.flatMap(\.files).filter { stored.insert($0.storedName).inserted }
+            // Heard in part, by a version that didn't note by what: going on might leave half the
+            // book to a model since replaced, so it is heard from its start.
+            let anew = !quietly && ChapterSpotter.heardInBook(book.chapters) == nil
             let queued = Set(waiting.filter { $0.book == id && !$0.openingOnly }.map(\.file))
             toReview.removeAll { $0 == id }
             edits[id] = nil
             doc.keepHeadingsSetAside(false, inBook: id)
             asked.append(id)
             progress[id] = Progress(done: 0, total: files.count)
-            enqueue(files.filter { !queued.contains($0.id) }.map { Item(book: id, file: $0.id, again: again) })
+            enqueue(files.filter { !queued.contains($0.id) }.map { Item(book: id, file: $0.id, again: again || anew && $0.heard != nil && $0.heard?.by == nil) })
             added += 1
         }
         guard added > 0, !quietly else { return }
@@ -299,8 +302,8 @@ package final class ChapterHearing {
         defer { if !item.openingOnly { progress[item.book]?.done += 1 } }
         guard let book = doc.data.books.first(where: { $0.id == item.book }),
               let file = book.chapters.lazy.flatMap(\.files).first(where: { $0.id == item.file }) else { return }
-        // A Whisper model's name says which model it is: an English-only one hears less.
-        let using = ChapterListener.recogniser.map { "\($0.id) \($0.name)" }
+        // Which model it is counts too: an English-only one hears less.
+        let using = ChapterListener.recogniser?.hears
         if languages == nil || languages?.recogniser != using { languages = (using, await ChapterListener.languages()) }
         guard stopped != item.book else { return }
         guard let language = ChapterListener.preferred(in: languages?.list ?? [], bookLanguage: book.metadata.language) else {
@@ -311,8 +314,9 @@ package final class ChapterHearing {
             await hearOpening(of: file, in: book, language: language, doc: doc)
             return
         }
-        // Analysed already in this language, by the finder as it is now.
-        guard item.again || file.heard?.language != language.id || file.heard?.isCurrent != true else { return }
+        // Analysed already in this language, by the finder as it is now and the model now chosen.
+        guard item.again || file.heard?.language != language.id || file.heard?.isCurrent != true
+                || (file.heard?.by ?? using) != using else { return }
         heardNow.insert(item.book)
         let url = doc.audioURL(file), name = file.name
         // The whole stored file is heard, however many chapters use pieces of it.
@@ -362,6 +366,7 @@ package final class ChapterHearing {
                 .first(where: { $0.id == item.file })?.heard, earlier.openingOnly == true, let opening = earlier.opening {
                 heard.opening = opening
             }
+            heard.by = using
             doc.keepHeard(heard, likeFile: item.file)
             // Names said at the start of the book are put right from names known, and the book
             // is looked up in the catalogues: by what was said, else by its title and author.

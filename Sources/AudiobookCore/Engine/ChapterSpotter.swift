@@ -89,6 +89,8 @@ package struct HeardInFile: Codable, Hashable, Sendable {
     /// Only the start of the file was heard, for the book's opening (a book being prepared):
     /// its headings aren't known yet, and it is analysed in full when its turn comes.
     package var openingOnly: Bool? = nil
+    /// What heard it (`SpeechRecogniser.hears`); nil for a file heard before 1.6 (24).
+    package var by: String? = nil
 
     /// The finder's version now. 2 reads chapter numbers from a hundred on, takes a number set
     /// apart by a lesser pause and a long one, and starts a file's first heading where the file starts.

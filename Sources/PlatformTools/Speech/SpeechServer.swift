@@ -65,11 +65,13 @@ package struct SpeechServer: LocalSpeech {
         }
     }
 
+    private var model: String { (givenModel ?? stored.string("model")).trimmingCharacters(in: .whitespaces) }
+    package var hears: String { "\(id) \(model)" }
+
     package func words(in url: URL, name: String, locale: Locale, range: (start: Double, seconds: Double)?,
                        onHeard: @escaping @Sendable (Double) -> Void,
                        onWords: @escaping @Sendable ([HeardWord]) -> Void) async throws -> [HeardWord] {
         guard let endpoint else { throw SpeechFailure.unsupported("The speech server has no address yet. Give one in Settings.") }
-        let model = (givenModel ?? stored.string("model")).trimmingCharacters(in: .whitespaces)
         return try await SpeechSound.with(url, name: name, range: range) { wav, seconds, _ in
             let boundary = "sonuslibri-\(UUID().uuidString)"
             var body = Data()

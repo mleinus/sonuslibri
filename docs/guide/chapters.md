@@ -37,6 +37,9 @@ Select one or more books and choose **Find Chapters** (on the Mac, ⇧⌘L). Son
 background for headings the reader says, such as "Chapter one", "Third chapter" or "Luku 3". The
 result waits in [Review](#review-of-found-chapters).
 
+If you stop it, **Find Chapters** goes on where it was. After you choose another speech model, it
+listens to the whole book again with the new one.
+
 It knows chapter headings in these languages:
 
 - Spoken as "Chapter three" and "Third chapter": Arabic, Bulgarian, Catalan, Croatian, Czech, Danish,
