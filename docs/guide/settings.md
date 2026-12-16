@@ -264,7 +264,7 @@ card (below) shows them beside each drive.
 ### A CD drive on another computer (Mac)
 
 **A CD Drive on Another Computer** makes this Mac steer the CD drive of a SonusLibri server
-(Linux or Docker). Import CD then offers its drive beside this Mac's, and the disc is ripped
+running in Docker. Import CD then offers its drive beside this Mac's, and the disc is ripped
 there. See [A drive on another computer](cds.md#a-drive-on-another-computer-mac).
 
 | Setting | What it does |

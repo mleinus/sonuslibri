@@ -329,10 +329,10 @@ Reasons that follow "couldn't be created":
 - "The audiobook couldn't be written: …" The disk is full or the folder can't be written to.
 - "These audio settings (…) aren't supported by the encoder." Choose another quality in
   [Quality](making-audiobooks.md#quality).
-- On Linux, "HE-AAC can't be made here (this FFmpeg has no libfdk_aac), so it is made as AAC at a
+- In Docker, "HE-AAC can't be made here (this FFmpeg has no libfdk_aac), so it is made as AAC at a
   higher bit rate, which sounds the same and takes twice the room." This is a notice, not an error. The
-  Linux image's FFmpeg can't make HE-AAC.
-- On Linux, "*tool* wasn't found. Install it (on Debian or Ubuntu: apt install …), or say where it is in
+  Docker image's FFmpeg can't make HE-AAC.
+- On the web page, "*tool* wasn't found. Install it (on Debian or Ubuntu: apt install …), or say where it is in
   Settings." FFmpeg or whisper.cpp is missing. In the Docker image they come inside; if you
   use your own, see [Tools](settings.md#tools-web-page).
 - On the Mac, "“*name*” can't be moved to the Trash (…), so it was left as it was." The file

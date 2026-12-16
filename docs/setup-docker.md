@@ -1,6 +1,6 @@
 # Installing SonusLibri on Unraid or Docker
 
-SonusLibri for Linux is one Docker container. Inside it are the program, FFmpeg (for reading
+SonusLibri for Docker is one container. Inside it are the program, FFmpeg (for reading
 and making audio) and whisper.cpp (for hearing chapter headings). You use it from a web
 browser on any computer in your home. A CD drive in the server is optional.
 
@@ -11,7 +11,9 @@ runs is in the [user guide](guide/README.md).
 ## What you need
 
 - A computer that runs Docker: an Unraid server, or any Linux computer.
-  The image is made for Intel/AMD (x86-64) processors.
+  The image is made for Intel/AMD (x86-64) processors, from about 2013 on.
+  Docker Desktop on Windows or an Intel Mac should run it too, but that hasn't been tried,
+  and it has no direct way to give the container a CD drive.
 - Space for the working library: a ripped disc takes about 50 MB as AAC, or about 300 MB as
   Apple Lossless, until its book is made. A Whisper speech model takes 150 MB to 1.6 GB.
 - A shared folder your audiobook server (such as Audiobookshelf) reads, for the finished books.

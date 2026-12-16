@@ -116,7 +116,7 @@ come. On the web page, the **A set is being imported into** panel shows the same
   half-ripped: **Throw Away** (Mac) or **Discard** (web page) drops what was read, and putting
   the disc back goes on where it stopped.
 
-On Linux there is no window to close: with **Import the next disc of a set as soon as it's
+In Docker there is no window to close: with **Import the next disc of a set as soon as it's
 inserted** on, the next disc of a set already in the library rips as soon as it goes in the
 server's drive. Other discs are imported from the web page.
 
@@ -173,7 +173,7 @@ unknown disc takes about twice as long.
   carefully", and the note after the disc names the tracks read again. Stop ends the reading
   again, and the tracks stay as first read. Turn **Read tracks the macOS reader gets wrong
   again, carefully** off to leave doubted tracks as they are.
-- **On Linux**, the server's **CD Drive** reader always reads this way, with the same two
+- **In Docker**, the server's **CD Drive** reader always reads this way, with the same two
   settings.
 
 ## What the checks tell you

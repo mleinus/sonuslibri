@@ -9,7 +9,7 @@ Plugins are compiled into the program (see [Decisions](#decisions)). Adding one 
 write the plugin, and add it to the list of the program it is for:
 
 - the Mac app: `BuiltInPlugins.all` in `Sources/SonusLibri/App/BuiltInPlugins.swift`;
-- the Linux server: `LinuxPlatform.plugins` in `Sources/LinuxProgram/LinuxPlatform.swift`.
+- the Docker version: `LinuxPlatform.plugins` in `Sources/LinuxProgram/LinuxPlatform.swift`.
 
 A plugin that uses only Foundation and `AudiobookCore` can be in both.
 
@@ -22,7 +22,7 @@ A plugin that uses only Foundation and `AudiobookCore` can be in both.
 | [Books](books.md) | `BookInfoProvider`, `EditionFinder`, `CoverProvider` |
 | [Audio in and out](audio.md) | `AudioSource`, `OutputTarget` |
 | [Book tools](tools.md) | `BookTool` |
-| [Speech](speech.md) | `SpeechRecogniser`; Whisper, Speech Server and Speech Command on Linux |
+| [Speech](speech.md) | `SpeechRecogniser`; Whisper, Speech Server and Speech Command in Docker |
 | [Platform](platform.md) | What Core asks of the system; porting to Linux or Windows |
 
 Working examples of three kinds are in `Sources/Plugins/Examples/ExamplePlugins.swift`
@@ -66,7 +66,7 @@ struct ChapterListFile: OutputTarget {
 ```
 
 Then add `ChapterListFile()` to `BuiltInPlugins.all`, and to `LinuxPlatform.plugins` for the
-Linux server.
+Docker version.
 
 ## What every plugin has
 
@@ -91,7 +91,7 @@ plugins for something.
 
 | Kind | The app asks it… | When | Built-in plugins |
 |---|---|---|---|
-| `DiscReader` | for the discs in the drive, their table of contents, each track as audio; for the drives connected, and to say when a disc goes in or out | A disc goes in; a disc is ripped | macOS CD Reader, Careful CD Reader; CD Drive on Linux |
+| `DiscReader` | for the discs in the drive, their table of contents, each track as audio; for the drives connected, and to say when a disc goes in or out | A disc goes in; a disc is ripped | macOS CD Reader, Careful CD Reader; CD Drive in Docker |
 | `RipChecker` | to check a ripped disc | After each disc | Track Length Check, AccurateRip, CUETools Database |
 | `DiscInfoProvider` | what a disc is | A disc goes in | Disc Databases |
 | `BookInfoProvider` | for books matching some words, and their details | Fetch Metadata | AudioSilo, Audible, Apple Books, Open Library, Finna, Suomalainen Kirjakauppa |
@@ -100,7 +100,7 @@ plugins for something.
 | `AudioSource` | for audio files to add | Its menu item | Music Selection |
 | `OutputTarget` | to take finished files | After creating an audiobook | Send to Books; Audiobookshelf |
 | `BookTool` | to change a book | Its menu item (Audiobook ▸ Book Tools) | — (example: Number Chapters) |
-| `SpeechRecogniser` | for the words spoken in a file, with their times | Find Chapters by Listening; a disc is ripped; a book is prepared | Speech Recognition (the Mac's own) or Whisper on the Mac, chosen in Settings → AI Models; Whisper, Speech Server, Speech Command on Linux |
+| `SpeechRecogniser` | for the words spoken in a file, with their times | Find Chapters by Listening; a disc is ripped; a book is prepared | Speech Recognition (the Mac's own) or Whisper on the Mac, chosen in Settings → AI Models; Whisper, Speech Server, Speech Command in Docker |
 
 ## Rules
 

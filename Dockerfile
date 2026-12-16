@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# SonusLibri for Linux: the engine behind its web interface, with FFmpeg and whisper.cpp inside.
+# SonusLibri for Docker: the engine behind its web interface, with FFmpeg and whisper.cpp inside.
 #
 #   docker build -t sonuslibri .
 #

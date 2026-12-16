@@ -33,7 +33,7 @@ questions. The questions are its **kinds**:
    values. See [Settings](settings.md).
 5. **Register it**: add it to `BuiltInPlugins.all` in
    `Sources/SonusLibri/App/BuiltInPlugins.swift` for the Mac app, and to
-   `LinuxPlatform.plugins` in `Sources/LinuxProgram/LinuxPlatform.swift` for the Linux server.
+   `LinuxPlatform.plugins` in `Sources/LinuxProgram/LinuxPlatform.swift` for the Docker version.
 6. **Build and test**: `make app` for the Mac, `make test-linux` for the portable modules.
 
 ### An example: a book tool

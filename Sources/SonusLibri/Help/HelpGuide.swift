@@ -62,7 +62,7 @@ struct HelpGuide {
                             "making-audiobooks.md", "settings.md", "shortcuts.md", "addons.md", "troubleshooting.md"]
     /// Sections that are not for this program's users: the guide's table of contents, writing
     /// plugins, and running the web page's server.
-    static let leftOut: Set<String> = ["README.md#mac-app-or-linux", "README.md#pages", "addons.md#writing-your-own", "troubleshooting.md#the-web-page-and-docker"]
+    static let leftOut: Set<String> = ["README.md#mac-app-or-docker", "README.md#pages", "addons.md#writing-your-own", "troubleshooting.md#the-web-page-and-docker"]
 
     let pages: [Page]
 
@@ -160,18 +160,18 @@ struct HelpGuide {
     }
 
     /// The Mac's part of a paragraph, list item or table cell. One that opens on the web page or
-    /// Linux ("On the web page…", "The web page…", "On Linux…", "In Docker…") is left out whole,
+    /// Docker ("On the web page…", "The web page…", "In Docker…", "The Docker…") is left out whole,
     /// a sentence inside one that does so alone. So is an aside such as "(on the web page, …)" or
     /// "(web page: …)"; "On the Mac," is not needed on the Mac. "**A** (Mac) or **B** (web page)"
     /// keeps A; a sentence still naming something "(web page)" is left out.
     static func own(_ text: String) -> String? {
-        let others = ["On the web page", "**On the web page**", "The web page", "On Linux", "On **Linux**", "**On Linux**",
-                      "The Linux", "In Docker"]
+        let others = ["On the web page", "**On the web page**", "The web page", "In Docker", "In **Docker**", "**In Docker**",
+                      "The Docker"]
         if others.contains(where: text.hasPrefix) { return nil }
         let kept = sentences(text).compactMap { sentence -> String? in
             if others.contains(where: sentence.hasPrefix) { return nil }
             var said = sentence
-                .replacing(#/\s*\((?:on the web page|on Linux|on the Linux server|in Docker|web page:|[^()]*\son the web page)(?:[^()]|\([^()]*\))*\)/#, with: "")
+                .replacing(#/\s*\((?:on the web page|in Docker|web page:|[^()]*\son the web page)(?:[^()]|\([^()]*\))*\)/#, with: "")
                 .replacing(#/;\s*web page: [^)]*/#, with: "")
                 .replacing(#/\s*\(Mac\)\s*,?\s*(?:or|and|\/)\s+.*?\(web page\)/#, with: "")
             if said.contains("(web page)") { return nil }
@@ -245,7 +245,7 @@ struct HelpGuide {
             let header = cells(lines[0])
             // The other system's columns go; a table of pictures goes whole.
             let keep = header.indices.filter { i in
-                !["web page", "linux", "docker"].contains { header[i].lowercased().contains($0) }
+                !["web page", "docker"].contains { header[i].lowercased().contains($0) }
             }
             var rows: [Option] = []
             for line in lines.dropFirst(2) {

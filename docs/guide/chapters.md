@@ -64,7 +64,7 @@ status display shows the book, the file it is on and how many headings it has fo
   [Settings → AI Models](settings.md#ai-models-mac). If the book's sound doesn't fit the
   languages the Mac already has, it asks **Which language is the book read in?**. Choose the
   language and **Analyse**.
-- On **Linux** it uses a Whisper model, downloaded in [Settings → Tools](settings.md#tools-web-page).
+- In **Docker** it uses a Whisper model, downloaded in [Settings → Tools](settings.md#tools-web-page).
   Without one, Find Chapters isn't offered, and the page says why.
 
 The book's names are checked before they are used: a number passed over or a count that begins
