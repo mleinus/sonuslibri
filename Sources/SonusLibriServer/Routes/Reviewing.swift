@@ -125,11 +125,13 @@ extension EngineServer {
 
     static let noMac = "Chapters are listened to on your Mac, and it hasn't connected yet. Open SonusLibri on it, with its listening shared."
 
+    private var whyNoListening: String { mac.isWanted ? Self.noMac : Self.noRecogniser }
+
     func findingView() -> FindingView {
         let hearing = engine.chapterHearing
         let offered = ChapterListener.isOffered
         let books = (hearing.current.map { [$0] } ?? []) + hearing.waitingBooks
-        return FindingView(canListen: offered, whyNot: offered ? nil : mac.isWanted ? Self.noMac : Self.noRecogniser, review: engine.booksToReview,
+        return FindingView(canListen: offered, whyNot: offered ? nil : whyNoListening, review: engine.booksToReview,
                            hearing: books.map { .init(book: $0, fraction: hearing.fraction(of: $0), now: hearing.current == $0) },
                            file: hearing.current == nil ? nil : hearing.currentFileName, place: macs.whereHeard,
                            lookingUp: engine.data.books.map(\.id).filter(engine.isLookingUp))
@@ -261,7 +263,7 @@ extension EngineServer {
         }
 
         action(router, "/api/listen") { asked in
-            guard ChapterListener.isOffered else { throw Asked.cannot(Self.noRecogniser) }
+            guard ChapterListener.isOffered else { throw Asked.cannot(asked.server.whyNoListening) }
             let books = try asked.ids("books")
             for id in books {
                 guard !(try asked.book(id)).chapters.isEmpty else { throw Asked.cannot("A book with no audio can't be listened to.") }

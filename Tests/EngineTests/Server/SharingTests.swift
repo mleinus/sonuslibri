@@ -225,6 +225,22 @@ import SonusLibriServer
         }
     }
 
+    /// Nothing here can listen and no Mac has connected: what to do is said, in the page's
+    /// state and when chapters are asked for all the same.
+    @Test func withoutTheMacThePageSaysToOpenIt() async throws {
+        try await Self.withPage { client, server, cookie in
+            _ = try await Self.token(client, cookie)
+            _ = try await client.ask(.put, "/api/access/sharing", cookie: cookie, json: ["listening": true])
+            let state = try await client.ask(.get, "/api/state", cookie: cookie).json
+            let why = try #require((state["finding"] as? [String: Any])?["whyNot"] as? String)
+            #expect(why.contains("Open SonusLibri on it"))
+            let detail = (state["services"] as? [[String: Any]])?.first?["detail"] as? String
+            #expect(detail?.contains("Settings → Services") == true, "where the Mac's switch is: \(detail ?? "nothing")")
+            let refused = try await client.ask(.post, "/api/listen", cookie: cookie, json: ["books": [String]()])
+            #expect(refused.words == why)
+        }
+    }
+
     /// A Mac that comes while this computer is hearing a file: the page says where that file is
     /// heard, not where the next one will be.
     @Test func thePageSaysWhereAFileIsReallyHeard() async throws {
