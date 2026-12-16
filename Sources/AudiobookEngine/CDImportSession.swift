@@ -35,8 +35,14 @@ package final class CDImportSession {
     }
     package private(set) var stereo: Bool?
     package private(set) var checkingChannels = false
-    /// Hearing what a disc the lookup services don't know says at its start (`hearStart`).
+    /// Hearing what a disc the lookup services don't know says at its start (`hearStart`, `hearNumber`).
     package private(set) var listening = false
+    /// The number the disc says it is at its start, when its disc information gives none.
+    private var spokenDisc: Int?
+    /// The number the person chose for the disc in the drive: it comes before any found.
+    private var chosenDisc: Int?
+    /// What is asked while nothing tells the disc's number.
+    @ObservationIgnored private var numberQuestion: String?
     /// The names heard at the disc's start, waiting for the CD sets looked up by the title heard:
     /// a set's spelling of them comes first.
     private var heardNames: HeardOpening?
@@ -155,6 +161,8 @@ package final class CDImportSession {
     }
     package var canImport: Bool {
         cd != nil && toc != nil && tracks.contains { $0.include } && trying == nil && !importing && !findingEditions && !editionUndecided
+            // Its number is being heard.
+            && !(listening && targetBook?.importedDiscs.isEmpty == false)
     }
 
     /// For the status display when nothing runs: the disc in the drive, or the disc to insert next.
@@ -188,6 +196,16 @@ package final class CDImportSession {
         guard let match, let n = match.discNumber else { return nil }
         guard let book else { return n }
         return Self.sameBook(match, book) ? n : nil
+    }
+
+    /// The disc's own number: as chosen, from its information, or from what it says at its start.
+    private func knownDisc(for book: Book?) -> Int? { chosenDisc ?? matchedDisc(for: book) ?? spokenDisc }
+
+    /// Chooses the disc's number by hand (the row of discs, or the number's field).
+    package func choose(disc number: Int) {
+        chosenDisc = number
+        disc = number
+        askNumber()
     }
 
     /// Whether disc information names this book. The book's title may have been changed after
@@ -239,11 +257,11 @@ package final class CDImportSession {
         FileManager.default.fileExists(atPath: doc.audioURL(file).path)
     }
 
-    /// The disc's number is known: from its information, or because the book's discs so far are
-    /// 1, 2, 3… without a gap, so this is the next. Discs going in out of order without numbers
-    /// in their information can't be told apart, so the window asks.
+    /// The disc's number is known: from its information, from what it says at its start, or
+    /// because the book's discs so far are 1, 2, 3… without a gap, so this is the next. Discs
+    /// going in out of order that don't tell their number can't be told apart, so the window asks.
     var discNumberKnown: Bool {
-        if matchedDisc(for: targetBook) != nil { return true }
+        if knownDisc(for: targetBook) != nil { return true }
         guard let book = targetBook else { return true }
         let have = book.importedDiscs.union(doc.reservedDiscs(of: book.id))
         return have.isEmpty || have == Set(1...(have.max() ?? 1))
@@ -261,6 +279,7 @@ package final class CDImportSession {
             errorText = nil
             guard let key = toc?.key else { return }
             doc.data.discChoices[key] = newValue.flatMap { id in matches.first { $0.id == id } }.map(Self.choiceKey) ?? DiscChoice.none
+            askNumber()
         }
     }
 
@@ -294,7 +313,7 @@ package final class CDImportSession {
         cd = nil
         tracks = []
         matches = []; attempts = []; chosen = nil; stereo = nil; toc = nil
-        trying = nil; checkingChannels = false; listening = false; heardNames = nil; errorText = nil
+        trying = nil; checkingChannels = false; listening = false; heardNames = nil; spokenDisc = nil; chosenDisc = nil; errorText = nil
         guard setBook == nil else {
             // The number was the disc's that went: the set's next starts from the lowest missing.
             if let book = targetBook { disc = book.nextDisc(excluding: doc.reservedDiscs(of: book.id)) }
@@ -313,7 +332,7 @@ package final class CDImportSession {
         examination = token
         cd = disc
         tracks = disc?.tracks ?? []
-        matches = []; attempts = []; chosen = nil; stereo = nil; toc = nil; errorText = nil; trying = nil; listening = false
+        matches = []; attempts = []; chosen = nil; stereo = nil; toc = nil; errorText = nil; trying = nil; listening = false; spokenDisc = nil; chosenDisc = nil
         nameTracks()
         guard let disc else { checkingChannels = false; return }
         // The disc's own table is a small file at the top of the disc, readable at once. Until
@@ -387,8 +406,79 @@ package final class CDImportSession {
                DiscMatch.titleKey(match.bookTitle) != editionsFor {
                 findEditions(title: match.bookTitle, author: match.artist)
             }
-            if match == nil { hearStart() }
+            if !hearNumber(), match == nil { hearStart() }
             continueIfReady()
+        }
+    }
+
+    /// Which disc of its book it is, when its information doesn't say: the reader says it at the
+    /// start of each disc of most sets ("Author, title, disc ten"). Without that, the next disc
+    /// could only be taken for the first one missing. False when there is nothing to find out:
+    /// the number is known, the disc is in the library, or no book waits for it.
+    private func hearNumber() -> Bool {
+        guard !music, let book = targetBook, !book.importedDiscs.isEmpty, matchedDisc(for: book) == nil,
+              let toc, let cd, let first = cd.tracks.first else { return false }
+        // A disc in the book already has its number there.
+        if let held = holder(of: toc.key) {
+            if held.book.id == book.id, let number = held.disc { found(number: number) }
+            return false
+        }
+        // With chapters not listened for, the next in order is what there is to go by.
+        guard ChapterListener.isOffered, AppSettings.shared.listenWhileRipping else { askNumber(); return true }
+        let token = examination
+        listening = true
+        Task { [doc] in
+            // Held for continueIfReady(), which can start the rip into the library.
+            defer { withExtendedLifetime(doc) {} }
+            let heard = await Self.startHeard(of: first, of: cd, seconds: SpokenDisc.seconds) {
+                await ChapterListener.startOfDisc($0, name: first.name, bookLanguage: book.metadata.language)
+            }
+            guard examination == token else { return }
+            listening = false
+            if let heard, targetBook?.id == book.id,
+               let number = SpokenDisc.number(in: heard.words, language: heard.language.locale.identifier, count: discCount, title: book.metadata.title) {
+                // A database that takes the disc for another album is wrong when the disc says this
+                // book's title (unless that album was chosen by hand).
+                if let match, !Self.sameBook(match, book), doc.data.discChoices[toc.key] == nil,
+                   SpokenDisc.says(book.metadata.title, in: heard.words) { chosen = nil }
+                found(number: number)
+            }
+            askNumber()
+            continueIfReady()
+        }
+        return true
+    }
+
+    /// The number heard is the disc's, unless the person chose one meanwhile.
+    private func found(number: Int) {
+        spokenDisc = number
+        if chosenDisc == nil { disc = number }
+    }
+
+    /// Asks for the disc's number when nothing tells it, with the next in order as the one to go
+    /// by, and stops asking once something does.
+    private func askNumber() {
+        if !discNumberKnown {
+            // Not while it is still being found out.
+            guard cd != nil, toc != nil, !importing, !music, trying == nil, !listening else { return }
+            numberQuestion = "Is this disc \(disc) of \(bookLabel)? It is the next in order, but nothing says the disc's number. Choose another if it isn't, then Import."
+            errorText = numberQuestion
+        } else if let asked = numberQuestion {
+            numberQuestion = nil
+            if errorText == asked { errorText = nil }
+        }
+    }
+
+    /// What `hear` makes of the first `seconds` of a track, read from the disc for it.
+    private static func startHeard<T>(of track: CDTrack, of cd: AudioCD, seconds: Double, _ hear: (URL) async -> T?) async -> T? {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("sonuslibri-disc-start-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        do {
+            guard let sound = try await Plugins.discReader.start(of: track, of: cd, seconds: seconds, into: folder) else { return nil }
+            return await hear(sound)
+        } catch {
+            Log.note("Hearing the start of the disc: \(String(describing: error))")
+            return nil
         }
     }
 
@@ -404,20 +494,16 @@ package final class CDImportSession {
         Task { [doc] in
             // Held for continueIfReady(), which can start the rip into the library.
             defer { withExtendedLifetime(doc) {} }
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("sonuslibri-disc-start-\(UUID().uuidString)", isDirectory: true)
-            defer { try? FileManager.default.removeItem(at: folder) }
-            var opening: HeardOpening?
-            do {
-                if let sound = try await Plugins.discReader.start(of: first, of: cd, seconds: ChapterListener.startSeconds, into: folder) {
-                    opening = await ChapterListener.openingOfUnknown(sound, name: first.name)
-                }
-            } catch {
-                Log.note("Hearing the start of the disc: \(String(describing: error))")
+            let start = await Self.startHeard(of: first, of: cd, seconds: ChapterListener.startSeconds) {
+                await ChapterListener.startOfUnknown($0, name: first.name)
             }
             guard examination == token else { return }
             listening = false
             // A disc imported meanwhile has taken the form with it.
-            if let opening, setBook == nil { use(opening) }
+            if setBook == nil {
+                if let number = start?.disc { found(number: number) }
+                if let opening = start?.opening { use(opening) }
+            }
             continueIfReady()
         }
     }
@@ -458,7 +544,7 @@ package final class CDImportSession {
                 if discCountText.isEmpty, let count = match.discCount { discCountText = String(count) }
             }
         }
-        if let n = matchedDisc(for: targetBook) { disc = n }
+        if let n = knownDisc(for: targetBook) { disc = n }
         else if old?.discNumber == disc, let book = targetBook { disc = book.nextDisc(excluding: doc.reservedDiscs(of: book.id)) }
         nameTracks()
     }
@@ -510,6 +596,7 @@ package final class CDImportSession {
         // Choosing another book ends the set being imported.
         if let setBook, target != setBook.uuidString { self.setBook = nil }
         fillBookDetails()
+        askNumber()
     }
 
     private func titleChanged() {
@@ -532,7 +619,7 @@ package final class CDImportSession {
                 title = match?.bookTitle ?? ""
                 author = match?.artist ?? ""
                 narrator = chosenEdition?.narrator ?? ""
-                disc = match?.discNumber ?? 1
+                disc = knownDisc(for: nil) ?? 1
                 discCountText = match?.discCount.map(String.init) ?? ""
             }
             return
@@ -542,7 +629,7 @@ package final class CDImportSession {
         author = [book.metadata.author, match?.artist ?? ""].first { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? ""
         narrator = book.metadata.narratedBy.isEmpty ? (chosenEdition?.narrator ?? "") : book.metadata.narratedBy
         // The disc's own number when it is known; otherwise the lowest disc still missing.
-        disc = matchedDisc(for: book) ?? book.nextDisc(excluding: doc.reservedDiscs(of: book.id))
+        disc = knownDisc(for: book) ?? book.nextDisc(excluding: doc.reservedDiscs(of: book.id))
         discCountText = (book.discCount ?? chosenEdition?.discCount ?? match?.discCount).map(String.init) ?? ""
     }
 
@@ -676,7 +763,7 @@ package final class CDImportSession {
         let toGo = setRemaining.isEmpty ? "" : " Still to go: \(CDRip.discList(setRemaining))."
         // Its number in the book is ripping in the other drive: with no number of its own it
         // takes the next free one; otherwise it waits (the drive watcher ejects it).
-        if doc.reservedDiscs(of: targetBook?.id).contains(disc), matchedDisc(for: targetBook) == nil, let book = targetBook {
+        if doc.reservedDiscs(of: targetBook?.id).contains(disc), knownDisc(for: targetBook) == nil, let book = targetBook {
             disc = book.nextDisc(excluding: doc.reservedDiscs(of: book.id))
         }
         if let elsewhere = ripsElsewhere {
@@ -701,6 +788,8 @@ package final class CDImportSession {
                 let name = cd?.ownName ?? ""
                 title = name.isEmpty ? "Unknown CD " + Date().formatted(.dateTime.year().month(.twoDigits).day(.twoDigits).hour().minute()) : name
             }
+            // A disc under the wrong number is worse than one that waits to be told its own.
+            guard discNumberKnown else { askNumber(); return }
             rip()
             return
         }
@@ -719,7 +808,7 @@ package final class CDImportSession {
             return
         }
         guard discNumberKnown else {
-            errorText = "Which disc of \(bookLabel) is this? Its disc information doesn't say: set its number and Import."
+            askNumber()
             doc.requestedSheet = .importCD
             return
         }

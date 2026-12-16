@@ -104,10 +104,10 @@ struct ImportCDView: View {
             }
             LabeledContent("Disc:") {
                 HStack(spacing: 6) {
-                    TextField("", value: $session.disc, format: .number, prompt: Text("1"))
+                    TextField("", value: number, format: .number, prompt: Text("1"))
                         .frame(width: 40)
                         .multilineTextAlignment(.trailing)
-                    Stepper("", value: $session.disc, in: 1...999).labelsHidden()
+                    Stepper("", value: number, in: 1...999).labelsHidden()
                     Text("of").foregroundStyle(.secondaryText)
                     TextField("", text: $session.discCountText, prompt: Text("?"))
                         .frame(width: 40)
@@ -133,6 +133,11 @@ struct ImportCDView: View {
             }
         }
         .formStyle(.columns)
+    }
+
+    /// The disc's number, chosen by hand when it is changed.
+    private var number: Binding<Int> {
+        Binding(get: { session.disc }, set: { if $0 != session.disc { session.choose(disc: $0) } })
     }
 
     /// One line on what was found, or what is missing and how to fill it in.
@@ -313,7 +318,8 @@ struct ImportCDView: View {
         let ripping = doc.reservedDiscs(of: book?.id)
         let now = session.cd == nil ? ripping : ripping.union([session.disc])
         let count = (session.cd == nil ? nil : session.discCount) ?? book?.discCount
-        return DiscDotsRow(dots: DiscDots.row(count: count, done: Array((book?.importedDiscs ?? []).subtracting(now)), now: Array(now)))
+        return DiscDotsRow(dots: DiscDots.row(count: count, done: Array((book?.importedDiscs ?? []).subtracting(now)), now: Array(now)),
+                           choose: session.cd == nil || session.importing || session.working ? nil : { session.choose(disc: $0) })
             .frame(maxWidth: session.cd == nil ? 360 : .infinity)
     }
 

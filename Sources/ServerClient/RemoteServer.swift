@@ -259,6 +259,13 @@ package struct RemoteState: Decodable, Equatable, Sendable {
         /// What the drive is doing, when no disc is in it: a headline and a line under it.
         package var lines: [String]?
 
+        /// Whether a disc of the row can be chosen as the one in the drive: the row is of the
+        /// book the disc goes into, and its import hasn't started.
+        package var canChoose: Bool {
+            guard let session, !session.working, !session.importing else { return false }
+            return set.map { $0.book.uuidString == session.target } ?? true
+        }
+
         /// The row of discs to show: the set's, with the disc in the drive when it is of that
         /// set; without a set, the discs of the book the disc in the drive goes into.
         package var row: [(number: Int, state: DiscDots.State)] {

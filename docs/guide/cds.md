@@ -58,6 +58,17 @@ Each track is a chapter until you [find the real ones](chapters.md#find-chapters
 
 The discs of a set go into one book, as `CD 1`, `CD 2` and so on. Insert them in any order.
 
+SonusLibri finds a disc's number in this order:
+
+1. The disc databases.
+2. What the reader says at the start of the disc ("*title*, disc ten"), in the book's language.
+   This is heard only while [finding chapters for each disc](settings.md#cds) is on.
+3. The order of the set: the first disc still missing.
+
+When some discs are missing in between and only the order is left to go by, SonusLibri suggests that
+disc and waits for you. If it is another one, click its number in the row of discs, or type it in
+**Disc**. Then import.
+
 After the first disc, the next ones rip by themselves when you insert them. Import CD asks only when
 it can't tell where a disc belongs. Turn this off with **Import the next disc of a set as soon as
 it's inserted** in [Settings → CDs](settings.md#cds).
@@ -153,6 +164,8 @@ It can't ask you anything, so it decides by itself:
 - An unknown disc is named "Unknown CD" with the date and time.
 - A book with several CD sets gets no edition.
 - A disc already in the library is ejected with a note.
+- A disc of a set whose number it can't tell stays in the drive. Return to SonusLibri and choose the
+  number in Import CD.
 
 Its menu opens its settings page, ejects the disc, returns to SonusLibri, or quits.
 

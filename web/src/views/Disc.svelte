@@ -25,6 +25,9 @@
   const set = (change: Partial<Record<keyof DiscSession | 'disc' | 'tracks', unknown>>) => ask('session', change)
   const track = (one: DiscTrack, change: Partial<DiscTrack>) => set({ tracks: [{ number: one.number, ...change }] })
 
+  // A disc still to come can be clicked: the one in the drive is that one.
+  const choosing = $derived(!!session && !session.importing && !session.working)
+
   // Importing may want a second yes (a disc that looks already imported, say): the server says so.
   async function start() {
     const answer = await attempt(() => api.post<{ askAgain: boolean; askAgainText: string }>('/api/discs/confirm'))
@@ -43,13 +46,17 @@
   }, () => {})
 </script>
 
-{#snippet discRow(dots: DiscDot[])}
+{#snippet discRow(dots: DiscDot[], choose: boolean)}
   {#if dots.length > 1}
     <ol class="set" aria-label="Discs of the set">
       {#each dots as dot (dot.number)}
-        <li class={dot.state} aria-current={dot.state === 'now' ? 'step' : undefined} aria-label={`Disc ${dot.number}, ${{ done: 'imported', now: 'this one', todo: 'still to come' }[dot.state]}`} title={`Disc ${dot.number}: ${{ done: 'imported', now: 'this one', todo: 'still to come' }[dot.state]}`}>
-          {#if dot.state === 'done'}<Icon name="check" />{:else}{dot.number}{/if}
-        </li>
+        {#if choose && dot.state === 'todo'}
+          <li class="todo"><button aria-label={`The disc in the drive is disc ${dot.number}`} title={`The disc in the drive is disc ${dot.number}`} onclick={() => set({ disc: dot.number })}>{dot.number}</button></li>
+        {:else}
+          <li class={dot.state} aria-current={dot.state === 'now' ? 'step' : undefined} aria-label={`Disc ${dot.number}, ${{ done: 'imported', now: 'this one', todo: 'still to come' }[dot.state]}`} title={`Disc ${dot.number}: ${{ done: 'imported', now: 'this one', todo: 'still to come' }[dot.state]}`}>
+            {#if dot.state === 'done'}<Icon name="check" />{:else}{dot.number}{/if}
+          </li>
+        {/if}
       {/each}
     </ol>
   {/if}
@@ -98,7 +105,7 @@
     {#if discs?.set}
       <section class="panel job">
         <h2>A set is being imported into “{bookOf(discs.set.book)}”</h2>
-        {@render discRow(discDots(discs.set.count, discs.set.done, session && session.target === discs.set.book ? [...discs.set.ripping, session.number] : discs.set.ripping))}
+        {@render discRow(discDots(discs.set.count, discs.set.done, session && session.target === discs.set.book ? [...discs.set.ripping, session.number] : discs.set.ripping), choosing && session?.target === discs.set.book)}
         {#if discs.set.remaining.length}
           <p class="muted">Still to come: {discs.set.remaining.length === 1 ? 'disc' : 'discs'} {discs.set.remaining.join(', ')}. Put in any of them when the drive is free.</p>
         {:else}
@@ -117,7 +124,7 @@
             {counted(included, 'track')}{included < session.tracks.length ? ` of ${session.tracks.length}` : ''}{session.discLabel ? ` · ${session.discLabel}` : ''}.
             {into ? `It goes into “${into.title || 'Untitled'}”.` : 'It becomes a new book.'}
           </p>
-          {#if discs?.set?.book !== session.target}{@render discRow(sessionDots(session))}{/if}
+          {#if discs?.set?.book !== session.target}{@render discRow(sessionDots(session), choosing)}{/if}
           {#if session.working}<p class="state now small" role="status"><Icon name="search" />{session.trying ? `Asking ${session.trying}…` : 'Looking the disc up…'}</p>{/if}
           {#if session.error}<p class="state bad small" role="alert"><Icon name="alert" />{session.error}</p>{/if}
           <p class="row">

@@ -238,16 +238,35 @@ nonisolated package enum ChapterListener {
     /// begins, in the language its words are heard to be in. Nil when it names no title or
     /// reader (an author alone may be a story's first words taken for a name: "Hän sanoi…"),
     /// no language fits, or nothing listens.
-    package static func openingOfUnknown(_ url: URL, name: String) async -> HeardOpening? {
+    /// With it, the number of the disc, when it says one.
+    package static func startOfUnknown(_ url: URL, name: String) async -> (opening: HeardOpening?, disc: Int?)? {
+        guard let start = await wordsOfUnknown(url, name: name, seconds: startSeconds) else { return nil }
+        return (named(heard(start.words, language: start.language).opening),
+                SpokenDisc.number(in: start.words.filter { $0.start < SpokenDisc.seconds }, language: start.language.locale.identifier, count: nil))
+    }
+
+    /// The words at the start of a disc of a book in `bookLanguage`: heard in that language when
+    /// there is a model for it, else in the one they are heard to be in.
+    package static func startOfDisc(_ url: URL, name: String, bookLanguage: String?) async -> (words: [HeardWord], language: Language)? {
+        let installed = installedLanguages(in: await languages())
+        if let code = BookLanguage.code(from: bookLanguage),
+           let language = installed.first(where: { $0.locale.language.languageCode?.identifier == code }),
+           let words = try? await transcribe(url, name: name, locale: language.locale, range: (0, SpokenDisc.seconds), onHeard: { _ in }) {
+            return (words, language)
+        }
+        return await wordsOfUnknown(url, name: name, seconds: SpokenDisc.seconds)
+    }
+
+    /// The words of a recording's first `seconds`, and the language they are heard to be in.
+    private static func wordsOfUnknown(_ url: URL, name: String, seconds: Double) async -> (words: [HeardWord], language: Language)? {
         let candidates = installedLanguages(in: await languages())
         guard !candidates.isEmpty else { return nil }
-        let range = (start: 0.0, seconds: startSeconds)
+        let range = (start: 0.0, seconds: seconds)
         // A recogniser that tells the language itself hears it once.
         if candidates.count > 1, let recogniser,
            let own = try? await recogniser.wordsInItsOwnLanguage(in: url, name: name, range: range) {
             let code = Locale(identifier: own.language).language.languageCode?.identifier
-            guard let language = candidates.first(where: { $0.locale.language.languageCode?.identifier == code }) else { return nil }
-            return named(heard(own.words, language: language).opening)
+            return candidates.first { $0.locale.language.languageCode?.identifier == code }.map { (own.words, $0) }
         }
         // Else it is heard in each language, and the words that read as theirs are kept.
         var fits: [(Language, LanguageFit?)] = []
@@ -261,7 +280,7 @@ nonisolated package enum ChapterListener {
             fits.append((language, words.map { fit($0, to: language) }))
         }
         guard let language = told(by: fits), let words = said[language.id] else { return nil }
-        return named(heard(words, language: language).opening)
+        return (words, language)
     }
 
     private static func named(_ opening: HeardOpening?) -> HeardOpening? {
