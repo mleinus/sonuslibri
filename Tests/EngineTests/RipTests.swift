@@ -163,6 +163,29 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// The CD set's series is the book's from its first disc on, as its year and genres are.
+    @Test func aRippedBookGetsItsSetsSeries() async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = engine.cdImport
+        var set = BookResult(id: "set-lantern", source: "Fake Catalogue", title: "The Lantern Road", author: "Ada Marsh", narrator: "Colin Avery",
+                             year: 2010, genres: ["Crime"], description: "", copyright: "", series: "The Lantern Keeper", seriesNumber: "2")
+        set.discCount = 9
+        FakeCatalogue.shared.cdSets = [set]
+        defer { FakeCatalogue.shared.cdSets = []; session.endSet(); FakeDiscReader.shared.removeAll() }
+        let examined = await ChapterListener.with(recogniser: nil) { await Self.examine(session, tracks: 2, table: 171) }
+        #expect(examined)
+        session.title = "The Lantern Road"
+        session.findEditions()
+        #expect(await FakePlatform.wait { session.chosenEdition != nil })
+        session.confirm()
+        #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && engine.data.books.contains { $0.importedDiscs == [1] } })
+        let book = try #require(engine.data.books.first { $0.importedDiscs == [1] })
+        #expect(book.metadata.year == 2010 && book.metadata.seriesLine == "The Lantern Keeper, Book 2", "got “\(book.metadata.seriesLine)”")
+        #expect(book.metadata.detailSources?[BookField.series.rawValue]?.source == "Fake Catalogue")
+        engine.closeLibrary()
+    }
+
     /// Puts a disc in and waits until the session has worked it out.
     static func examine(_ session: CDImportSession, tracks: Int, table: Int) async -> Bool {
         let disc = FakeDiscReader.shared.insert(tracks: tracks, table: table)

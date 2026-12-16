@@ -24,7 +24,7 @@ On the Mac, the window has:
 | **Drive** | This Mac's drive or [the server's](#a-drive-on-another-computer-mac) |
 | **Disc information** | Which database answer names the disc. Choose **Don't Use Disc Information** to type it yourself |
 | **Disc** *n* **of** *N* | The disc's number and the size of the set. Leave the second box empty if you don't know it; SonusLibri then can't ask for the rest |
-| **Edition** | The CD set you have. It fills in the number of discs, the reader and the cover |
+| **Edition** | The CD set you have. It fills in the number of discs, the reader, the series and the cover |
 | **Add to** | A new book, or one already in the library |
 | **Find CD Sets** | Looks the title up when the disc isn't recognised |
 

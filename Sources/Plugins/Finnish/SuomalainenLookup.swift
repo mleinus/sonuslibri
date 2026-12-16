@@ -129,7 +129,7 @@ package enum SuomalainenLookup {
 
     /// A Finna CD set with what the shop adds: the shop's cover when it is at least 500 px and
     /// larger than the library's (or the library has none, or its size is unknown), and the
-    /// publisher's description and genres when the library has none.
+    /// publisher's description, genres, reader and series when the library has none.
     package static func complete(_ edition: BookResult, with shop: BookResult?) -> BookResult {
         guard let shop else { return edition }
         var improved = edition
@@ -145,6 +145,10 @@ package enum SuomalainenLookup {
         if improved.description.isEmpty, !shop.description.isEmpty { improved.description = shop.description; improved.borrowed[.description] = source }
         if improved.genres.isEmpty, !shop.genres.isEmpty { improved.genres = shop.genres; improved.borrowed[.genres] = source }
         if improved.narrator == nil, let reader = shop.narrator { improved.narrator = reader; improved.borrowed[.narrator] = source }
+        if improved.series == nil, let series = shop.series {
+            (improved.series, improved.seriesNumber, improved.seriesTotal) = (series, shop.seriesNumber, shop.seriesTotal)
+            improved.borrowed[.series] = source
+        }
         return improved
     }
 }
