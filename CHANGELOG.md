@@ -3,6 +3,19 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.6 (19)
+
+### New
+
+- **Chapters are found in many more languages.** Find Chapters knew "Chapter three" in some
+  thirty languages, but "Third chapter" in eleven, and past the twelfth only in English and
+  Finnish. It now also knows headings such as "Rozdział pierwszy", "Třetí kapitola", "Глава
+  двадцать первая", "Harmadik fejezet" and "Birinci bölüm", up to the 99th in most languages,
+  more words for a part, and more names for a prologue, foreword or afterword. The
+  [guide](docs/guide/chapters.md#find-chapters) lists the languages. A book in one of them
+  analysed before is analysed again when you next use Find Chapters on it; English and Finnish
+  ones aren't.
+
 ## 1.5 (18)
 
 ### Fixes

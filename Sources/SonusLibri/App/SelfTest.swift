@@ -4307,6 +4307,9 @@ enum SelfTest {
         }
         expect(timed(credits(pauseAfter: 4.08)) == ["Luku 1"] && timed(credits(pauseAfter: 0.6)).isEmpty,
                "listening: a number between a lesser pause and a long one is a heading (got \(timed(credits(pauseAfter: 4.08))), \(timed(credits(pauseAfter: 0.6))))")
+        expect(titles("Rozdział dwudziesty pierwszy | Padał deszcz.", "pl_PL") == ["Rozdział 21"]
+               && titles("Третья глава | Шёл дождь.", "ru_RU") == ["3. глава"],
+               "listening: ordinals are read in the book's language")
         expect(titles("Kapitel drei | Es war kalt.", "de_DE") == ["Kapitel 3"] && titles("Chapter IV | The storm.") == ["Chapter 4"],
                "listening: German spelled-out numbers and Roman numerals")
         expect(titles("Part two | Chapter seven | The city was quiet.") == ["Part 2, Chapter 7"],
