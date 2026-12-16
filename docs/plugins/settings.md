@@ -35,17 +35,16 @@ var settings: [PluginSetting] {
 | `.bookInfo` | Metadata | the catalogues first, each with its switch |
 | `.cds` | CDs | a block per plugin, under the CD settings |
 
-A plugin without settings still has its switch in its tab. Some features also list their
-plugins where it makes sense: Output has a switch per `OutputTarget` where made audiobooks go,
-Metadata → Take each detail from offers each catalogue that `offers` the detail, Fetch
-Metadata's catalogue menu chooses which ones a search asks, and CDs → Read discs with appears
-when more than one `DiscReader` is on.
+A plugin without settings still has its switch. Some plugins are also listed elsewhere:
+
+- each catalogue under **Metadata → Take each detail from**, for the details it `offers`, and in Fetch
+  Metadata's catalogue menu;
+- each `DiscReader` under **CDs → Read discs with**, when more than one is on.
 
 ## Storing
 
-Values are in the user's preferences (`UserDefaults`) as `plugin.<id>.<key>`. A setting that
-existed before it was a plugin setting names its old key with `storageKey:`, so nothing set
-before is lost:
+Values are stored as `plugin.<id>.<key>`: in `UserDefaults` on the Mac, in the settings file in Docker. To
+keep a value stored under an older key, name that key with `storageKey:`:
 
 ```swift
 PluginSetting(key: "services", title: "Lookup services", kind: .custom, storageKey: "discServices")

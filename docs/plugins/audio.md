@@ -9,10 +9,12 @@ protocol AudioSource: AudiobookPlugin {
 }
 ```
 
-Each source that is on is a menu item in the Audiobook menu. Choosing it calls `audioFiles()`;
-the files are added as if dropped: into the open book, or as a new book. Return local files
-in order; download first if they are remote, into the temporary folder. Throw an error that
-says what to do ("Music isn't open. Open Music, select some tracks, and try again.").
+Each source that is on has an item in the Audiobook menu. Choosing it calls `audioFiles()`, and the files
+are added as if dropped: into the open book, or as a new book.
+
+- Return local files, in order. Download remote ones into the temporary folder first.
+- Throw an error that says what to do ("Music isn't open. Open Music, select some tracks, and try
+  again.").
 
 Built in: `MusicSelectionSource`, the tracks selected in the Music app (`MacPlugins`, as it
 uses Apple Events). Its menu item has ⌥⌘M, and the toolbar's Add Music button shows while it
@@ -30,12 +32,9 @@ protocol OutputTarget: AudiobookPlugin {
 }
 ```
 
-After an audiobook is created, each target that is on and takes the format gets the book's
-finished files (one call per book, parts in order) and its details. Targets run one after
-another, after the files are in their final place. An error is shown in an alert naming the
-target; the files stay where they are.
-
-Settings → Output → After creating has a switch per target.
+Once a book's files are in their final place, each target that is on and takes the format is called with
+them (one call per book, parts in order) and the book's details. Targets run one after another. An error is
+shown in an alert naming the target; the files stay where they are.
 
 Built in: Send to Books (`MacPlugins`), and the Audiobookshelf service (`HomeServerTarget` in
 `ServerPlugins`, portable; Settings → Services). Audiobookshelf gets each book uploaded

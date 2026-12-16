@@ -7,7 +7,8 @@ Three kinds take part in importing a CD, in this order:
 3. The disc is ripped: the reader gives each track as a file, the audio engine encodes it.
 4. **`RipChecker`s** look the ripped tracks over; their problems are shown with the finished disc.
 
-(`EditionFinder`s, which find the book's CD sets, are on the [Books](books.md) page.)
+`EditionFinder`s, which find the book's CD sets, are on the [Books](books.md#editionfinder-a-books-cd-sets)
+page.
 
 ## DiscReader
 
@@ -101,7 +102,7 @@ Built in (module `CDPlugins`):
   read, at the drive's read offset, and compares them with accuraterip.com. The offset is the one
   remembered for the drive, else AccurateRip's list of drives, else worked out from the disc
   (every offset within ±5 sectors is tried on a middle track; each follows from the one before
-  in constant time). Tested against a real disc (an audiobook's CD 1, drive offset +667).
+  in constant time).
 - `CarefulDiscReader` (above) reports its unstable spots.
 - `CTDBCheck` compares the whole disc's and each track's CRC with the CUETools database at
   every offset within ±5,879 frames, and repairs differing tracks from the database's parity

@@ -1,7 +1,7 @@
 # Speech
 
-Hearing words in a book: what Find Chapters by Listening, the title heard at a book's start
-and the language guessed from sound are built on.
+Find Chapters, the title heard at a book's start and the language told from the sound all use a speech
+recogniser.
 
 ## The kind: `SpeechRecogniser`
 
@@ -34,39 +34,26 @@ package protocol SpeechRecogniser: AudiobookPlugin {
   (`-l auto` for whisper-cli); a model that hears English only doesn't.
 - Stopping is the task being cancelled.
 
-Everything that listens is offered only while a recogniser is on. With none, those buttons
-and settings aren't shown.
+The Mac app uses the system's recogniser (`MacSpeech`) or a Whisper model (`MacWhisper`). The Docker version
+has the three plugins below (`Sources/PlatformTools/Speech`) and uses the first that is on and ready
+(`SpeechPlugins.ready`). With no recogniser on, the features that listen aren't offered.
 
-The Mac app uses the system's own recogniser (`MacSpeech`), or a Whisper model chosen in
-Settings → AI Models (`MacWhisper`, heard with whisper.cpp's framework inside the app).
-Linux and Windows have none built in, so the program brings three plugins and the person
-brings the model (`Sources/PlatformTools/Speech`). The first that is switched on and ready is
-used (`SpeechPlugins.ready`).
+Both Whisper plugins time each word by the model's attention (whisper.cpp's DTW times, `-dtw` for
+whisper-cli). The times the model writes itself stretch a sentence's last word over the pause after it, and
+headings are found by those pauses. A model whose size isn't in its file name is timed as it times itself.
 
-Both Whisper plugins time each word by the model's attention (whisper.cpp's DTW times,
-`-dtw` for whisper-cli), not by the times the model writes, which run a sentence's last word
-on over the pause after it. Headings are found by those pauses. A model whose size isn't in
-its file name is timed as it times itself. `SpeechModels` (Core) lists the known models and
-the languages each hears; Settings → AI Models on the Mac shows them before a model is
-downloaded.
+`SpeechModels` (Core) lists the known models and the languages each hears.
 
 ## Whisper
 
-Runs `whisper-cli` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) on this
-computer. Nothing is sent anywhere. The Docker image includes the program; elsewhere install
-whisper.cpp, or say where `whisper-cli` is in Settings.
+Runs `whisper-cli` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) on the server. Nothing is sent
+anywhere. The Docker image includes the program. Elsewhere, install whisper.cpp, or say where `whisper-cli` is
+in Settings.
 
-It needs a model: a `ggml-….bin` file in the models folder (`/models` in Docker; a setting
-elsewhere, or the `SONUSLIBRI_MODELS` environment variable). It is ready as soon as one is
-there. Two ways to get one:
-
-- **Get a model** in Settings lists a few known models with their sizes. Picking one fetches
-  it into the folder. Nothing is fetched unless you pick it.
-- Put any whisper.cpp model file in the folder yourself.
-
-With several models in the folder, Settings lets you pick. A model whose name ends in `.en`
-hears English only. Bigger models hear better and take longer; for Finnish and other smaller
-languages, Large v3 Turbo (compact) is the one to start with.
+It needs a model: a `ggml-….bin` file in the models folder (`/models` in Docker; elsewhere a setting, or the
+`SONUSLIBRI_MODELS` environment variable). Download one in **Settings → Tools**, or put any whisper.cpp model
+file there yourself. A model whose name ends in `.en` hears English only. See
+[Whisper models](../guide/chapters.md#whisper-models) for which to choose.
 
 In Docker, keep the folder outside the container so models survive an update:
 

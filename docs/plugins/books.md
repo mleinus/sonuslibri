@@ -39,18 +39,15 @@ the address Audible's own apps use, without an account: `/1.0/catalog/products` 
 description, covers at 500 and 2400 pixels) and `/1.0/content/<Audible ID>/metadata` for a
 book's chapter names and times.
 
-- **Unofficial, so off by default** (`onByDefault = false`). Audible doesn't document the
-  address or offer it to other programs, and its conditions of use (22 January 2025) leave
-  collecting its listings and using data-gathering tools out of what they allow. The plugin
-  asks only when the person searches or picks a book, never in the background, and its
-  description in Settings says it may stop working.
+- **Unofficial.** Audible doesn't document the address or offer it to other programs, and its conditions
+  of use (22 January 2025) leave collecting its listings and using data-gathering tools out of what they
+  allow. Its description in Settings says it may stop working.
 - **One store per search**, chosen in Settings → Metadata ("Audible store:", the United States
-  to begin with). Each store has a catalogue of its own. Audible has no Finnish store: searches
-  for Finnish titles found translations only, so Finna and the bookshop remain the catalogues
-  for Finnish books.
+  to begin with). Each store has a catalogue of its own. There is no Finnish store, so Finna and the
+  bookshop are the catalogues for Finnish books.
 - A result's `id` holds its store and Audible ID (`audible-us-B0Q4N7XW2K`); `details` and
-  `chapters` read them from it, so `BookResult` needed nothing new. An Audible book is one
-  recording, added by `details` with its chapter count.
+  `chapters` read them from it. An Audible book is one recording, added by `details` with its chapter
+  count.
 - A book is listed under every series it belongs to; the one it has a number in is taken
   ("The Tidewright Cycle", 1, not "The Ninefold"). Translators and editors listed among the
   authors ("… - translator") are left out, as are podcasts. Chapters inside parts are one
@@ -104,6 +101,5 @@ protocol CoverProvider: AudiobookPlugin {
 
 Built in: AudioSilo, Audible and Apple Books (audiobook covers, 1200–2400 px), Open Library (by ISBN and
 print editions), Finna (by ISBN, leaving out its "picture coming" placeholder), Suomalainen
-Kirjakauppa (audiobook and print covers, up to 1600 px). An Amazon, Storytel or Google Books
-cover plugin would be another `CoverProvider`.
+Kirjakauppa (audiobook and print covers, up to 1600 px).
 

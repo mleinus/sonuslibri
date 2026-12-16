@@ -1,8 +1,7 @@
 # Writing your own plugin
 
-Plugins are Swift, compiled into the program: there is nothing to install at run time. A
-plugin is a small value that says who it is and answers one or more of the program's
-questions. The questions are its **kinds**:
+A plugin is a Swift value, compiled into the program, that answers one or more of the program's questions.
+The questions are its **kinds**:
 
 | Kind | The program asks it… | For example |
 |---|---|---|
@@ -17,7 +16,7 @@ questions. The questions are its **kinds**:
 | `BookTool` | to change a book | Number Chapters |
 | `SpeechRecogniser` | for the words spoken in a file, with their times | Whisper |
 
-### Steps
+## Steps
 
 1. **Pick the kind** from the table, and read its page in the
    [plugin reference](README.md).
@@ -36,11 +35,11 @@ questions. The questions are its **kinds**:
    `LinuxPlatform.plugins` in `Sources/LinuxProgram/LinuxPlatform.swift` for the Docker version.
 6. **Build and test**: `make app` for the Mac, `make test-linux` for the portable modules.
 
-### An example: a book tool
+## An example: a book tool
 
-This one is in `Sources/Plugins/Examples/ExamplePlugins.swift`, built and tested with the
-package (shown here with an author of its own). It adds **Audiobook → Book Tools → Number Chapters**, with three settings under
-General, and its change is one step of Undo.
+This plugin adds **Audiobook → Book Tools → Number Chapters**, which names a book's chapters "Chapter 1",
+"Chapter 2" and so on. It has three settings under General. The full file is
+`Sources/Plugins/Examples/ExamplePlugins.swift`.
 
 ```swift
 struct NumberChaptersTool: BookTool {
@@ -74,11 +73,18 @@ struct NumberChaptersTool: BookTool {
 }
 ```
 
-The other two examples are an `OutputTarget` (Chapter List File: writes each made file's
-chapters into a text file beside it) and a `BookInfoProvider` (My Book List: Fetch Metadata
-also searches a JSON file of books you keep yourself).
+How it works:
 
-### Rules of the road
+- `settings` declares the three settings. The app draws them, and `stored` reads what was chosen.
+- `apply` gets a copy of the book, changes only the chapter names, and returns it.
+- The app puts the changed book in place as one change, so Undo works by itself.
+
+The same file has two more examples:
+
+- **Chapter List File**, an `OutputTarget`, writes each made file's chapters into a text file beside it.
+- **My Book List**, a `BookInfoProvider`, lets Fetch Metadata search a JSON file of your own books.
+
+## Rules
 
 - **Send only what is needed**, with a timeout: the search words, a disc ID. Say in `about`
   what is sent where.
@@ -87,4 +93,4 @@ also searches a JSON file of books you keep yourself).
   message ready to show.
 - **Settings belong to the plugin**: declare them, don't add them to the program's own.
 
-The full reference, with every kind's interface: [Writing plugins](README.md). For what a plugin is to the person using it, see [Add-ons](../guide/addons.md).
+Every kind's interface is in the [plugin reference](README.md).

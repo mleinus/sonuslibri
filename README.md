@@ -25,27 +25,22 @@ The name is Latin: *sonus*, sound, and *libri*, of the book.
 
 ## What it does
 
-- **Finds the chapters by listening.** Uses speech recognition models to detect chapters on your own Mac or server.
-  Supports multiple languages, but the speech models hear some languages better than others, so
-  your mileage may vary.
-- **Rips whole CD sets into one book.** Discs go in in any order. Each one is recognised,
-  ripped and ejected, and the next starts by itself when you put it in. Chapters are detected
-  while the next disc is being read.
-- **Uses a CD drive in another computer.** If your Mac has no drive, the Mac app can rip with
-  the one in your Docker server and bring the book over, or leave it in the server's library.
-- **Checks that a disc was read right.** Each rip is compared with other people's rips of the
-  same disc in AccurateRip and the CUETools database. Doubtful spots are read again, small
-  errors can be repaired, and a short report says which tracks to listen to.
-- **Recognises the book.** Title, author, reader, series, description and cover come from
-  AudioSilo, Audible, Apple Books, Open Library, Finna and others. When no database knows a
-  disc, SonusLibri listens to how it begins.
-- **Works on audio files too.** Add MP3, M4A, FLAC or other files and they go through the same
-  steps: recognise the book, find its chapters, review, create.
+- **Finds the chapters by listening.** Speech recognition on your own Mac or server detects the
+  spoken chapter headings. It supports multiple languages, but the speech models hear some
+  better than others.
+- **Rips whole CD sets into one book.** Insert the discs in any order. Each one is recognised,
+  ripped and ejected, and the next starts by itself when you insert it.
+- **Uses a CD drive in another computer.** A Mac without a drive can rip with the one in your
+  Docker server.
+- **Checks every rip** against AccurateRip and the CUETools database. Small errors can be
+  repaired, and a short report names the tracks to listen to.
+- **Recognises the book.** Details and cover come from AudioSilo, Audible, Apple Books, Open
+  Library, Finna and others. When no database knows a disc, SonusLibri listens to how it begins.
+- **Works with audio files too**: MP3, M4A, FLAC and others.
 - **Makes the audiobook the way you want it.** Keep the sound as it is or choose a quality,
-  even out the volume between discs, and split a very long book into parts.
-- **Sends it to Audiobookshelf**, or on the Mac to Apple Books, when it is ready.
-- **Can be extended.** Disc readers, rip checks, catalogues, covers and more are
-  [plugins](docs/plugins/README.md), and you can write your own.
+  level the volume between discs, and split long books into parts.
+- **Sends it to Audiobookshelf**, or on the Mac to Apple Books.
+- **Can be extended** with [plugins](docs/plugins/README.md) of your own.
 
 Missing your language or a book catalogue from your country?
 [Open an issue](https://github.com/mleinus/sonuslibri/issues/new) and tell us which.
@@ -62,18 +57,17 @@ Needs macOS 26 on a Mac with Apple silicon.
 
 1. Download `SonusLibri.zip` from the [latest release](https://github.com/mleinus/sonuslibri/releases), unzip it and move
    SonusLibri to Applications.
-2. Open it. The app isn't signed by Apple, so macOS says it can't check it for malicious
-   software. Close the warning.
-3. Open **System Settings → Privacy & Security**, scroll down to the line about SonusLibri,
-   click **Open Anyway** and confirm. This is needed once for each version you download.
+2. Open it. macOS warns that it can't check the app, because it isn't signed by Apple. Close
+   the warning.
+3. In **System Settings → Privacy & Security**, click **Open Anyway** beside SonusLibri and
+   confirm. You do this once for each version you download.
 
 If you would rather not do that, [build it yourself](#build-it-yourself).
 
 ### Unraid or Docker
 
-Needs an Intel/AMD (x86-64) computer that runs Docker. A CD drive in it is optional. The
-[installation guide](docs/setup-docker.md) goes through Unraid, plain Docker and Docker
-Compose step by step.
+Needs an Intel/AMD (x86-64) computer that runs Docker. A CD drive is optional. Follow the
+[installation guide](docs/setup-docker.md) for Unraid, plain Docker or Docker Compose.
 
 ## Build it yourself
 

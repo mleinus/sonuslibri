@@ -1,56 +1,49 @@
 # SonusLibri user guide
 
-SonusLibri turns audiobook CDs and audio files into audiobooks: one `.m4b` file (or a few,
-for long books) with chapters, a cover and the book's details, ready for Apple Books,
-Audiobookshelf, BookPlayer and other players.
+SonusLibri turns audiobook CDs and audio files into `.m4b` audiobooks with chapters, a cover and
+the book's details.
 
 ![The library on the Mac](images/mac-library.png)
 
 ## Mac app or Docker
 
-SonusLibri comes in two forms that share one engine:
-
 | | Mac app | Docker |
 |---|---|---|
 | Used from | its own window | a web browser, from any computer at home |
 | Installed | `SonusLibri.app`, copied to Applications | [Docker or Unraid](../setup-docker.md) |
-| Hears chapter headings with | the Mac's own speech recognition, or Whisper (whisper.cpp) | Whisper (whisper.cpp), with a speech model you download in Settings |
+| Hears chapter headings with | the Mac's speech recognition, or Whisper | Whisper, with a model you download in Settings |
 | Reads and makes audio with | macOS (AVFoundation) | FFmpeg |
 
-Everything else works the same way, and where the two look different this guide shows both.
+Both share one engine. Where they differ, this guide says so.
 
 ## From disc or files to an audiobook
 
-1. **Bring the audio in.** [Import a CD](cds.md), or [add files](adding-and-reviewing.md).
-   The audio goes into the library, where you work on it.
-2. **Let it be prepared.** A book added from files is analysed in the background: its opening
-   is heard to recognise the book, then the whole book for its chapters. Nothing is filled in
-   until you look at it in **[Review](adding-and-reviewing.md#review)**.
-3. **Put the chapters right.** [Find them by listening or from a
-   catalogue](chapters.md) (on the Mac, also from pauses), and rename, join or split them.
-4. **Fill in the details.** Title, author, reader, series, cover: by hand, or with
-   **[Fetch Metadata](metadata.md)**.
-5. **Make the audiobook.** **[Create Audiobook](making-audiobooks.md)** writes it into your
-   audiobooks folder, named as Settings says, in as many files as its length needs.
-6. **Send it on**, if you like: to Audiobookshelf or another [service](making-audiobooks.md#send-to-server).
+1. **Bring the audio in.** [Import a CD](cds.md#import-cd) or
+   [add files](adding-and-reviewing.md#add-files).
+2. **Wait while the book is analysed.** SonusLibri listens for the title and the chapters in the
+   background.
+3. **Review what was found.** Nothing is filled in until you accept it in
+   [Review](adding-and-reviewing.md#review).
+4. **Correct the rest.** Edit the [chapters](chapters.md#editing-chapters), and type the details
+   or use [Fetch Metadata](metadata.md#fetch-metadata).
+5. **[Create the audiobook](making-audiobooks.md#create-audiobook).** It is written to your
+   audiobooks folder.
+6. **Send it on**, if you like, to [Audiobookshelf](making-audiobooks.md#send-to-server).
 
-The **To Do** lists in the sidebar keep track of what each book still needs (see
-[The library](library.md#the-to-do-lists)).
+The [To Do lists](library.md#the-to-do-lists) in the sidebar show what each book still needs.
 
 ## Pages
 
 | Page | What it covers |
 |---|---|
-| [The library](library.md) | The window, the sidebar and its To Do lists, cards and the list, the book panel, the player, removing books and undo |
-| [Adding books, Review and Check Library](adding-and-reviewing.md) | Adding files and made audiobooks, how added books are prepared, Review, Check Library |
-| [Chapters](chapters.md) | Editing chapters, finding them by listening or from pauses, fetching them from a catalogue |
+| [The library](library.md) | The window, the book panel, the player, removing books, undo |
+| [Adding books, Review and Check Library](adding-and-reviewing.md) | Adding files, reviewing what was found, checking the library |
+| [CDs](cds.md) | Importing discs and sets, rip checks, a drive on another computer |
+| [Chapters](chapters.md) | Finding, editing, fetching and naming chapters |
 | [Metadata and covers](metadata.md) | Fetch Metadata, the catalogues, covers |
-| [CDs](cds.md) | Importing discs and sets of discs, how ripping works, rip checks, a drive on another computer |
-| [Making audiobooks](making-audiobooks.md) | Audiobook Options, quality, when audio is encoded again, how books are split into files and why, the queue, sending |
-| [Settings](settings.md) | Every Settings tab |
-| [Keyboard and right-click](shortcuts.md) | Keyboard shortcuts and context menus, Mac and web |
-| [Troubleshooting](troubleshooting.md) | What the program's error messages and warnings mean, and what to do, for the Mac app and the web page |
-| [Add-ons](addons.md) | Plugins: what they are and how to write your own |
-| [What SonusLibri uses](software.md) | Outside packages, Apple's built-in features, and the services it asks |
-
-Installing the Docker version: [Unraid or Docker](../setup-docker.md). Something not working: [Troubleshooting](troubleshooting.md).
+| [Making audiobooks](making-audiobooks.md) | Quality, long books, the queue, sending |
+| [Settings](settings.md) | Every setting |
+| [Keyboard and right-click](shortcuts.md) | Shortcuts and menus |
+| [Troubleshooting](troubleshooting.md) | Messages, what they mean and what to do |
+| [Add-ons](addons.md) | Switching plugins on and off |
+| [What SonusLibri uses](software.md) | Software inside it, and the services it asks |
