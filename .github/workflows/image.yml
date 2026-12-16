@@ -36,7 +36,11 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # The builder in the machine's own Docker: nothing to fetch from Docker Hub, which has
+      # refused GitHub's machines.
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          driver: docker
 
       # Built and loaded here first, so a broken image is never pushed. No layer cache is kept:
       # GitHub drops a cache unused for 7 days, and releases are further apart than that, while
@@ -45,6 +49,10 @@ jobs:
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
+          # The Dockerfile's own base images, from Amazon's copy of them.
+          build-contexts: |
+            swift:6.2=docker-image://public.ecr.aws/docker/library/swift:6.2
+            debian:trixie-slim=docker-image://public.ecr.aws/docker/library/debian:trixie-slim
           platforms: linux/${{ matrix.arch }}
           load: true
           provenance: false
@@ -74,6 +82,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          driver: docker
 
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
