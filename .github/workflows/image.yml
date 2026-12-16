@@ -61,5 +61,17 @@ jobs:
           docker exec try sonuslibri tools
           docker logs try
 
+      # Docker pushes a bare OCI manifest. Unraid's update check asks only for an index (or
+      # Docker's older kinds), gets a 404 for a bare one and shows the version as "not
+      # available". imagetools puts the pushed image in an index, as it is.
       - name: Publish edge
-        run: docker push "$IMAGE:edge"
+        run: |
+          docker push "$IMAGE:edge"
+          docker buildx imagetools create --tag "$IMAGE:edge" "$IMAGE:edge"
+
+      - name: Unraid's update check finds it
+        run: |
+          token="$(curl -fsS "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull" | jq -r .token)"
+          curl -fsSI --retry 5 --retry-all-errors -H "Authorization: Bearer $token" \
+            -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json,application/vnd.oci.image.index.v1+json' \
+            "https://ghcr.io/v2/${IMAGE#ghcr.io/}/manifests/edge" | grep -i '^docker-content-digest:'
