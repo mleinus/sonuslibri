@@ -84,14 +84,14 @@ import AudiobookEngine
         // A recogniser that must be told the language hears the start in each, and the words
         // that read as their language give the opening.
         let told = FakeRecogniser(words: spoken(opening))
-        let heard = await ChapterListener.with(recogniser: told) { await ChapterListener.openingOfUnknown(file, name: "01") }
+        let heard = await ChapterListener.with(recogniser: told) { await ChapterListener.startOfUnknown(file, name: "01")?.opening }
         #expect(heard?.title == "Save the Goose Girl" && heard?.narrators == ["Colin Avery"])
         #expect(told.asked.all == ["0+60", "0+60"])
         // A story that begins at once names nothing, though its first words read like a name.
         let quiet = FakeRecogniser(words: spoken("Hän sanoi että se oli niin kuin aina ennen ja me olimme siellä kun he tulivat sitten kotiin mutta ei vielä"))
-        let none = await ChapterListener.with(recogniser: quiet) { await ChapterListener.openingOfUnknown(file, name: "01") }
+        let none = await ChapterListener.with(recogniser: quiet) { await ChapterListener.startOfUnknown(file, name: "01")?.opening }
         #expect(none == nil, "got \(String(describing: none)) from \(quiet.asked.all)")
-        #expect(await ChapterListener.with(recogniser: nil) { await ChapterListener.openingOfUnknown(file, name: "01") } == nil)
+        #expect(await ChapterListener.with(recogniser: nil) { await ChapterListener.startOfUnknown(file, name: "01")?.opening } == nil)
     }
 
     @Test func wordsAreReportedInBookTimeWhileChaptersAreLookedFor() async throws {

@@ -3,31 +3,58 @@ import AudiobookCore
 import ServerClient
 
 /// One dot for each disc of a set: a check on green for those in the book, the accent on the
-/// one in the drive or being read, a plain number on those still to come.
+/// one in the drive or being read, a plain number on those still to come. With `choose`, a disc
+/// still to come is a button that says the disc in the drive is that one.
 struct DiscDotsRow: View {
     let dots: [(number: Int, state: DiscDots.State)]
+    var choose: ((Int) -> Void)?
 
     var body: some View {
         if dots.count > 1 {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 24, maximum: 24), spacing: 6)], alignment: .leading, spacing: 6) {
                 ForEach(dots, id: \.number) { dot in
                     let words = dot.state == .now ? "this one" : dot.state == .done ? "imported" : "still to come"
-                    ZStack {
-                        Circle().fill(dot.state == .now ? AnyShapeStyle(Color.accentColor) : dot.state == .done ? AnyShapeStyle(Color.green) : AnyShapeStyle(.quaternary))
-                        if dot.state == .done {
-                            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-                        } else {
-                            Text("\(dot.number)").font(.system(size: 11, weight: dot.state == .now ? .bold : .regular).monospacedDigit())
-                                .foregroundStyle(dot.state == .now ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                    if let choose, dot.state == .todo {
+                        ChoosableDisc(number: dot.number) { choose(dot.number) }
+                    } else {
+                        ZStack {
+                            Circle().fill(dot.state == .now ? AnyShapeStyle(Color.accentColor) : dot.state == .done ? AnyShapeStyle(Color.green) : AnyShapeStyle(.quaternary))
+                            if dot.state == .done {
+                                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                            } else {
+                                Text("\(dot.number)").font(.system(size: 11, weight: dot.state == .now ? .bold : .regular).monospacedDigit())
+                                    .foregroundStyle(dot.state == .now ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                            }
                         }
+                        .frame(width: 24, height: 24)
+                        .help("Disc \(dot.number): \(words)")
+                        .accessibilityElement()
+                        .accessibilityLabel("Disc \(dot.number), \(words)")
                     }
-                    .frame(width: 24, height: 24)
-                    .help("Disc \(dot.number): \(words)")
-                    .accessibilityElement()
-                    .accessibilityLabel("Disc \(dot.number), \(words)")
                 }
             }
         }
+    }
+}
+
+/// A disc still to come, as a button: it takes the accent under the pointer.
+private struct ChoosableDisc: View {
+    let number: Int
+    let choose: () -> Void
+    @ViewState private var pointed = false
+
+    var body: some View {
+        Button(action: choose) {
+            Text("\(number)").font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(pointed ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(pointed ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { pointed = $0 }
+        .help("The disc in the drive is disc \(number)")
+        .accessibilityLabel("The disc in the drive is disc \(number)")
     }
 }
 
@@ -56,7 +83,9 @@ struct RemoteCDPanel: View {
                 } else if state.rips.isEmpty {
                     waiting(state.discs)
                 }
-                DiscDotsRow(dots: state.discs.row)
+                DiscDotsRow(dots: state.discs.row, choose: state.discs.canChoose ? { number in
+                    Task { await remote.send("discs/session", ["disc": number]) }
+                } : nil)
                 ForEach(state.discs.waiting, id: \.key) { paused in
                     HStack(spacing: 8) {
                         Text("\(paused.label) · \(paused.progress)").font(.callout).foregroundStyle(.secondaryText)

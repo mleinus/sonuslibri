@@ -172,7 +172,7 @@ extension EngineServer {
             if asked.has("disc") {
                 let number = try asked.int("disc")
                 try Asked.check(number, "disc", in: 1...999)
-                session.disc = number
+                session.choose(disc: number)
             }
             if let count = asked.body["discCount"] {
                 // As text (the page's field) or as a number: either way a count a set can have.

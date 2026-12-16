@@ -195,6 +195,130 @@ import AudiobookEngine
         engine.closeLibrary()
     }
 
+    /// The session with disc 1 of a set of eleven ripped and out of the drive, and the numbers
+    /// `done` in the book: the set that `body` puts another disc of in.
+    private static func withSet(_ title: String, table: Int, done: [Int] = [1],
+                                _ body: @MainActor (LibraryEngine, CDImportSession) async throws -> Void) async throws {
+        let (engine, _, root) = FakePlatform.engine()
+        defer { try? FileManager.default.removeItem(at: root) }
+        // The set's first discs are given their numbers here; those after them go in by themselves.
+        AppSettings.shared.continueDiscs = false
+        let session = engine.cdImport
+        defer { AppSettings.shared.continueDiscs = true; session.endSet(); FakeDiscReader.shared.removeAll(); FakeCatalogue.shared.discs = [] }
+        for (i, number) in done.enumerated() {
+            #expect(await examine(session, tracks: 2, table: table + i))
+            if i == 0 {
+                session.title = title
+                session.discCountText = "11"
+            }
+            session.disc = number
+            session.rip()
+            #expect(await FakePlatform.wait(seconds: 20) {
+                engine.rips.isEmpty && engine.data.books.first { $0.metadata.title == title }?.importedDiscs == Set(done.prefix(i + 1))
+            })
+            FakeDiscReader.shared.removeAll()
+            #expect(await FakePlatform.wait { session.cd == nil && !session.working })
+        }
+        if let book = engine.data.books.firstIndex(where: { $0.metadata.title == title }) { engine.data.books[book].metadata.language = "fi" }
+        AppSettings.shared.continueDiscs = true
+        AppSettings.shared.listenWhileRipping = true
+        defer { AppSettings.shared.listenWhileRipping = false }
+        try await body(engine, session)
+        FakeDiscReader.shared.removeAll()
+        _ = await FakePlatform.wait(seconds: 10) { session.cd == nil && !session.working && !session.checkingChannels && engine.rips.isEmpty }
+        try? await Task.sleep(for: .milliseconds(300))
+        engine.closeLibrary()
+    }
+
+    private static func imported(_ title: String, _ engine: LibraryEngine) -> Set<Int> {
+        engine.data.books.first { $0.metadata.title == title }?.importedDiscs ?? []
+    }
+
+    /// Found on the server: disc 10 of a set whose discs 8, 9 and 10 were missing, unknown to
+    /// the databases, was offered as disc 8, though its reader says "disc ten" at its start.
+    @Test func aDiscOfASetGoesInUnderTheNumberItSays() async throws {
+        try await Self.withSet("Harmaakortteli", table: 101, done: [1, 2, 4]) { engine, session in
+            let heard = FakeRecogniser(words: spoken("Kari Vuoristo, harmaakortteli, levykymmenen. Kahdeskymmenesviides luku."))
+            let disc = await ChapterListener.with(recogniser: heard) { FakeDiscReader.shared.insert(tracks: 2, table: 110) }
+            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [disc.url] },
+                    "it goes in by itself (\(session.errorText ?? "nothing said"))")
+            #expect(Self.imported("Harmaakortteli", engine) == [1, 2, 4, 10])
+            #expect(heard.asked.all.first == "0+30", "heard in the book's language: \(heard.asked.all)")
+        }
+    }
+
+    /// With discs 1 and 2 in, the next one was taken for disc 3 without a word.
+    @Test func aDiscPutInEarlyIsntTakenForTheNext() async throws {
+        try await Self.withSet("Harmaakortteli", table: 121, done: [1, 2]) { engine, session in
+            let heard = FakeRecogniser(words: spoken("Kari Vuoristo, harmaakortteli, levy viisi. Yhdestoista luku."))
+            let disc = await ChapterListener.with(recogniser: heard) { FakeDiscReader.shared.insert(tracks: 2, table: 125) }
+            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [disc.url] },
+                    "\(session.errorText ?? "nothing said")")
+            #expect(Self.imported("Harmaakortteli", engine) == [1, 2, 5])
+        }
+    }
+
+    /// A disc that doesn't say its number is asked about, not imported as the first one missing.
+    @Test func aDiscThatDoesntSayItsNumberIsAskedAbout() async throws {
+        try await Self.withSet("Harmaakortteli", table: 131, done: [1, 3]) { engine, session in
+            let heard = FakeRecogniser(words: spoken("Yhdestoista luku. Ylimääräinen vuoro alkaa."))
+            #expect(await ChapterListener.with(recogniser: heard) { await Self.examine(session, tracks: 2, table: 135) })
+            #expect(session.errorText == "Is this disc 2 of “Harmaakortteli”? It is the next in order, but nothing says the disc's number. Choose another if it isn't, then Import.",
+                    "got \(session.errorText ?? "-")")
+            #expect(engine.rips.isEmpty && Self.imported("Harmaakortteli", engine) == [1, 3])
+            #expect(session.disc == 2 && session.canImport, "the next in order is recommended")
+            // Chosen in the row of discs.
+            session.choose(disc: 5)
+            #expect(session.canImport && session.errorText == nil && session.disc == 5)
+            session.confirm()
+            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && Self.imported("Harmaakortteli", engine) == [1, 3, 5] })
+        }
+    }
+
+    /// A database that takes the disc for another album is passed over when the disc itself
+    /// says this book's title and its number.
+    @Test func aDiscThatSaysTheBookIsntAnotherAlbum() async throws {
+        try await Self.withSet("Harmaakortteli", table: 141, done: [1, 3]) { engine, session in
+            FakeCatalogue.shared.discs = [DiscMatch(service: "Fake Catalogue", album: "Songs for a Harbour", artist: "The Pilots", discNumber: 1, discCount: 1,
+                                                    tracks: ["Low Tide", "High Tide"])]
+            let heard = FakeRecogniser(words: spoken("Kari Vuoristo, harmaakorteli, levekuusi. Neljästoista luku."))
+            let disc = await ChapterListener.with(recogniser: heard) { FakeDiscReader.shared.insert(tracks: 2, table: 146) }
+            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [disc.url] },
+                    "\(session.errorText ?? "nothing said")")
+            let book = try #require(engine.data.books.first { $0.metadata.title == "Harmaakortteli" })
+            #expect(book.importedDiscs == [1, 3, 6])
+            #expect(!book.chapters.contains { $0.name == "Low Tide" }, "its tracks aren't named after the other album")
+        }
+    }
+
+    /// With chapters not listened for, discs aren't listened to for their number either: the next
+    /// in order is recommended, and one that has to be it goes in by itself.
+    @Test func withoutListeningTheNextDiscInOrderIsRecommended() async throws {
+        try await Self.withSet("Harmaakortteli", table: 161, done: [1, 3]) { engine, session in
+            AppSettings.shared.listenWhileRipping = false
+            let heard = FakeRecogniser(words: spoken("Kari Vuoristo, harmaakortteli, levy viisi."))
+            #expect(await ChapterListener.with(recogniser: heard) { await Self.examine(session, tracks: 2, table: 165) })
+            #expect(session.disc == 2 && session.canImport && session.errorText?.hasPrefix("Is this disc 2 of") == true, "got \(session.errorText ?? "-")")
+            #expect(heard.asked.all.isEmpty && engine.rips.isEmpty)
+            session.confirm()
+            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && Self.imported("Harmaakortteli", engine) == [1, 2, 3] })
+            let next = await ChapterListener.with(recogniser: heard) { FakeDiscReader.shared.insert(tracks: 2, table: 166) }
+            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && FakeDiscReader.shared.ejected.last == next.url })
+            #expect(Self.imported("Harmaakortteli", engine) == [1, 2, 3, 4])
+        }
+    }
+
+    /// "Start by itself when a disc goes in" doesn't guess a disc's number either.
+    @Test func aDiscThatDoesntSayItsNumberWaitsWhenDiscsStartByThemselves() async throws {
+        try await Self.withSet("Harmaakortteli", table: 151, done: [1, 3]) { engine, session in
+            session.unattended = true
+            defer { session.unattended = false }
+            #expect(await Self.examine(session, tracks: 2, table: 155))
+            #expect(session.errorText?.hasPrefix("Is this disc 2 of “Harmaakortteli”?") == true, "got \(session.errorText ?? "-")")
+            #expect(engine.rips.isEmpty && Self.imported("Harmaakortteli", engine) == [1, 3] && FakeDiscReader.shared.ejected.isEmpty)
+        }
+    }
+
     /// A disc of a set taken out takes its number with it: the next disc, with nothing to say
     /// its own, starts from the lowest disc still missing. Found on the server: disc 2, named
     /// "CD02" by its information, was taken out, and disc 1 went in as "disc 2 is already in".

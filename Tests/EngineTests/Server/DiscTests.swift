@@ -162,6 +162,7 @@ extension RippingDiscs {
             let discs = try await Self.discs(client), session = try await Self.session(client)
             #expect(discs["set"] is NSNull && session["target"] as? String == book.id.uuidString)
             #expect(session["done"] as? [Int] == [1] && session["ripping"] as? [Int] == [], "got \(session["done"] ?? "nothing")")
+            #expect(session["number"] as? Int == 2, "the number chosen is the disc's")
             let new = try await client.ask(.post, "/api/discs/session", json: ["target": CDImportSession.newBook])
             #expect(new.status == .ok)
             #expect(try await Self.session(client)["done"] as? [Int] == [], "a new book has no discs yet")

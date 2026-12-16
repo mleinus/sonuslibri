@@ -3,6 +3,18 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.6 (23)
+
+### Fixes
+
+- **A disc of a set is recognised by what the reader says at its start**, such as "disc ten", when the
+  disc databases don't give its number. Before, SonusLibri took such a disc for the first one
+  missing. It is heard in the book's language, while finding chapters for each disc is on.
+- When nothing says the number and discs are missing in between, SonusLibri suggests the next one in
+  order and waits. If it is another disc, click its number in the row of discs in Import CD, on the
+  Mac and on the web page.
+- A disc that says the book's title is no longer named after another album a database took it for.
+
 ## 1.6 (22)
 
 ### New

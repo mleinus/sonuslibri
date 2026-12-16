@@ -45,7 +45,7 @@ change it on the server's page.
 
 | Message | What to do |
 |---|---|
-| "Which disc of *the book* is this? Its disc information doesn't say: set its number and Import." | Type the disc's number, then import |
+| "Is this disc 8 of *the book*? It is the next in order, but nothing says the disc's number…" | Import if it is. Otherwise click the right number in the row of discs, or type it in **Disc**, then import |
 | "This disc seems to be from “*another book*”, not *this book*…" | Choose the right book. If the disc information is wrong, choose **Don't Use Disc Information** |
 | "Disc 2 is already in *the book*." | Import it only to replace its tracks |
 | "This disc is already in “*the book*” as disc 2" | Nothing: the disc is already imported |

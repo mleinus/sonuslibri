@@ -335,6 +335,11 @@
     }
     .now { background: var(--accent-fill); color: white; font-weight: 700; }
     .done { background: var(--good); color: var(--surface); box-shadow: none; }
+    /* A disc still to come, clicked to say it is the one in the drive. */
+    button {
+      inline-size: 100%; block-size: 100%; padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; color: var(--text); cursor: pointer;
+      &:hover { background: var(--accent-fill); color: white; }
+    }
   }
   /* What the server is doing now, in the middle of the toolbar. */
   .pill {

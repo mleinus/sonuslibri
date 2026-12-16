@@ -16,6 +16,7 @@ final class FakeCatalogue: BookInfoProvider, @unchecked Sendable {
     private var down = false
     private var sets: [BookResult] = []
     private var setsAsked: [[String]] = []
+    private var albums: [DiscMatch] = []
 
     struct Unreachable: LocalizedError {
         var errorDescription: String? { "the catalogue didn't answer" }
@@ -80,6 +81,18 @@ final class FakeCatalogue: BookInfoProvider, @unchecked Sendable {
         set { lock.withLock { sets = newValue; setsAsked = [] } }
     }
     var cdSetsAsked: [[String]] { lock.withLock { setsAsked } }
+
+    /// What it takes every disc put in for (nothing at first).
+    var discs: [DiscMatch] {
+        get { lock.withLock { albums } }
+        set { lock.withLock { albums = newValue } }
+    }
+}
+
+extension FakeCatalogue: DiscInfoProvider {
+    func lookUp(_ toc: DiscTOC, trying: @escaping @Sendable (String) async -> Void) async -> DiscLookupResult {
+        DiscLookupResult(matches: discs, attempts: [])
+    }
 }
 
 extension FakeCatalogue: EditionFinder {
