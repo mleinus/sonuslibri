@@ -1204,8 +1204,8 @@ package final class LibraryEngine {
         let spellNames = opening.namesChecked != true
         if spellNames {
             setOpening(ofBook: id) { opening in
-                opening.spell(authors: heardAuthors.map { NameMatcher.closest(to: $0, among: authors) ?? $0 },
-                              narrators: heardNarrators.map { NameMatcher.closest(to: $0, among: narrators + authors) ?? $0 },
+                opening.spell(authors: heardAuthors.map { NameMatcher.misspelt($0, among: authors) ?? $0 },
+                              narrators: heardNarrators.map { NameMatcher.misspelt($0, among: narrators + authors) ?? $0 },
                               from: "names seen before")
             }
         }
@@ -1259,15 +1259,18 @@ package final class LibraryEngine {
             var source: String?
             // Names a catalogue writes just as they were heard: right, whatever else sounds like them.
             var right = Set<String>()
-            func spelledFrom(_ heard: [String], _ written: (BookResult) -> String) -> [String] {
+            // The match as completed (a CD set's reader too) tells as well.
+            let telling = same + (details.map { [$0] } ?? [])
+            func spelledFrom(_ heard: [String], readers: Bool = false, _ written: (BookResult) -> String) -> [String] {
                 heard.map { name in
-                    if let result = same.first(where: { NameMatcher.people(in: written($0)).contains(name) }) {
+                    if let result = telling.first(where: { NameMatcher.people(in: written($0)).contains(name) }) {
                         source = source ?? result.source
                         right.insert(name)
                         return name
                     }
-                    for result in same {
-                        if let match = NameMatcher.closest(to: name, among: NameMatcher.people(in: written(result)), atLeast: NameMatcher.sameTitle) {
+                    for result in telling {
+                        if let match = NameMatcher.closest(to: name, among: NameMatcher.people(in: written(result)),
+                                                                atLeast: readers ? NameMatcher.sameTitleReader : NameMatcher.sameTitle, byLetters: readers) {
                             source = source ?? result.source
                             return match
                         }
@@ -1276,12 +1279,12 @@ package final class LibraryEngine {
                 }
             }
             let newAuthors = spelledFrom(heardAuthors) { $0.author }
-            let newNarrators = spelledFrom(heardNarrators) { $0.narrator ?? "" }
+            let newNarrators = spelledFrom(heardNarrators, readers: true) { $0.narrator ?? "" }
             // Asked and answered: checked, unless a catalogue couldn't be reached and nothing was found.
             let answered = details != nil || problems.isEmpty
             setOpening(ofBook: id) { opening in
                 if spellNames, let source {
-                    func known(_ name: String, _ names: [String]) -> String { right.contains(name) ? name : NameMatcher.closest(to: name, among: names) ?? name }
+                    func known(_ name: String, _ names: [String]) -> String { right.contains(name) ? name : NameMatcher.misspelt(name, among: names) ?? name }
                     // A catalogue's spelling for this title outranks a like-sounding name seen before.
                     opening.spellAsHeard()
                     let kept = (opening.authors, opening.narrators)

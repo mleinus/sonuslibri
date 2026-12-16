@@ -981,17 +981,30 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
 @Suite struct MisheardNames {
     @Test func theKnownNameClosestInSound() {
         let known = ["Stephen King", "Niklas Kroon", "Owen Garrity", "Colin Avery", "Marian T. Holloway", "Anna Hall"]
-        #expect(NameMatcher.closest(to: "Steeven Kink", among: known) == "Stephen King")
-        #expect(NameMatcher.closest(to: "Nicholas Prune", among: known) == "Niklas Kroon")
+        #expect(NameMatcher.closest(to: "Steeven Kink", among: known, atLeast: NameMatcher.sameTitle) == "Stephen King")
+        #expect(NameMatcher.closest(to: "Nicholas Prune", among: known, atLeast: NameMatcher.sameTitle) == "Niklas Kroon")
         #expect(NameMatcher.closest(to: "Owen Gary", among: ["Marian T. Holloway", "Owen Garrity"], atLeast: NameMatcher.sameTitle) == "Owen Garrity")
-        #expect(NameMatcher.closest(to: "Marian Holloway", among: known) == "Marian T. Holloway")
+        #expect(NameMatcher.closest(to: "Marian Holloway", among: known, atLeast: NameMatcher.sameTitle) == "Marian T. Holloway")
     }
 
     @Test func noSuggestionWithoutAClearOne() {
         let known = ["Stephen King", "Colin Avery"]
-        #expect(NameMatcher.closest(to: "Colin Avery", among: known) == nil)
-        #expect(NameMatcher.closest(to: "Maria Lopez", among: known) == nil)
-        #expect(NameMatcher.closest(to: "Ann Hall", among: ["Anna Hall", "Anne Hall"]) == nil)
+        #expect(NameMatcher.closest(to: "Colin Avery", among: known, atLeast: NameMatcher.sameTitle) == nil)
+        #expect(NameMatcher.closest(to: "Maria Lopez", among: known, atLeast: NameMatcher.sameTitle) == nil)
+        #expect(NameMatcher.closest(to: "Ann Hall", among: ["Anna Hall", "Anne Hall"], atLeast: NameMatcher.sameTitle) == nil)
+    }
+
+    /// Two people's names often sound alike. One seen with another book is taken only when it is
+    /// the name heard with a letter or so wrong; a catalogue's for the same book may differ more.
+    @Test func anotherBooksNameIsTakenOnlyWhenNearlyTheSame() {
+        let known = ["Manna Lauri", "Stephen King", "Colin Avery", "Marian T. Holloway", "Kari Vuoristo"]
+        #expect(NameMatcher.misspelt("Nina Laurila", among: known) == nil)
+        #expect(NameMatcher.misspelt("Steeven Kink", among: known) == nil)
+        #expect(NameMatcher.misspelt("Colin Averi", among: known) == "Colin Avery")
+        #expect(NameMatcher.misspelt("Kari Vuoriston", among: known) == "Kari Vuoristo")
+        #expect(NameMatcher.misspelt("Marian Holloway", among: known) == "Marian T. Holloway")
+        #expect(NameMatcher.misspelt("Colin Avery", among: known) == nil)
+        #expect(NameMatcher.closest(to: "Steeven Kink", among: known, atLeast: NameMatcher.sameTitle) == "Stephen King")
     }
 
     @Test func aSpellingKeepsWhatWasHeardAndCanBeTakenBack() {

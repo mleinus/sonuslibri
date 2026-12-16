@@ -403,6 +403,27 @@ import SonusLibriServer
         }
     }
 
+    /// The reader heard, when a like-sounding one reads another book, or another edition of this
+    /// one; and when the catalogue writes nearly what was heard.
+    @Test(arguments: [(String?.none, "Nina Laurila"), ("Manna Lauri", "Nina Laurila"), ("Nina Laurilla", "Nina Laurilla")])
+    func theReaderHeardIsTakenUnlessTheBooksOwnIsNearlyThat(edition: String?, reader: String) async throws {
+        let words = spoken("Penguin Random House Audio Presents. The Lantern Keeper. by Ada Marsh. Read for you by Nina Laurila. Chapter one. In a cellar")
+        try await ChapterListener.with(recogniser: FakeRecogniser(words: words)) {
+            try await TestServer.with { client, engine in
+                engine.rememberNames(in: [FakeCatalogue.shared.know("Another Book", by: "Tom Archer", narrator: "Manna Lauri")])
+                if let edition { _ = FakeCatalogue.shared.know("The Lantern Keeper", by: "Ada Marsh", narrator: edition) }
+                let id = try await TestServer.addBook("The Lantern Keeper", to: engine)
+                _ = try await client.ask(.post, "/api/books/\(id)/metadata", json: ["language": "en"])
+                _ = try await client.ask(.post, "/api/listen", json: ["books": [id.uuidString]])
+                #expect(await FakePlatform.wait(seconds: 10) {
+                    engine.data.books.first { $0.id == id }.flatMap(engine.detectedOpening)?.namesChecked == true
+                })
+                let opening = try #require(engine.detectedOpening(of: try Self.book(id, in: engine)))
+                #expect(opening.narrators == [reader] && opening.narratorsAsHeard == ["Nina Laurila"], "got \(opening.narrators)")
+            }
+        }
+    }
+
     /// How many of a book's files Find Chapters has `recogniser` hear.
     private static func heard(by recogniser: FakeRecogniser, _ id: UUID, _ engine: LibraryEngine, _ client: any TestClientProtocol) async throws -> Int {
         try await ChapterListener.with(recogniser: recogniser) {

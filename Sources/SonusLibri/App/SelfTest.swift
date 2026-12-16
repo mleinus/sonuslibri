@@ -1366,13 +1366,13 @@ enum SelfTest {
                "chapters aren't named with their first sentences: a book has titles only when most chapters have a short one")
         // Misheard names put right from names known (NameMatcher).
         let known = ["Stephen King", "Niklas Kroon", "Owen Garrity", "Colin Avery", "Marian T. Holloway", "Anna Hall", "Aarni Vuorela"]
-        let king = NameMatcher.closest(to: "Steeven Kink", among: known), kroon = NameMatcher.closest(to: "Nicholas Prune", among: known)
+        let king = NameMatcher.closest(to: "Steeven Kink", among: known, atLeast: NameMatcher.sameTitle), kroon = NameMatcher.closest(to: "Nicholas Prune", among: known, atLeast: NameMatcher.sameTitle)
         let garrity = NameMatcher.closest(to: "Owen Gary", among: ["Marian T. Holloway", "Owen Garrity"], atLeast: NameMatcher.sameTitle)
         expect(king == "Stephen King" && kroon == "Niklas Kroon" && garrity == "Owen Garrity",
                "a misheard name is the known name closest in sound (got \(king ?? "nil"), \(kroon ?? "nil"), \(garrity ?? "nil"))")
-        expect(NameMatcher.closest(to: "Colin Avery", among: known) == nil && NameMatcher.closest(to: "Maria Lopez", among: known) == nil
-               && NameMatcher.closest(to: "Marian Holloway", among: known) == "Marian T. Holloway"
-               && NameMatcher.closest(to: "Ann Hall", among: ["Anna Hall", "Anne Hall"]) == nil,
+        expect(NameMatcher.closest(to: "Colin Avery", among: known, atLeast: NameMatcher.sameTitle) == nil && NameMatcher.closest(to: "Maria Lopez", among: known, atLeast: NameMatcher.sameTitle) == nil
+               && NameMatcher.closest(to: "Marian Holloway", among: known, atLeast: NameMatcher.sameTitle) == "Marian T. Holloway"
+               && NameMatcher.closest(to: "Ann Hall", among: ["Anna Hall", "Anne Hall"], atLeast: NameMatcher.sameTitle) == nil,
                "a name written right or unlike any isn't changed, an initial left out is put back, and two as close give none")
         var spelled = HeardOpening(title: "Point of Launch", authors: ["Nicholas Prune"], narrators: ["Colin Avery"])
         spelled.spell(authors: ["Niklas Kroon"], narrators: ["Colin Avery"], from: "Open Library")
