@@ -11,6 +11,7 @@ import CDPlugins
 import CataloguePlugins
 import MacPlugins
 import FinnishPlugins
+import ServerClient
 import ServerPlugins
 
 /// `--self-test`: checks the app's rules (presets, part limits, part
@@ -1446,6 +1447,7 @@ enum SelfTest {
             checkSettingsStore()
             await checkEarlierRips()
             await checkPlugins()
+            await checkLent()
             await checkReview()
             do { try await checkEngine() } catch { expect(false, "engine: \(error.localizedDescription)") }
         }
@@ -2152,6 +2154,26 @@ enum SelfTest {
     }
 
     /// Files added while a disc rips wait, and come in when the rip ends (RB-4).
+    /// The files heard for a server, as the status display shows them: several stretches of one
+    /// file are one line whose bar never goes back, and it stays over the moment between two.
+    private static func checkLent() async {
+        let sharing = ServerSharing.shared
+        func at(_ fraction: Double?) -> Lender.Progress { .init(file: "a", name: "01.mp3", fraction: fraction) }
+        sharing.begin(at(0))
+        sharing.begin(at(0.5))
+        sharing.advance(at(0.25))
+        let one = sharing.lent == [.init(id: "a", name: "01.mp3", fraction: 0.5, users: 2)]
+        sharing.end("a", lingering: .milliseconds(50))
+        sharing.end("a", lingering: .milliseconds(50))
+        let stays = sharing.lent.count == 1
+        sharing.begin(at(0.6))
+        try? await Task.sleep(for: .milliseconds(200))
+        let goesOn = sharing.lent.map(\.fraction) == [0.6]
+        sharing.end("a", lingering: .milliseconds(50))
+        for _ in 0..<100 where !sharing.lent.isEmpty { try? await Task.sleep(for: .milliseconds(20)) }
+        expect(one && stays && goesOn && sharing.lent.isEmpty, "a file heard for a server is one line until nothing more of it is heard")
+    }
+
     private static func checkQueuedAdds() async {
         let fm = FileManager.default
         let library = Library(root: fm.temporaryDirectory.appendingPathComponent("queue-\(UUID().uuidString)", isDirectory: true))

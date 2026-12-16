@@ -23,6 +23,8 @@ struct StateView: Encodable {
     var library: LibraryView
     var activity: ActivityView?
     var rips: [ActivityView]
+    /// Plugins at work that say what they are doing.
+    var plugins: [PluginView]
     var queue: QueueView
     var status: StatusView?
     var alert: AlertView?
@@ -44,6 +46,7 @@ struct StateView: Encodable {
         try container.encode(library, forKey: .library)
         try container.encode(activity, forKey: .activity)
         try container.encode(rips, forKey: .rips)
+        try container.encode(plugins, forKey: .plugins)
         try container.encode(queue, forKey: .queue)
         try container.encode(status, forKey: .status)
         try container.encode(alert, forKey: .alert)
@@ -55,7 +58,7 @@ struct StateView: Encodable {
         try container.encode(services, forKey: .services)
     }
 
-    enum CodingKeys: String, CodingKey { case revision, library, activity, rips, queue, status, alert, canUndo, canRedo, questions, discs, finding, services }
+    enum CodingKeys: String, CodingKey { case revision, library, activity, rips, plugins, queue, status, alert, canUndo, canRedo, questions, discs, finding, services }
 }
 
 struct LibraryView: Encodable {
@@ -196,6 +199,8 @@ struct ActivityView: Encodable {
     var discKey: String?
     var disc: Int?
     var bookID: UUID?
+    /// The Mac a disc is ripped for.
+    var askedBy: String?
 
     @MainActor init(_ activity: Activity) {
         switch activity.kind {
@@ -214,6 +219,21 @@ struct ActivityView: Encodable {
         discKey = activity.discKey
         disc = activity.disc
         bookID = activity.bookID
+        askedBy = activity.askedBy
+    }
+}
+
+/// What a plugin at work says of it.
+struct PluginView: Encodable {
+    var id: UUID
+    var name: String
+    var text: String
+    var fraction: Double?
+    var canceled: Bool
+
+    @MainActor init(_ work: PluginWork) {
+        (id, name, text, canceled) = (work.id, work.name, work.text, work.canceled)
+        fraction = work.fraction.map { ($0 * 100).rounded() / 100 }
     }
 }
 
@@ -277,7 +297,7 @@ extension EngineServer {
 
     func stateView(revision: Int) -> StateView {
         StateView(revision: revision, library: libraryView(), activity: engine.activity.map(ActivityView.init),
-                  rips: engine.rips.map(ActivityView.init), queue: queueView(),
+                  rips: engine.rips.map(ActivityView.init), plugins: engine.pluginWork.map(PluginView.init), queue: queueView(),
                   status: engine.status.map { StatusView(text: $0.text, files: $0.files.map(\.path)) },
                   alert: engine.alert.map { AlertView(id: $0.id, title: $0.title, message: $0.message, discs: $0.discs) },
                   canUndo: engine.canUndo, canRedo: engine.canRedo, questions: front.questions, discs: discsView(), finding: findingView(),
@@ -288,7 +308,7 @@ extension EngineServer {
         let state = stateView(revision: 0)
         func data(_ value: some Encodable) -> Data { (try? Wire.encode(value)) ?? Data("null".utf8) }
         let slices = [
-            "library": data(state.library), "activity": data(state.activity), "rips": data(state.rips), "queue": data(state.queue),
+            "library": data(state.library), "activity": data(state.activity), "rips": data(state.rips), "plugins": data(state.plugins), "queue": data(state.queue),
             "status": data(state.status), "alert": data(state.alert), "undo": data(UndoView(canUndo: state.canUndo, canRedo: state.canRedo)),
             "questions": data(state.questions),
             "discs": data(state.discs),

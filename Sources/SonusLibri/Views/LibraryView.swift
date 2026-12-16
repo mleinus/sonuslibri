@@ -248,12 +248,28 @@ struct StatusDisplay: View {
         var step: String
         var fraction: Double
         var symbol: String
+        var hasBar = true
         var timeLeft: String?
         var stopping = false
-        var stop: () -> Void
+        /// Nil for what another machine asked for: it is stopped there.
+        var stop: (() -> Void)?
         /// Discs ripping in two drives at once: a line and a bar for each, and Stop asks which.
         var discs: [(step: String, fraction: Double)] = []
         var stopChoices: [(label: String, stop: () -> Void)] = []
+        var stops: Bool { stop != nil || !stopChoices.isEmpty }
+    }
+
+    /// What others do here: plugins that say what they are at, then what is heard for the server.
+    /// The first takes the display when the app has nothing of its own to show; the rest are
+    /// small symbols at its end.
+    private var others: [Running] {
+        doc.pluginWork.map { work in
+            Running(title: work.name, step: work.canceled ? "Stopping…" : work.text, fraction: work.fraction ?? 0,
+                    symbol: "puzzlepiece.extension", hasBar: work.fraction != nil, stopping: work.canceled, stop: work.stop)
+        } + ServerSharing.shared.lent.map { lent in
+            Running(title: "Listening for your server", step: lent.name + (lent.fraction.map { " · \(Int(($0 * 100).rounded()))%" } ?? ""),
+                    fraction: lent.fraction ?? 0, symbol: "waveform", hasBar: lent.fraction != nil, stop: nil)
+        }
     }
 
     private func running(at date: Date) -> Running? {
@@ -305,7 +321,10 @@ struct StatusDisplay: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let run = running(at: context.date)
+            let own = running(at: context.date)
+            let others = others
+            let run = own ?? others.first
+            let aside = own == nil ? Array(others.dropFirst()) : others
             let files = run == nil ? (note?.files ?? []) : []
             Button {
                 NSWorkspace.shared.activateFileViewerSelecting(files)
@@ -342,16 +361,18 @@ struct StatusDisplay: View {
                         if let run {
                             Text(run.step)
                                 .font(.caption).foregroundStyle(.secondaryText).monospacedDigit().lineLimit(1).truncationMode(.tail)
-                            SlimBar(fraction: run.fraction)
-                                .padding(.top, 2)
-                                .accessibilityLabel(run.title)
+                            if run.hasBar {
+                                SlimBar(fraction: run.fraction)
+                                    .padding(.top, 2)
+                                    .accessibilityLabel(run.title)
+                            }
                         } else {
                             Text(secondLine).font(.caption).foregroundStyle(.secondaryText).lineLimit(1)
                         }
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    if let left = run?.timeLeft {
+                    if let left = run?.timeLeft, !compact || aside.isEmpty {
                         Text(left)
                             .font(.caption).monospacedDigit().foregroundStyle(.secondaryText)
                             .lineLimit(1)
@@ -364,7 +385,7 @@ struct StatusDisplay: View {
                 }
                 .padding(.leading, 12)
                 // Room for Stop, which lies over the field rather than inside its button.
-                .padding(.trailing, run == nil ? 12 : 34)
+                .padding(.trailing, (run?.stops == true ? 34 : 12) + AsideButton.width(for: aside))
                 .frame(width: compact ? 200 : 300, height: 40)
                 .contentShape(.rect)
             }
@@ -374,6 +395,8 @@ struct StatusDisplay: View {
             .accessibilityElement(children: .combine)
             .accessibilityHint(files.isEmpty ? "" : "Shows the files in the Finder")
             .overlay(alignment: .trailing) {
+                HStack(spacing: 0) {
+                if !aside.isEmpty { AsideButton(work: aside) }
                 if let run, !run.stopChoices.isEmpty {
                     Menu {
                         ForEach(Array(run.stopChoices.enumerated()), id: \.offset) { _, choice in
@@ -392,8 +415,8 @@ struct StatusDisplay: View {
                     .help(run.stopping ? "Stopping…" : "Stop a disc: what is ripped of it is kept")
                     .accessibilityLabel("Stop")
                     .padding(.trailing, 6)
-                } else if let run {
-                    Button(action: run.stop) {
+                } else if let run, let stop = run.stop {
+                    Button(action: stop) {
                         Image(systemName: "xmark.circle.fill")
                             .frame(width: 24, height: 24)
                             .contentShape(.circle)
@@ -405,6 +428,58 @@ struct StatusDisplay: View {
                     .accessibilityLabel("Stop")
                     .padding(.trailing, 6)
                 }
+                }
+                .padding(.trailing, run?.stops == true ? 0 : 6)
+            }
+        }
+    }
+
+    /// What goes on besides what the display shows: a small symbol for each kind, and all of it on a click.
+    private struct AsideButton: View {
+        let work: [Running]
+        private var symbols: [String] { Self.symbols(work) }
+        private static func symbols(_ work: [Running]) -> [String] {
+            work.reduce(into: []) { if !$0.contains($1.symbol) { $0.append($1.symbol) } }
+        }
+        static func width(for work: [Running]) -> CGFloat { work.isEmpty ? 0 : 6 + 20 * CGFloat(symbols(work).count) }
+        @ViewState private var shown = false
+
+        var body: some View {
+            Button { shown.toggle() } label: {
+                HStack(spacing: 0) {
+                    ForEach(symbols, id: \.self) { symbol in
+                        Image(systemName: symbol)
+                            .symbolEffect(.variableColor.iterative, options: .repeat(.continuous), isActive: symbol == "waveform")
+                            .frame(width: 20)
+                    }
+                }
+                .font(.callout)
+                .foregroundStyle(.tint)
+                .frame(width: Self.width(for: work), height: 24)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .help(work.map { "\($0.title): \($0.step)" }.joined(separator: "\n"))
+            .accessibilityLabel("Also going on")
+            .accessibilityValue(work.map { "\($0.title), \($0.step)" }.joined(separator: ". "))
+            .popover(isPresented: $shown, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(work.enumerated()), id: \.offset) { _, one in
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: one.symbol).foregroundStyle(.secondaryText).frame(width: 20).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(one.title).font(.headline)
+                                Text(one.step).font(.callout).foregroundStyle(.secondaryText).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                                if one.hasBar { SlimBar(fraction: one.fraction).accessibilityLabel(one.title) }
+                                if let stop = one.stop {
+                                    Button(one.stopping ? "Stopping…" : "Stop", action: stop).controlSize(.small).disabled(one.stopping).padding(.top, 2)
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(14)
+                .frame(width: 270, alignment: .leading)
             }
         }
     }

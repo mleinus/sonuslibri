@@ -271,6 +271,17 @@ enum DemoBooks {
                 activity.fraction = 0.62
                 doc.rips = [activity]
                 doc.selectedBooks = [doc.data.books[0].id]
+            // The status display while a plugin works, and while this Mac listens for the server:
+            // the first of them in the display, or both beside the Mac's own work.
+            case "lent", "lent-busy", "plugin":
+                ServerSharing.shared.picture([.init(id: "1", name: "The Lantern Road 03.mp3", fraction: 0.4)])
+                if mode != "lent" { doc.pluginWork = [PluginWork(name: "Book Club Upload", text: "Sending part 3 of 8", fraction: 0.37)] }
+                if mode == "lent-busy" {
+                    let activity = Activity(.creating, title: "Creating “Winter Harbour”")
+                    activity.step = "Part 1 of 1 · chapter 8 of 24"
+                    activity.fraction = 0.33
+                    doc.activity = activity
+                }
             // The status display while discs rip in two drives (#16).
             case "ripping2":
                 let book = doc.data.books[0].id

@@ -248,6 +248,7 @@ extension EngineServer {
         action(router, "/api/discs/confirm") { asked in
             let session = try withDisc(asked)
             guard session.canImport else { throw Asked.cannot(session.errorText ?? "The disc isn't ready to import yet.") }
+            session.askedBy = asked.mac
             session.confirm()
             return ["askAgain": session.askAgain, "askAgainText": session.askAgain ? session.askAgainText : "", "error": session.errorText ?? ""]
         }
@@ -256,6 +257,7 @@ extension EngineServer {
             let session = try withDisc(asked)
             guard session.canImport else { throw Asked.cannot(session.errorText ?? "The disc isn't ready to import yet.") }
             session.askAgain = false
+            session.askedBy = asked.mac
             session.rip()
             return [:]
         }

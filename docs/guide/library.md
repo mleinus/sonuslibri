@@ -64,6 +64,16 @@ The middle of the toolbar shows what is running, the time left and a stop button
 click it after an audiobook is made to show the files in the Finder. On the web page, click a rip
 to open its import.
 
+It also shows what is done for others:
+
+- **Listening for your server** (Mac): the file this Mac is [listening to for the server](chapters.md#listening-on-your-mac-web-page),
+  and how far it is. To stop sharing, turn off **Listening** in Settings → Services.
+- **Ripping for** *your Mac's name* (web page): the disc that Mac is [importing with this server's drive](cds.md#a-drive-on-another-computer-mac).
+- A plugin's name, and what it says it is doing.
+
+The program's own work comes first. While it has some, the rest are small icons beside it: a wave for
+listening, a disc for a rip, a puzzle piece for a plugin. Click them for the details.
+
 ## The sidebar
 
 | List | What it holds |

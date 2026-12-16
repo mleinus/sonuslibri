@@ -592,8 +592,12 @@ package enum AudiobookCreator {
             var servers = 0, failed = false
             for target in targets where target.formats.contains(format) {
                 do {
-                    try await target.deliver(group.map(\.url), format: format, book: group[0].book, cover: group[0].cover)
+                    let (files, book, cover) = (group.map(\.url), group[0].book, group[0].cover)
+                    try await doc.atWork(target) { try await target.deliver(files, format: format, book: book, cover: cover) }
                     if target is HomeServerTarget { servers += 1 }
+                } catch is CancellationError {
+                    if target is HomeServerTarget { failed = true }
+                    doc.status = StatusNote(text: "\(target.name) stopped")
                 } catch {
                     if target is HomeServerTarget { failed = true }
                     doc.alert = WindowAlert(title: "\(target.name) didn't get “\(group[0].book.title)”",

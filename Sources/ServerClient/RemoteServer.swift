@@ -245,8 +245,9 @@ package struct RemoteServer: Equatable, Sendable {
     /// Imports the disc in the drive. When the server first wants to ask (the disc is already
     /// in the book), nothing is imported and its question comes back: `act("discs/rip")`
     /// then imports it all the same.
-    package func confirm(_ carrier: any RemoteCarrier = NetworkCarrier()) async throws -> String? {
-        let said = try await act("discs/confirm", [:], carrier)
+    /// `mac` is this Mac's id, so that the server can say whom the disc is ripped for.
+    package func confirm(mac: String, _ carrier: any RemoteCarrier = NetworkCarrier()) async throws -> String? {
+        let said = try await act("discs/confirm", ["mac": mac], carrier)
         guard said["askAgain"] as? Bool == true else { return nil }
         return said["askAgainText"] as? String ?? "This disc is already in the book. Import it again?"
     }

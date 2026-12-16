@@ -5,10 +5,10 @@
   import { drives as known } from '../lib/drives.svelte'
   import { help } from '../lib/help.svelte'
   import { page } from '../lib/page.svelte'
-  import { hearingOf } from '../lib/review'
   import { route } from '../lib/route.svelte'
   import Icon from './Icon.svelte'
   import Services from './Services.svelte'
+  import StatusPanel from './StatusPanel.svelte'
 
   let { toggle, add }: { toggle: (panel: 'side' | 'inspect') => void; add: () => void } = $props()
 
@@ -20,10 +20,7 @@
     if (app.connected) known.read()
   })
   const ripping = $derived((app.state?.rips.length ?? 0) > 0)
-  const rip = $derived(app.state?.rips[0])
-  const activity = $derived(app.state?.activity)
   const canListen = $derived(app.state?.finding?.canListen ?? false)
-  const heard = $derived(app.state?.finding?.hearing.find((one) => one.now))
   const creatable = $derived(page.picked.filter((book) => book.chapters > 0 && !book.queued && !book.creating))
 </script>
 
@@ -37,28 +34,7 @@
     {/if}
   </div>
   <span>
-    {#if !app.connected}
-      <span class="muted small" role="status">Connecting to the server…</span>
-    {:else if rip}
-      <span class="pill" role="status">
-        <button class="words" title="Show the import" onclick={() => route.go('cd')}>{rip.title}{rip.timeLeft ? ` · ${rip.timeLeft}` : ''}</button>
-        <progress value={rip.fraction} aria-label="How far the disc is"></progress>
-      </span>
-    {:else if activity}
-      <span class="pill" role="status">
-        <span class="words" title={activity.step}>{activity.title}{activity.step ? ` · ${activity.step}` : ''}</span>
-        <progress value={activity.fraction} aria-label="How far it is"></progress>
-        <button class="btn icon plain" aria-label="Stop" title="Stop" disabled={activity.canceled} onclick={() => attempt(() => api.post('/api/activity/stop'))}><Icon name="close" /></button>
-      </span>
-    {:else if heard}
-      <span class="pill" role="status">
-        <span class="words">{hearingOf(app.state?.finding, heard.book)} · {app.state?.library.books.find((book) => book.id === heard.book)?.title || 'Untitled'}</span>
-        <progress value={heard.fraction} aria-label="How far the listening is"></progress>
-        <button class="btn icon plain" aria-label="Stop listening" title="Stop listening" onclick={() => attempt(() => api.post('/api/listen/stop', { books: [heard.book] }))}><Icon name="close" /></button>
-      </span>
-    {:else if app.state?.status}
-      <span class="muted small" role="status">{app.state.status.text}</span>
-    {/if}
+    <StatusPanel />
   </span>
   <div class="row right">
     <button class="btn" disabled={!some || !canListen} title={!canListen ? (app.state?.finding?.whyNot ?? "Chapters can't be found by listening on this server.") : some ? 'Find where each chapter begins by listening to the book' : 'Select a book first'} onclick={() => findChapters(page.picked)}>

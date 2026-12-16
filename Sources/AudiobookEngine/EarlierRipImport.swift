@@ -120,7 +120,7 @@ extension LibraryEngine {
                 let disc = RippedDisc(toc: toc, tracks: tracks, corrected: true)
                 var checking = RipChecking()
                 for checker in Plugins.registry.enabled((any RipChecker).self) {
-                    guard let report = await checking.ask(checker, about: disc) else { continue }
+                    guard let report = await activity.saying(checker, of: label, { await checking.ask(checker, about: disc) }) else { continue }
                     problems += report.problems
                     if let note = report.note { notes.append(note) }
                 }

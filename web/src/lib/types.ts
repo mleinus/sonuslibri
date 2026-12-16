@@ -67,6 +67,17 @@ export interface Activity {
   discKey?: string
   disc?: number
   bookID?: string
+  /// The Mac a disc is ripped for, when one asked for it.
+  askedBy?: string
+}
+
+/// A plugin at work, and what it says of it.
+export interface PluginWork {
+  id: string
+  name: string
+  text: string
+  fraction?: number
+  canceled: boolean
 }
 
 export interface Question {
@@ -84,6 +95,7 @@ export interface StateView {
   library: { name: string; books: BookSummary[] }
   activity: Activity | null
   rips: Activity[]
+  plugins: PluginWork[]
   queue: { paused: boolean; adds: number; waiting: string[]; creating: string[] }
   status: { text: string; files: string[] } | null
   alert: { id: string; title: string; message: string; discs?: DiscReport[] } | null

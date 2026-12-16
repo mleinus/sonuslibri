@@ -36,6 +36,8 @@ package final class Activity {
     package var discKey: String?
     package var disc: Int?
     package var bookID: UUID?
+    /// The Mac it is done for, when one asked for it over the network: "Studio Mac".
+    package var askedBy: String?
     package init(_ kind: Kind, title: String) {
         self.kind = kind
         self.title = title
@@ -94,6 +96,8 @@ package final class LibraryEngine {
             if rips.isEmpty, activity == nil { activityEnded() } else { cdSession?.resume() }
         }
     }
+    /// Plugins at work that say what they are doing, the longest at it first.
+    package var pluginWork: [PluginWork] = []
     /// Everything running now.
     package var running: [Activity] { (activity.map { [$0] } ?? []) + rips }
     package var busy: Bool { activity != nil || !rips.isEmpty }
@@ -1034,7 +1038,7 @@ package final class LibraryEngine {
     package func addAudio(from source: any AudioSource) {
         Task {
             do {
-                let urls = try await source.audioFiles()
+                let urls = try await atWork(source) { try await source.audioFiles() }
                 if urls.isEmpty {
                     alert = WindowAlert(title: "\(source.name): nothing to add",
                                          message: source.id == "music-selection"
@@ -1042,6 +1046,8 @@ package final class LibraryEngine {
                 } else {
                     addFiles(urls)
                 }
+            } catch is CancellationError {
+                status = StatusNote(text: "\(source.menuTitle) stopped")
             } catch {
                 alert = WindowAlert(title: "\(source.name) can't be added.", message: error.localizedDescription)
             }
@@ -1430,10 +1436,12 @@ package final class LibraryEngine {
         guard !busy, let book = toolBook, tool.canApply(to: book) else { return }
         Task {
             do {
-                var changed = try await tool.apply(to: book)
+                var changed = try await atWork(tool) { try await tool.apply(to: book) }
                 changed.id = book.id
                 edit { d in if let i = d.bookIndex(of: book.id) { d.books[i] = changed } }
                 status = StatusNote(text: "\(tool.menuTitle): “\(book.displayTitle)”")
+            } catch is CancellationError {
+                status = StatusNote(text: "\(tool.menuTitle) stopped")
             } catch {
                 alert = WindowAlert(title: "\(tool.menuTitle) didn't work on “\(book.displayTitle)”", message: error.localizedDescription)
             }

@@ -15,6 +15,8 @@ struct Asked {
     let parameters: Parameters
 
     var engine: LibraryEngine { server.engine }
+    /// The name of the Mac that asks, when one does.
+    var mac: String? { (body["mac"] as? String).map(server.mac.name) }
 
     static func wrong(_ words: String) -> HTTPError { HTTPError(.badRequest, message: words) }
     static func missing(_ words: String) -> HTTPError { HTTPError(.notFound, message: words) }

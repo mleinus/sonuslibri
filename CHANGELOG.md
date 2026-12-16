@@ -3,6 +3,16 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.9 (29)
+
+### New
+
+- **The status display shows what is done for another machine.** The Mac shows the file it listens to
+  for the server and how far it is; the server's page shows the disc it rips and for which Mac. While
+  the program has work of its own, these are small icons beside it.
+- **Plugins can show what they are doing** in the status display, with a stop button. See
+  [Showing progress](docs/plugins/README.md#showing-progress).
+
 ## 1.8 (28)
 
 ### Fixes

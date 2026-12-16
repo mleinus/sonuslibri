@@ -189,10 +189,16 @@ import SonusLibriServer
             server.mac.waitsFor(folder: sound.deletingLastPathComponent())
             let finnish = Locale(identifier: "fi_FI")
             let whole = Task { try await borrowed.words(in: sound, name: "01", locale: finnish, range: nil, onHeard: { _ in }, onWords: { _ in }).map(\.text) }
-            #expect(try await lender.hearNext(with: ears))
+            let told = Told()
+            #expect(try await lender.hearNext(with: ears) { told.add($0) })
+            #expect(told.all.first?.name == "01" && told.all.first?.fraction == 0)
+            // The stand-in's files are ten minutes; the last word is heard at 100.63 s.
+            #expect(abs((told.all.last?.fraction ?? 0) - 100.63 / 600) < 0.001, "\(told.all)")
             #expect(try await whole.value == ["Luku", "yksi", "Luku", "kaksi"])
             let stretch = Task { try await borrowed.wordsAlone(in: sound, name: "01", locale: finnish, from: 90, seconds: 30)?.map(\.text) }
-            #expect(try await lender.hearNext(with: ears))
+            let toldOfStretch = Told()
+            #expect(try await lender.hearNext(with: ears) { toldOfStretch.add($0) })
+            #expect(toldOfStretch.all.map(\.fraction) == [90.0 / 600] && toldOfStretch.all.first?.file == told.all.first?.file)
             #expect(try await stretch.value == ["Luku", "kaksi"])
             #expect(ears.asked.all == ["whole", "alone 90+30"])
             #expect(carrier.downloads.all.count == 1, "the file comes over once: \(carrier.downloads.all)")
@@ -287,5 +293,13 @@ import SonusLibriServer
         func add(_ what: String) { lock.withLock { list.append(what) } }
         var all: [String] { lock.withLock { list } }
     }
+}
+
+/// What a Mac says of the files it hears for a server.
+private final class Told: @unchecked Sendable {
+    private let lock = NSLock()
+    private var list: [Lender.Progress] = []
+    func add(_ progress: Lender.Progress) { lock.withLock { list.append(progress) } }
+    var all: [Lender.Progress] { lock.withLock { list } }
 }
 #endif

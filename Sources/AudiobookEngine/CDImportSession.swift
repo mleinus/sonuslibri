@@ -77,7 +77,10 @@ package final class CDImportSession {
     package var music = AppSettings.shared.ripMode == .music { didSet { if music != oldValue { modeChanged() } } }
 
     /// The book of the set being imported: while set, each inserted disc of it is ripped by itself.
-    package private(set) var setBook: UUID?
+    package private(set) var setBook: UUID? { didSet { if setBook == nil, oldValue != nil { askedBy = nil } } }
+    /// The Mac that imports with this drive over the network, for its disc and the rest of the
+    /// set; nil when the import was asked for here.
+    @ObservationIgnored package var askedBy: String?
     /// The disc being set up is ripping. Once its rip starts, the session moves on to a disc in
     /// another drive (#16), so this is mostly false while the rip goes on.
     package var importing: Bool { cd.map { doc.rip(of: $0) != nil } ?? false }
@@ -920,6 +923,7 @@ package final class CDImportSession {
         // The set goes on from this book at once, so a disc of it in the other drive goes in
         // the same book while this one rips; the session moves on to that disc.
         if let started {
+            doc.rip(of: cd)?.askedBy = askedBy
             setBook = started
             if target != started.uuidString { target = started.uuidString }
             if let book = doc.data.books.first(where: { $0.id == started }) {

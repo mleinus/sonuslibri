@@ -98,6 +98,36 @@ extension RippingDiscs {
         }
     }
 
+    /// A Mac that imports with this drive is named beside the rip, and beside those of the same
+    /// set; an import from the server's own page is nobody else's.
+    @Test func aRipForAMacSaysWhoseItIs() async throws {
+        try await Self.served { client, server in
+            let engine = server.engine
+            AppSettings.shared.continueDiscs = true
+            _ = try await client.ask(.post, "/api/mac/hello", json: ["mac": "m1", "name": "Studio Mac", "version": "1.9 (29)"])
+            @MainActor func rip(_ table: Int, asked: Bool = true, mac: String? = nil) async throws -> String? {
+                FakeDiscReader.shared.holdAt = 1
+                FakeDiscReader.shared.insert(tracks: 3, table: table)
+                #expect(await FakePlatform.wait { engine.cdImport.toc != nil && !engine.cdImport.working || !engine.rips.isEmpty })
+                if asked {
+                    _ = try await client.ask(.post, "/api/discs/session", json: ["title": "Levy \(table)", "author": "Tekijä", "discCount": table == 31 ? 2 : 1])
+                    let confirm = if let mac { try await client.ask(.post, "/api/discs/confirm", json: ["mac": mac]) }
+                        else { try await client.ask(.post, "/api/discs/confirm") }
+                    #expect(confirm.status == .ok, "\(confirm.words)")
+                }
+                #expect(await FakePlatform.wait { !engine.rips.isEmpty })
+                let name = (try await client.ask(.get, "/api/state").json["rips"] as? [[String: Any]])?.first?["askedBy"] as? String
+                FakeDiscReader.shared.holdAt = nil
+                #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty })
+                return name
+            }
+            #expect(try await rip(31, mac: "m1") == "Studio Mac")
+            #expect(try await rip(32, asked: false) == "Studio Mac", "the set's next disc, ripped by itself")
+            #expect(try await rip(33) == nil, "this one was asked for on the server's page")
+            #expect(try await rip(34, mac: "m2") == "your Mac", "one that hasn't said its name")
+        }
+    }
+
     /// A count sent as text is held to the same numbers as one sent as a number.
     @Test func aDiscCountAsTextIsANumberNoSetCouldNotHave() async throws {
         try await Self.served { client, server in

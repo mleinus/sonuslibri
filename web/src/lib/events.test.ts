@@ -5,7 +5,7 @@ import type { BookSummary, BookView, StateView } from './types'
 
 const summary = (id: string): BookSummary => ({ id, title: id, author: '', narrator: '', chapters: 1, seconds: 60, created: 'notCreated', queued: false, creating: false, issues: [], detailsMissing: [], checklist: [], chapterText: '', addedThisSession: false, review: false, genres: [], discs: 0 })
 const state = (revision: number, ids: string[]): StateView => ({
-  revision, library: { name: 'Library', books: ids.map(summary) }, activity: null, rips: [],
+  revision, library: { name: 'Library', books: ids.map(summary) }, activity: null, rips: [], plugins: [],
   queue: { paused: false, adds: 0, waiting: [], creating: [] }, status: null, alert: null,
   canUndo: false, canRedo: false, questions: [], discs: { drives: [], session: null, set: null, waiting: [], lines: null }, finding: null, services: [],
 })
