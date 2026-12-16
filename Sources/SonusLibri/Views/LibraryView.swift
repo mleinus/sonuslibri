@@ -680,7 +680,7 @@ struct LibraryBrowser: View {
             if groups.isEmpty {
                 emptyLibrary
             } else if doc.libraryLayout == .grid {
-                LibraryGrid(doc: doc, groups: groups)
+                HeldStill { LibraryGrid(doc: doc, groups: groups) }
             } else {
                 List(selection: $doc.selectedBooks) {
                     ForEach(groups, id: \.title) { group in

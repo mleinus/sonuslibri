@@ -38,7 +38,7 @@ struct LibraryGrid: View {
                     ForEach(rows, id: \.first?.id) { row in
                         HStack(alignment: .top, spacing: Self.spacing) {
                             ForEach(row) { book in
-                                BookCard(doc: doc, book: book, selected: doc.selectedBooks.contains(book.id), unfolded: unfolded == book.id) {
+                                BookCard(doc: doc, book: book, selected: doc.selectedBooks.contains(book.id), width: fit.card, unfolded: unfolded == book.id) {
                                     focused = true
                                     withAnimation(.snappy(duration: 0.25)) {
                                         unfolded = unfolded == book.id ? nil : book.id
@@ -271,6 +271,7 @@ struct BookCard: View {
     let doc: LibraryDocument
     let book: Book
     let selected: Bool
+    let width: CGFloat
     var unfolded = false
     /// Shows or hides the book's chapters under its row of cards.
     var unfold: () -> Void = {}
@@ -304,12 +305,20 @@ struct BookCard: View {
         return lines
     }
 
-    private func lengthLine(_ lines: [String]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            ForEach(lines, id: \.self) { Text($0).monospacedDigit().lineLimit(1).fixedSize() }
-            Text(lines[lines.count - 1]).monospacedDigit().lineLimit(1)
-        }
+    /// The longest of the lines that fits the room; the shortest when none does. Measured here
+    /// rather than tried out in the layout (`ViewThatFits`), which every card in view paid for
+    /// several times over whenever the grid changed width.
+    nonisolated static func fitting(_ lines: [String], room: CGFloat) -> String {
+        lines.first { ceil(($0 as NSString).size(withAttributes: [.font: lengthFont]).width) <= room } ?? lines[lines.count - 1]
     }
+    /// `Font.detail` with digits of one width, as the line is drawn.
+    nonisolated private static var lengthFont: NSFont {
+        .monospacedDigitSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .regular)
+    }
+    /// The card's margins, either side of its words.
+    private static var margin: CGFloat { 12 }
+    /// The chevron after the chapters line, with the gap before it.
+    private static var chevron: CGFloat { 14 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -353,8 +362,9 @@ struct BookCard: View {
                     .accessibilityHidden(second.isEmpty)
                 let lines = Self.lengthLines(doc.contentsParts(of: book), length: Format.clock(book.duration))
                 let contents = lines[0]
+                let line = Self.fitting(lines, room: width - 2 * Self.margin - (book.chapters.isEmpty ? 0 : Self.chevron))
                 if book.chapters.isEmpty {
-                    lengthLine(lines)
+                    Text(line).monospacedDigit().lineLimit(1)
                         .font(.detail).foregroundStyle(.secondaryText)
                         .padding(.top, 2)
                         .accessibilityLabel(contents)
@@ -362,7 +372,7 @@ struct BookCard: View {
                     // The chapters line is the disclosure: the card itself only selects.
                     Button(action: unfold) {
                         HStack(spacing: 3) {
-                            lengthLine(lines)
+                            Text(line).monospacedDigit().lineLimit(1)
                             Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(unfolded ? 180 : 0))
                         }
                         .font(.detail).foregroundStyle(.secondaryText)
@@ -380,7 +390,7 @@ struct BookCard: View {
                 BookChecks(doc: doc, book: book)
                     .padding(.top, 10)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, Self.margin)
             .padding(.top, 10)
             .padding(.bottom, 14)
             .frame(maxWidth: .infinity)
@@ -478,9 +488,7 @@ struct BookChecks: View {
                 .foregroundStyle(colour.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
                 .frame(width: 20, height: 20)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
-        .tint(colour)
+        .buttonStyle(RoundCheckStyle())
         .overlay(alignment: .bottomTrailing) {
             if let badge = Self.badge(done: done, waiting: waiting, partial: partial), let colour {
                 Image(systemName: badge)
@@ -497,6 +505,20 @@ struct BookChecks: View {
         .help(does.map { "\(says). \($0)." } ?? says)
         .accessibilityLabel(says)
         .accessibilityValue(done ? (partial ? "Some missing" : "Done") : waiting ? "Waiting for you" : "Not done")
+    }
+}
+
+/// The round buttons' look: the system's small bordered circle, drawn plainly. Four of the
+/// system's own on every card took a third of the time the grid needs to be laid out.
+private struct RoundCheckStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: 28, height: 28)
+            .background(.quaternary.opacity(configuration.isPressed ? 1.6 : 0.8), in: .circle)
+            .opacity(isEnabled ? 1 : 0.5)
+            .contentShape([.interaction, .focusEffect], .circle)
     }
 }
 

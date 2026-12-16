@@ -3,6 +3,12 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.9 (30)
+
+### Fixes
+
+- On the Mac, the side panels open and close smoothly beside the cards, also with many books.
+
 ## 1.9 (29)
 
 ### New
