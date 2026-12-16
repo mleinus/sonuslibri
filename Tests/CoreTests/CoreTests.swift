@@ -116,8 +116,9 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
     @Test func settingsAreFittedToTheEncoder() {
         let audio = AudioSettings(preset: .custom, dataRate: 100_000, sampleRate: 32_000)
         // Whichever engine this test process has (the stand-in here, or another suite's): the
-        // rate becomes the nearest one that engine offers.
-        let offered = Platform.audio.encodableBitRates(format: audio.encoder.formatID, sampleRate: 32_000, channels: audio.channels)
+        // rate becomes the nearest one it offers. Asked as the settings ask, which remember the
+        // first answer: another suite may put its own engine in at any moment.
+        let offered = AudioSettings.encodableRates(audio.encoder.formatID, sampleRate: 32_000, channels: audio.channels)
         let fitted = audio.fittedToEncoder().dataRate
         #expect(!offered.isEmpty && fitted == offered.min { abs($0 - 100_000) < abs($1 - 100_000) })
     }

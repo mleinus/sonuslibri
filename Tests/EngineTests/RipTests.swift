@@ -179,7 +179,7 @@ import AudiobookEngine
         session.findEditions()
         #expect(await FakePlatform.wait { session.chosenEdition != nil })
         session.confirm()
-        #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && engine.data.books.contains { $0.importedDiscs == [1] } })
+        #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty && engine.data.books.contains { $0.importedDiscs == [1] } })
         let book = try #require(engine.data.books.first { $0.importedDiscs == [1] })
         #expect(book.metadata.year == 2010 && book.metadata.seriesLine == "The Lantern Keeper, Book 2", "got “\(book.metadata.seriesLine)”")
         #expect(book.metadata.detailSources?[BookField.series.rawValue]?.source == "Fake Catalogue")
@@ -236,7 +236,7 @@ import AudiobookEngine
             }
             session.disc = number
             session.rip()
-            #expect(await FakePlatform.wait(seconds: 20) {
+            #expect(await FakePlatform.wait(seconds: Self.patience) {
                 engine.rips.isEmpty && engine.data.books.first { $0.metadata.title == title }?.importedDiscs == Set(done.prefix(i + 1))
             })
             FakeDiscReader.shared.removeAll()
@@ -263,7 +263,7 @@ import AudiobookEngine
         try await Self.withSet("Harmaakortteli", table: 101, done: [1, 2, 4]) { engine, session in
             let heard = FakeRecogniser(words: spoken("Kari Vuoristo, harmaakortteli, levykymmenen. Kahdeskymmenesviides luku."))
             let disc = await ChapterListener.with(recogniser: heard) { FakeDiscReader.shared.insert(tracks: 2, table: 110) }
-            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [disc.url] },
+            #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [disc.url] },
                     "it goes in by itself (\(session.errorText ?? "nothing said"))")
             #expect(Self.imported("Harmaakortteli", engine) == [1, 2, 4, 10])
             #expect(heard.asked.all.first == "0+30", "heard in the book's language: \(heard.asked.all)")
@@ -275,7 +275,7 @@ import AudiobookEngine
         try await Self.withSet("Harmaakortteli", table: 121, done: [1, 2]) { engine, session in
             let heard = FakeRecogniser(words: spoken("Kari Vuoristo, harmaakortteli, levy viisi. Yhdestoista luku."))
             let disc = await ChapterListener.with(recogniser: heard) { FakeDiscReader.shared.insert(tracks: 2, table: 125) }
-            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [disc.url] },
+            #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [disc.url] },
                     "\(session.errorText ?? "nothing said")")
             #expect(Self.imported("Harmaakortteli", engine) == [1, 2, 5])
         }
@@ -294,7 +294,7 @@ import AudiobookEngine
             session.choose(disc: 5)
             #expect(session.canImport && session.errorText == nil && session.disc == 5)
             session.confirm()
-            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && Self.imported("Harmaakortteli", engine) == [1, 3, 5] })
+            #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty && Self.imported("Harmaakortteli", engine) == [1, 3, 5] })
         }
     }
 
@@ -306,7 +306,7 @@ import AudiobookEngine
                                                     tracks: ["Low Tide", "High Tide"])]
             let heard = FakeRecogniser(words: spoken("Kari Vuoristo, harmaakorteli, levekuusi. Neljästoista luku."))
             let disc = await ChapterListener.with(recogniser: heard) { FakeDiscReader.shared.insert(tracks: 2, table: 146) }
-            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [disc.url] },
+            #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [disc.url] },
                     "\(session.errorText ?? "nothing said")")
             let book = try #require(engine.data.books.first { $0.metadata.title == "Harmaakortteli" })
             #expect(book.importedDiscs == [1, 3, 6])
@@ -324,9 +324,9 @@ import AudiobookEngine
             #expect(session.disc == 2 && session.canImport && session.errorText?.hasPrefix("Is this disc 2 of") == true, "got \(session.errorText ?? "-")")
             #expect(heard.asked.all.isEmpty && engine.rips.isEmpty)
             session.confirm()
-            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && Self.imported("Harmaakortteli", engine) == [1, 2, 3] })
+            #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty && Self.imported("Harmaakortteli", engine) == [1, 2, 3] })
             let next = await ChapterListener.with(recogniser: heard) { FakeDiscReader.shared.insert(tracks: 2, table: 166) }
-            #expect(await FakePlatform.wait(seconds: 20) { engine.rips.isEmpty && FakeDiscReader.shared.ejected.last == next.url })
+            #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty && FakeDiscReader.shared.ejected.last == next.url })
             #expect(Self.imported("Harmaakortteli", engine) == [1, 2, 3, 4])
         }
     }
