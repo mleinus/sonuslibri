@@ -307,7 +307,7 @@ extension EngineServer {
         }
         if shown.isEmpty, mac.isWanted {
             shown = [ServiceStatus(id: "mac", name: "Your Mac", standing: .away, words: "Not answering",
-                                   detail: "Open SonusLibri on the Mac, with its listening shared in Settings → Sharing")]
+                                   detail: "Open SonusLibri on the Mac, with its listening shared in Settings → Services")]
         }
         // The time a Mac was last seen moves with every word from it; the pages need it only once it is away.
         func same(_ a: ServiceStatus, _ b: ServiceStatus) -> Bool {
