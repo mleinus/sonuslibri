@@ -3656,6 +3656,12 @@ enum SelfTest {
         expect(BookCard.lengthLines(["9 chapters"], length: "2:48:00") == ["9 chapters · 2:48:00", "2:48:00"]
                && BookCard.lengthLines([], length: "2:48:00") == ["2:48:00"],
                "card: no form of the length line is offered twice")
+        let forms = ["12 CDs · 136 chapters · 22:26:14", "136 chapters · 22:26:14", "22:26:14"]
+        expect(BookCard.fitting(forms, room: 400) == forms[0] && BookCard.fitting(forms, room: 135) == forms[1]
+               && BookCard.fitting(forms, room: 60) == forms[2] && BookCard.fitting(forms, room: 5) == forms[2],
+               "card: the longest form that fits is shown, and the length when none does (got \(BookCard.fitting(forms, room: 135)))")
+        expect(HeldStill<EmptyView>.follows(mouseDown: true) && !HeldStill<EmptyView>.follows(mouseDown: false),
+               "grid: it follows an edge being dragged, and waits for a sliding panel to stop")
         expect(CreatedState.detailsChanged.changedLine(kind: "M4B", ownFile: false) == "Details changed since the M4B was made"
                && CreatedState.audioChanged.changedLine(kind: "M4B", ownFile: false) == "Audio changed since the M4B was made"
                && CreatedState.detailsChanged.changedLine(kind: "M4B", ownFile: true) == "Details changed since it was marked complete",
