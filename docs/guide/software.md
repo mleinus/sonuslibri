@@ -2,24 +2,23 @@
 
 ## On the Mac: Apple's own frameworks, and whisper.cpp
 
-The Mac app uses what comes with macOS, and one framework inside the app: **whisper.cpp**
-(release b5907, as its makers build it for Apple's systems), for the Whisper models chosen in [Settings → AI Models](settings.md#ai-models-mac).
-It is heard with the Mac's graphics processor. Nothing else is installed with the app.
+The app contains one framework of its own, **whisper.cpp** (release b5907), which runs the
+Whisper models on the Mac's graphics processor. The rest comes with macOS.
 
 | Framework | Used for |
 |---|---|
-| **SwiftUI**, **AppKit** | The windows, menus, sheets and the menu bar disc of the drive watcher |
+| **SwiftUI**, **AppKit** | Windows, menus and the drive watcher's menu bar item |
 | **AVFoundation**, **AudioToolbox** | Reading, playing and encoding audio (AAC, HE-AAC, Apple Lossless), and writing the made `.m4b` files |
-| **Speech** | Hearing chapter headings and a book's title and reader (the speech models macOS downloads for each language) |
-| **NaturalLanguage** | Telling which language a book's description or heard words are in |
-| **IOKit** | Knowing when a CD drive is connected or swapped, and the Careful CD Reader's own reads from the disc. The macOS CD Reader reads discs as macOS mounts them |
+| **Speech** | Hearing chapter headings and a book's title and reader |
+| **NaturalLanguage** | Telling which language a text is in |
+| **IOKit** | Noticing CD drives, and the Careful CD Reader's reads |
 | **ImageIO** | Reading, scaling and writing covers and chapter pictures |
-| **Accelerate** | Fast sound arithmetic while levelling the volume |
+| **Accelerate** | Levelling the volume |
 | **UserNotifications** | [Notifications](settings.md#notifications) |
 | **Security** | Keeping tokens and keys in the Keychain |
 | **Network** | The drive watcher's settings page on `127.0.0.1` |
-| **UniformTypeIdentifiers** | Knowing audio, playlist and picture files by their type |
-| **Observation**, **Synchronization** | Swift's own: keeping the windows up to date, and safe sharing between threads |
+| **UniformTypeIdentifiers** | Recognising file types |
+| **Observation**, **Synchronization** | Keeping the windows up to date, and sharing between threads |
 
 ## In Docker: inside the image
 
@@ -33,14 +32,13 @@ It is heard with the Mac's graphics processor. Nothing else is installed with th
 | **swift-service-lifecycle** | 2 (2.13.0 in the image) | Starting and stopping the server cleanly |
 | `libcurl`, `libxml2`, `libgomp`, `ca-certificates`, `gosu`, `tzdata` | Debian's | Network requests, whisper.cpp's threads, running as `PUID`/`PGID`, the time zone |
 
-The image doesn't include any Whisper model: you download the one you want in Settings →
-Tools, from the whisper.cpp models on Hugging Face (`huggingface.co/ggerganov/whisper.cpp`).
+The image contains no Whisper model. You download one in **Settings → Tools**, from Hugging Face
+(`huggingface.co/ggerganov/whisper.cpp`).
 
 ## The web page
 
-The page is Svelte 5 and TypeScript, built into the program, so the server needs nothing else
-to serve it, and the page loads nothing from outside the server: the catalogues' pictures are
-fetched by the server and handed on. Building it needs Node.js and these development packages:
+The page is built into the program and loads nothing from outside the server: the server fetches
+the catalogues' pictures itself. Building the page needs Node.js and these packages:
 
 | Package | Used for |
 |---|---|
@@ -51,8 +49,8 @@ fetched by the server and handed on. Building it needs Node.js and these develop
 
 ## Services it asks
 
-SonusLibri asks these services only when a feature needs them, and sends only what that
-feature needs. Each is a [plugin](addons.md) that can be switched off.
+There is no account, analytics or update check. SonusLibri contacts a service only when a feature
+needs it. The catalogues and databases are [plugins](addons.md) you can switch off.
 
 | Service | Asked when | What is sent |
 |---|---|---|
@@ -65,12 +63,9 @@ feature needs. Each is a [plugin](addons.md) that can be switched off.
 | **Apple Books** (itunes.apple.com) | Fetch Metadata, Choose Cover | The search words |
 | **Open Library** (openlibrary.org) | Fetch Metadata, Choose Cover | The search words, an ISBN |
 | **Finna** (finna.fi) | Fetch Metadata, Choose Cover, a disc's CD set | The search words |
+| **Suomalainen Kirjakauppa** | Fetch Metadata, Choose Cover, a disc's CD set | The search words |
 | **Hugging Face** (huggingface.co) | You download a Whisper model (Settings → AI Models on the Mac, Tools on the web page) | The model's name |
 | Your **Audiobookshelf** | A book is sent there | The audiobook, its cover and details |
 | Your **Speech Server** (Docker, if you set one up) | Chapters are found by listening | The sound of the book, to that server only |
 
-**Suomalainen Kirjakauppa** gives details and covers of Finnish books.
-
-Nothing is sent about you, and there is no account, analytics or update check. The one
-exception is a greeting you type for a CDDB disc database such as gnudb, which goes to that
-database only.
+If you type a greeting for a CDDB database such as gnudb, it is sent to that database only.

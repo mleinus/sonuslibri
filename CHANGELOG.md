@@ -3,6 +3,14 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.6 (21)
+
+### Changes
+
+- **The guide is shorter and to the point.** Every page is rewritten, in the app's help too, at less
+  than half its earlier length. Each thing is explained in one place and linked from the others.
+- The [plugin pages](docs/plugins/README.md) say that Audible is on at first. They said it was off.
+
 ## 1.6 (20)
 
 ### Changes

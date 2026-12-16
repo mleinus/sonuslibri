@@ -1,12 +1,13 @@
 # Writing plugins for SonusLibri
 
-A plugin adds one thing the app can do: read CDs another way, check rips, name discs, search a
-catalogue, find a book's CD sets, bring audio in, do something with finished books, or change
-a book. The app's own features are written as plugins too, so these pages describe the same
-interfaces the app uses.
+A plugin adds one thing the app can do, such as searching a catalogue, checking a rip or sending a
+finished book somewhere. The app's own features use the same interfaces.
 
-Plugins are compiled into the program (see [Decisions](#decisions)). Adding one is two steps:
-write the plugin, and add it to the list of the program it is for:
+New to this? Start with [Writing your own plugin](writing-your-own.md). This page and the ones below
+are the reference.
+
+Plugins are compiled into the program (see [Decisions](#decisions)). Write the plugin, then add it to the
+list of the program it is for:
 
 - the Mac app: `BuiltInPlugins.all` in `Sources/SonusLibri/App/BuiltInPlugins.swift`;
 - the Docker version: `LinuxPlatform.plugins` in `Sources/LinuxProgram/LinuxPlatform.swift`.
@@ -26,11 +27,9 @@ A plugin that uses only Foundation and `AudiobookCore` can be in both.
 | [Platform](platform.md) | What Core asks of the system; porting to Linux or Windows |
 
 Working examples of three kinds are in `Sources/Plugins/Examples/ExamplePlugins.swift`
-(Number Chapters, Chapter List File, My Book List). They are teaching material, not features:
-they are built and tested with the package (`CoreTests`, `make test-linux`) so they keep
-matching the API, but they aren't in the app and don't show in Settings. To try one in the
-app, add `ExamplePlugins` to the `SonusLibri` target's dependencies in `Package.swift` and
-`+ ExamplePlugins.all` to `BuiltInPlugins.all`.
+(Number Chapters, Chapter List File, My Book List). They are built and tested with the package, but
+aren't in the app. To try one, add `ExamplePlugins` to the `SonusLibri` target's dependencies in
+`Package.swift` and `+ ExamplePlugins.all` to `BuiltInPlugins.all`.
 
 ## A plugin in one screen
 
@@ -77,17 +76,16 @@ Docker version.
 | `id` | Stable identifier. Built-ins use short names (`"finna"`); others a reverse domain name (`"com.example.feeds"`). Changing it loses the plugin's settings. |
 | `name` | Shown in Settings and messages. |
 | `summary` | One line under the name: what it does, in plain words. |
-| `version` | Required. `major.minor.patch` ("1.2.0"); raise it with each release so whoever has the plugin can tell which one it is. Shown beside the name; the self-test checks the form. |
+| `version` | Required. `major.minor.patch` ("1.2.0"). Raise it with each release. Shown beside the name; the self-test checks the form. |
 | `author` | Required. Who made it. The app's own plugins say `PluginAuthor.app` ("SonusLibri"); others are shown "by …" in the plugin list. |
-| `about` | A longer description: what it does, what it needs, what to know first (default: the summary). Shown when the pointer rests on the plugin. Not called `description`, which in Swift is what a value prints as. |
+| `about` | A longer description: what it does, what it needs and what it sends where (default: the summary). Shown when the pointer rests on the plugin. |
 | `sourceURL` | Where it is kept, when shared (a GitHub repository, a web page). Optional; the plugin list links to it. |
 | `section` | The Settings tab its switch and settings appear in: `.general`, `.output`, `.services`, `.bookInfo` (Metadata) or `.cds`. |
 | `settings` | What the person can set (default: nothing). See [Settings](settings.md). |
 | `onByDefault` | Whether it is on before the person chooses (default: `true`). |
 | `stored` | Read and write the setting values (provided). |
 
-A plugin then conforms to one or more **kinds**: each kind is one hook where the app asks
-plugins for something.
+A plugin also conforms to one or more **kinds**. Each kind is one question the app asks plugins.
 
 | Kind | The app asks it… | When | Built-in plugins |
 |---|---|---|---|
@@ -104,14 +102,14 @@ plugins for something.
 
 ## Rules
 
-- **On and off.** Each plugin has a switch in the Settings tab its `section` names, with its
-  settings under it while it is on, on the Mac and on the web page alike. A plugin that is off
-  is invisible to the features; its settings are kept.
+- **On and off.** Each plugin has a switch in the Settings tab its `section` names. A plugin that is off
+  is never asked; its settings are kept.
 - **Order.** Within a kind, plugins are used in the order of their program's list: disc
   information is asked in that order until one knows the disc; catalogues are listed in it.
-- **Threads.** Plugins are `Sendable` values. Their work is `async` and runs off the main
-  thread; never block it. They don't touch windows: the app shows their settings, results and
-  errors. Throw an error with a message ready to show (`MessageError(message:)`).
+- **Threads.** Plugins are `Sendable` values. Their work is `async` and runs off the main thread; never
+  block it.
+- **No windows.** The app shows a plugin's settings, results and errors. Throw an error with a message
+  ready to show (`MessageError(message:)`).
 - **Portable.** Use Foundation and `AudiobookCore` only (no AppKit, AVFoundation, SwiftUI),
   so the plugin builds wherever Core does (`make test-linux` builds and tests the portable
   modules in Linux). Plugins that need the Mac go in `MacPlugins` (like the macOS CD reader).
@@ -120,16 +118,20 @@ plugins for something.
 
 ## Decisions
 
-- **Compiled in, not loaded at run time**. Loading plugin bundles
-  needs stable binary interfaces, matching code signatures and plugin versioning; compiling
-  them in gives the same separation without that. The registry and kinds don't depend on how
-  plugins arrive, so run-time loading can be added later.
-- **A module per group of plugins.** Each group is a module of its own that depends only on
-  `AudiobookCore`: `CDPlugins` (Disc Databases, Track Length Check, AccurateRip, careful reading's
-  logic), `CataloguePlugins` (AudioSilo, Audible, Apple Books, Open Library), `FinnishPlugins` (Finna and
-  Suomalainen Kirjakauppa, a regional add-on), `ServerPlugins` (Audiobookshelf),
-  `ExamplePlugins` (docs only, not in the app); on the Mac `MacPlugins` (macOS CD Reader, Careful
-  CD Reader, Speech Recognition, Books, Music Selection), and on Linux `PlatformTools`
-  (CD Drive, Whisper, Speech Server, Speech Command). A new plugin can go in one of these or in
-  a module of its own: add the target in `Package.swift` (the program depends on it) and the
-  plugin to `BuiltInPlugins.all` or `LinuxPlatform.plugins`, or both.
+- **Compiled in, not loaded at run time.** Loading bundles would need stable binary interfaces, matching
+  code signatures and plugin versioning. The registry and kinds don't depend on how plugins arrive, so
+  this can be added later.
+- **A module per group of plugins.** Each depends only on `AudiobookCore`:
+
+| Module | Plugins |
+|---|---|
+| `CDPlugins` | Disc Databases, Track Length Check, AccurateRip, CUETools Database, careful reading's logic |
+| `CataloguePlugins` | AudioSilo, Audible, Apple Books, Open Library |
+| `FinnishPlugins` | Finna, Suomalainen Kirjakauppa |
+| `ServerPlugins` | Audiobookshelf |
+| `MacPlugins` (Mac) | macOS CD Reader, Careful CD Reader, Speech Recognition, Whisper, Books, Music Selection |
+| `PlatformTools` (Linux) | CD Drive, Whisper, Speech Server, Speech Command |
+| `ExamplePlugins` | The examples; not in the app |
+
+A new plugin can go in one of these, or in a module of its own: add the target in `Package.swift` and make
+the program depend on it.

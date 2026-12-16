@@ -4,8 +4,7 @@
 imports only Foundation and Swift's own modules, so it builds on macOS, Linux and Windows.
 `make check-core` fails if anything else is imported.
 
-What Core needs from the system to read and write audio is behind one protocol, installed when
-the program starts (the others, added with the shared engine, are listed below):
+Core reads and writes audio through one protocol, installed when the program starts:
 
 ```swift
 protocol AudioEngine: Sendable {
@@ -19,8 +18,10 @@ protocol AudioEngine: Sendable {
 Platform.install(audio: MacAudioEngine())   // in the app's start-up
 ```
 
-Core code reaches it through `AudioProbe.probe`, `AudioWriter.write(to:)` and
-`AudioSettings.fittedToEncoder()`; plugins use those too.
+Core and plugins reach it through `AudioProbe.probe`, `AudioWriter.write(to:)` and
+`AudioSettings.fittedToEncoder()`.
+
+Everything the system provides, and what a port would use:
 
 | Need | Mac (`PlatformMac`) | A port would use |
 |---|---|---|
@@ -48,15 +49,15 @@ Things Core leaves to the platform's engine:
   `'aac '`), checked against CoreAudio by the self-test.
 - **Pictures**: covers and chapter pictures reach Core as JPEG data; `Platform.pictures` prepares them.
 
-A port writes its own front end (windows, Settings, file dialogs, notifications) over the engine
-(`AudiobookEngine`: the library and everything done with it), Core and the plugins. Plugin logic and setting descriptions carry over; only `.custom` setting views
-and the platform plugins are rewritten.
+A port writes its own front end (windows, Settings, file dialogs, notifications), the platform plugins and
+any `.custom` setting views. The engine (`AudiobookEngine`), Core, the other plugins and their settings
+carry over.
 
 ## Checking the portable part on Linux
 
-`make test-linux` builds Core, the engine and the portable plugins in Swift's official Linux image
-and runs `Tests/CoreTests` and `Tests/EngineTests` there (Swift Testing), with Apple's `container` tool
-(github.com/apple/container; run `container system start` once after installing it). On a
-non-Mac system `Package.swift` leaves out the Mac targets, so `swift build` and `swift test`
-work there as they are. The tests install a stand-in `AudioEngine`, the way a port installs its
-own.
+`make test-linux` builds Core, the engine and the portable plugins in Swift's official Linux image and runs
+their tests there. It needs Apple's [`container`](https://github.com/apple/container) tool; run
+`container system start` once after installing it.
+
+On Linux, `swift build` and `swift test` work as they are: `Package.swift` leaves out the Mac targets. The
+tests install a stand-in `AudioEngine`, the way a port installs its own.
