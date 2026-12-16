@@ -26,7 +26,10 @@ jobs:
     name: Linux (Swift 6.2)
     runs-on: ubuntu-latest
     # Docker's own swift:6.2 from Amazon's copy: Docker Hub has refused the login of GitHub's machines.
-    container: public.ecr.aws/docker/library/swift:6.2
+    container:
+      image: public.ecr.aws/docker/library/swift:6.2
+      # A folder in memory for what the tests write, see the Test step.
+      options: --tmpfs /ram
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +46,11 @@ jobs:
       - name: Build the portable plugins
         run: swift build --force-resolved-versions --product PortablePlugins
 
+      # Every save of a library waits until it is on the disk, and the tests save hundreds of
+      # times: on a machine whose disk is busy, a save took seconds and tests ran out of time.
       - name: Test
+        env:
+          TMPDIR: /ram
         run: swift test --force-resolved-versions --parallel
 
   # The web interface: its own checks, and the page packed into the program is the one its
