@@ -9,8 +9,9 @@ the build in brackets, a small feature the second number, a big change the first
 
 - **A book ripped from CDs gets its series and number**, like its year and genres, when the CD set
   found for it has them. They were left out.
-- **A reader or author heard correctly keeps their name.** When a catalogue has the book with the
-  name as it was heard, a like-sounding name from another book no longer replaces it.
+- **A reader or author heard correctly keeps their name.** A like-sounding name from another book, or
+  another edition's reader, could replace it. Now the name heard stays, unless the catalogue has nearly
+  the same name for this book, or a name seen before differs by a letter or so.
 
 ## 1.6 (24)
 
