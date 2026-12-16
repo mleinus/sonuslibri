@@ -85,6 +85,30 @@ Docker version.
 | `onByDefault` | Whether it is on before the person chooses (default: `true`). |
 | `stored` | Read and write the setting values (provided). |
 
+## Showing progress
+
+A plugin whose work takes a while can say so in the [status display](../guide/library.md#the-status-display):
+
+```swift
+showStatus("Sending part 3 of 8", fraction: 0.37)   // fraction (0…1) is optional: without it, no bar
+```
+
+- The program adds the plugin's name, a puzzle icon and a stop button, on the Mac and on the web page alike.
+- Call it from any thread, as often as there is news. The last text is shown, on one line of at most 120
+  characters.
+- The line goes when the plugin's work ends. A plugin that says nothing shows nothing.
+- Stop cancels the plugin's task. Network calls and `Task.sleep` end by themselves; in a long loop, call
+  `try Task.checkCancellation()`.
+- Call it from the work the program asked for, or a child task of it. A `Task.detached` isn't heard.
+
+| Kind | Where it shows |
+|---|---|
+| `AudioSource`, `OutputTarget`, `BookTool` | A line of its own |
+| `RipChecker` | In the rip's line, after the disc's number. Without a bar |
+| The others | Nowhere: the program shows its own progress for them |
+
+## Kinds
+
 A plugin also conforms to one or more **kinds**. Each kind is one question the app asks plugins.
 
 | Kind | The app asks it… | When | Built-in plugins |

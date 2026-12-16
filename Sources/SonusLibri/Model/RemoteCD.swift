@@ -197,7 +197,11 @@ final class RemoteCD {
     func send(_ what: String, _ body: [String: any Sendable] = [:]) async {
         guard let server else { return }
         refusal = nil
-        if what == "discs/rip" { noteImport() }
+        var body = body
+        if what == "discs/rip" {
+            noteImport()
+            body["mac"] = ServerSharing.shared.mac
+        }
         do {
             try await server.act(what, body)
         } catch let wrong as RemoteProblem {
@@ -214,7 +218,7 @@ final class RemoteCD {
         refusal = nil
         noteImport()
         do {
-            question = try await server.confirm()
+            question = try await server.confirm(mac: ServerSharing.shared.mac)
         } catch let wrong as RemoteProblem {
             refusal = wrong.words
         } catch {

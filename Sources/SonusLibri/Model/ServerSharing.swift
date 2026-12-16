@@ -18,8 +18,8 @@ final class ServerSharing {
     var sharesListening: Bool { didSet { Platform.settings.set(sharesListening, forKey: Self.listeningKey) } }
     /// What the server said it shares; nil until it has (a server before 1.8 doesn't say).
     private(set) var welcome: Sharing.Welcome?
-    /// The names of the files being heard for the server now.
-    private(set) var hearing: [String] = []
+    /// The files being heard for the server now, the longest at it first.
+    private(set) var lent: [Lent] = []
 
     private init() {
         sharesListening = Platform.settings.bool(forKey: Self.listeningKey)
@@ -33,8 +33,11 @@ final class ServerSharing {
     }
     var terms: Terms { Terms(server: RemoteCD.shared.server, listening: sharesListening) }
 
+    /// For pictures: as if the Mac were listening for the server.
+    func picture(_ lent: [Lent]) { self.lent = lent }
+
     /// The same id each time, so that a server tells two Macs with one token apart.
-    private var mac: String {
+    var mac: String {
         if let kept = Platform.settings.string(forKey: Self.macKey) { return kept }
         let new = UUID().uuidString
         Platform.settings.set(new, forKey: Self.macKey)
@@ -72,8 +75,8 @@ final class ServerSharing {
             }
             let job = Hearing()
             do {
-                _ = try await lender.hearNext(with: recogniser) { name in
-                    Task { @MainActor in job.begin(name, in: self) }
+                _ = try await lender.hearNext(with: recogniser) { progress in
+                    Task { @MainActor in job.heard(progress, in: self) }
                 }
             } catch {
                 // The server is gone for now: the next hello tells when it is back.
@@ -83,22 +86,61 @@ final class ServerSharing {
         }
     }
 
-    /// One file being heard: shown, and the Mac kept awake for it.
+    /// A file being heard for the server.
+    struct Lent: Equatable, Identifiable {
+        /// The same for every stretch of the file.
+        let id: String
+        var name: String
+        /// 0…1; nil when the file's length isn't known.
+        var fraction: Double?
+        /// How many of its stretches are being heard now.
+        var users = 0
+    }
+
+    /// How long a file still shows once nothing of it is being heard: the next stretch of it is
+    /// asked for in a moment, and the line doesn't come and go between the two.
+    private static let lingering = Duration.seconds(3)
+
+    /// One stretch of `progress.file` begins to be heard.
+    func begin(_ progress: Lender.Progress) {
+        if !lent.contains(where: { $0.id == progress.file }) { lent.append(Lent(id: progress.file, name: progress.name)) }
+        if let i = lent.firstIndex(where: { $0.id == progress.file }) { lent[i].users += 1 }
+        advance(progress)
+    }
+
+    /// Several stretches of a file are heard at once: the bar shows the furthest and never goes back.
+    func advance(_ progress: Lender.Progress) {
+        guard let fraction = progress.fraction, let i = lent.firstIndex(where: { $0.id == progress.file }) else { return }
+        let hundredth = (fraction * 100).rounded() / 100
+        if hundredth > lent[i].fraction ?? -1 { lent[i].fraction = hundredth }
+    }
+
+    func end(_ file: String, lingering: Duration = ServerSharing.lingering) {
+        guard let i = lent.firstIndex(where: { $0.id == file }) else { return }
+        lent[i].users -= 1
+        Task {
+            try? await Task.sleep(for: lingering)
+            lent.removeAll { $0.id == file && $0.users <= 0 }
+        }
+    }
+
+    /// One stretch being heard: shown, and the Mac kept awake for it.
     private final class Hearing {
-        private var name: String?
+        private var file: String?
         private var activity: (any NSObjectProtocol)?
         private var ended = false
 
-        func begin(_ name: String, in sharing: ServerSharing) {
+        func heard(_ progress: Lender.Progress, in sharing: ServerSharing) {
             guard !ended else { return }
-            self.name = name
-            sharing.hearing.append(name)
+            guard file == nil else { return sharing.advance(progress) }
+            file = progress.file
+            sharing.begin(progress)
             activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Listening to a book for the SonusLibri server")
         }
 
         func end(in sharing: ServerSharing) {
             ended = true
-            if let name, let i = sharing.hearing.firstIndex(of: name) { sharing.hearing.remove(at: i) }
+            if let file { sharing.end(file) }
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
         }
     }

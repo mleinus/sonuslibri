@@ -74,6 +74,9 @@ package final class BorrowedMac: Sendable {
             .sorted { ($0.0.name, $0.0.mac) < ($1.0.name, $1.0.mac) }
     }
 
+    /// The name a Mac gave, by its id; "your Mac" for one that hasn't said it.
+    func name(of mac: String) -> String { state.withLock { $0.macs[mac]?.hello.name } ?? "your Mac" }
+
     func said(_ hello: Sharing.Hello) {
         let now = now()
         state.withLock { $0.macs[hello.mac] = Known(hello: hello, seen: now) }

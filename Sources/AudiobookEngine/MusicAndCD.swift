@@ -295,7 +295,7 @@ extension LibraryEngine {
                 var fixNotes: [String] = []
                 var checking = RipChecking()
                 for checker in Plugins.registry.enabled((any RipChecker).self) {
-                    guard let report = await checking.ask(checker, about: disc) else { continue }
+                    guard let report = await activity.saying(checker, of: discLabel, { await checking.ask(checker, about: disc) }) else { continue }
                     take(report, of: checker)
                     if !report.repaired.isEmpty, repaired.isEmpty {
                         repaired = report.repaired
@@ -354,7 +354,7 @@ extension LibraryEngine {
                     services = []
                     var again = RipChecking()
                     for checker in Plugins.registry.enabled((any RipChecker).self) {
-                        guard let report = await again.ask(checker, about: disc) else { continue }
+                        guard let report = await activity.saying(checker, of: discLabel, { await again.ask(checker, about: disc) }) else { continue }
                         take(report, of: checker)
                     }
                 }

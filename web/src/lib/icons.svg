@@ -10,6 +10,7 @@
   <symbol id="mac" viewBox="0 0 18 18"><rect x="2.5" y="3.5" width="13" height="8.5" rx="1.5"/><path d="M9 12v2.5M6 14.5h6"/></symbol>
   <symbol id="queue" viewBox="0 0 18 18"><rect x="2.5" y="3.5" width="13" height="11" rx="2"/><path d="M5.5 7h7M5.5 9.5h7M5.5 12h4"/></symbol>
   <symbol id="wave" viewBox="0 0 18 18"><path d="M3 8v2M5.5 5.5v7M8 3.5v11M10.5 6v6M13 4.5v9M15.5 8v2"/></symbol>
+  <symbol id="puzzle" viewBox="0 0 18 18"><path d="M3 6h3.7a1.8 1.8 0 113.1 0H13v3.2a1.8 1.8 0 110 3.1v3.2H3z"/></symbol>
   <symbol id="server" viewBox="0 0 18 18"><rect x="3" y="3" width="12" height="5" rx="1.5"/><rect x="3" y="10" width="12" height="5" rx="1.5"/><path d="M6 5.5h.01M6 12.5h.01"/></symbol>
   <symbol id="send" viewBox="0 0 18 18"><path d="M15.5 2.5L8 10M15.5 2.5l-4.5 13-3-5.5-5.5-3z"/></symbol>
   <symbol id="search" viewBox="0 0 18 18"><circle cx="8" cy="8" r="4.8"/><path d="M11.6 11.6l3.9 3.9"/></symbol>

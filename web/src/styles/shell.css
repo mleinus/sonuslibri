@@ -370,6 +370,16 @@
     .words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
     progress { width: 80px; flex: none; }
     .btn.icon { width: 24px; min-height: 24px; svg { width: 12px; height: 12px; } }
+    &.bare { padding-right: 14px; }
+  }
+  /* What else goes on, as small icons in the panel with the rest under them. */
+  .aside {
+    flex: none; margin-right: -6px;
+    summary.btn.icon { width: auto; min-width: 24px; padding: 0 4px; gap: 6px; color: var(--accent); cursor: pointer; svg { width: 16px; height: 16px; } }
+    .panel { width: 290px; gap: 12px; padding: 12px 14px; white-space: normal; overflow-wrap: anywhere; }
+    .one { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; text-align: left; > svg { width: 18px; height: 18px; color: var(--muted); } > div { display: grid; gap: 3px; } }
+    .one progress { display: block; width: 100%; margin-top: 3px; }
+    @media (max-width: 820px) { .panel { position: fixed; inset: auto 12px; width: auto; margin-top: 6px; } }
   }
   @media (max-width: 820px) {
     .task .found { grid-template-columns: minmax(0, 1fr); .art { display: none; } }

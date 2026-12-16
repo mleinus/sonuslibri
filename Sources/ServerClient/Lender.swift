@@ -15,8 +15,13 @@ package actor Lender {
     /// How often the server is told how far a file is heard.
     private let reporting: Duration
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent(Lender.folders + UUID().uuidString, isDirectory: true)
+    /// A file's sound here, and how long it is when that can be told.
+    private struct Sound {
+        var url: URL
+        var length: Double?
+    }
     /// The files fetched or being fetched, the last asked for last.
-    private var files: [(key: String, fetched: Task<URL, any Error>, users: Int)] = []
+    private var files: [(key: String, fetched: Task<Sound, any Error>, users: Int)] = []
     /// Files kept for the jobs still to come on them.
     private static let kept = 2
 
@@ -37,18 +42,41 @@ package actor Lender {
         return try await server.tell("hello", Sharing.Hello(mac: mac, name: name, listening: listening), carrier)
     }
 
+    /// How far a file is heard for the server.
+    package struct Progress: Equatable, Sendable {
+        /// The same for every stretch of one file.
+        package var file: String
+        package var name: String
+        /// 0…1 of the whole file; nil when its length isn't known.
+        package var fraction: Double?
+
+        package init(file: String, name: String, fraction: Double? = nil) {
+            self.file = file
+            self.name = name
+            self.fraction = fraction
+        }
+    }
+
     /// Asks for something to hear, waiting a little for it, and hears it. False when there was
-    /// nothing. `began` gets the file's name.
-    package func hearNext(with recogniser: any SpeechRecogniser, began: @Sendable (String) -> Void = { _ in }) async throws -> Bool {
+    /// nothing. `told` learns which file it is once its sound is here, and how far it is heard.
+    package func hearNext(with recogniser: any SpeechRecogniser, told: @escaping @Sendable (Progress) -> Void = { _ in }) async throws -> Bool {
         let next: Sharing.Next = try await server.tell("next", ["mac": mac], carrier)
         guard let job = next.job else { return false }
-        began(job.name)
         let news = Mutex((words: [HeardWord](), upTo: Double?.none))
         let hearing = Task {
-            let file = try await self.file(for: job)
+            let sound = try await self.sound(for: job)
+            // A stretch heard on its own tells nothing of how far it is: its start is.
+            let tell = { @Sendable (upTo: Double) in
+                let fraction = sound.length.map { min(max(((job.start ?? 0) + upTo) / $0, 0), 1) }
+                told(Progress(file: job.file, name: job.name, fraction: fraction))
+            }
+            tell(0)
             do {
-                let heard = try await Self.hear(job, in: file, with: recogniser,
-                                                onHeard: { upTo in news.withLock { $0.upTo = upTo } },
+                let heard = try await Self.hear(job, in: sound.url, with: recogniser,
+                                                onHeard: { upTo in
+                                                    news.withLock { $0.upTo = upTo }
+                                                    tell(upTo)
+                                                },
                                                 onWords: { words in news.withLock { $0.words += words } })
                 await self.done(with: job.file)
                 return heard
@@ -124,7 +152,7 @@ package actor Lender {
     }
 
     /// The job's sound, fetched once for all the jobs on the same file.
-    private func file(for job: Sharing.Job) async throws -> URL {
+    private func sound(for job: Sharing.Job) async throws -> Sound {
         if let i = files.firstIndex(where: { $0.key == job.file }) {
             var known = files.remove(at: i)
             known.users += 1
@@ -138,7 +166,8 @@ package actor Lender {
         let (server, carrier) = (server, carrier)
         let fetching = Task {
             try await server.download("/api/mac/jobs/\(job.id.uuidString)/audio", to: url, carrier)
-            return url
+            let length = try? await AudioProbe.duration(of: url)
+            return Sound(url: url, length: length.flatMap { $0 > 0 ? $0 : nil })
         }
         files.append((job.file, fetching, 1))
         do {
@@ -154,7 +183,7 @@ package actor Lender {
         if let i = files.firstIndex(where: { $0.key == key }) { files[i].users -= 1 }
         while files.count > Self.kept, let i = files.firstIndex(where: { $0.users <= 0 }) {
             let old = files.remove(at: i).fetched
-            Task { if let url = try? await old.value { try? FileManager.default.removeItem(at: url) } }
+            Task { if let sound = try? await old.value { try? FileManager.default.removeItem(at: sound.url) } }
         }
     }
 }

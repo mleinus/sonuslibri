@@ -45,6 +45,12 @@ extension EngineServer {
             activity.canceled = true
             return [:]
         }
+        action(router, "/api/plugins/stop") { asked in
+            let id = try asked.id("id")
+            guard let work = asked.engine.pluginWork.first(where: { $0.id == id }) else { throw Asked.missing("That plugin is done already.") }
+            work.stop()
+            return [:]
+        }
         action(router, "/api/alert/dismiss") { asked in
             asked.engine.alert = nil
             return [:]

@@ -27,7 +27,7 @@ enum TryLend {
                 let welcome = try await lender.hello(lending: recogniser)
                 print("The server \(welcome.wantsListening ? "wants" : "doesn't want") this Mac's listening; its drive is \(welcome.drive ? "shared" : "not shared").")
                 guard welcome.wantsListening else { break }
-                if try await lender.hearNext(with: recogniser, began: { print("Hearing \($0)") }) {
+                if try await lender.hearNext(with: recogniser, told: { print("Hearing \($0.name)\($0.fraction.map { " · \(Int($0 * 100))%" } ?? "")") }) {
                     heard += 1
                     print("Heard \(heard) of \(jobs)")
                 }

@@ -114,7 +114,7 @@ extension RippingDiscs {
             #expect(found.title == "Etäkirja" && found.author == "Tekijä" && found.number == 1 && found.discCount == "2")
             #expect(found.tracks.count == 3 && found.canImport && !found.importing)
 
-            let confirmed = try await remote.confirm(carrier)
+            let confirmed = try await remote.confirm(mac: "m1", carrier)
             #expect(confirmed == nil, "nothing to ask before this disc is imported")
             #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty && FakeDiscReader.shared.ejected == [first.url] })
             let after = try await remote.state(carrier)
@@ -136,7 +136,7 @@ extension RippingDiscs {
             let first = FakeDiscReader.shared.insert(tracks: 3, table: 61)
             #expect(await FakePlatform.wait { engine.cdImport.toc != nil && !engine.cdImport.working })
             try await remote.act("discs/session", ["title": "Kotiin", "author": "Tekijä", "discCount": 2], carrier)
-            _ = try await remote.confirm(carrier)
+            _ = try await remote.confirm(mac: "m1", carrier)
             #expect(await FakePlatform.wait(seconds: Self.patience) { engine.rips.isEmpty && FakeDiscReader.shared.ejected.contains(first.url) })
             let set = try #require(try await remote.state(carrier).discs.set)
             let served = try await remote.book(set.book, carrier)

@@ -78,7 +78,8 @@ package struct ChapterListFile: OutputTarget {
 
     package func deliver(_ files: [URL], format: OutputFormat, book: Metadata) async throws {
         let ogm = stored.string("style") == "ogm"
-        for file in files {
+        for (i, file) in files.enumerated() {
+            showStatus("Listing file \(i + 1) of \(files.count)", fraction: Double(i) / Double(files.count))
             let chapters = try await AudioProbe.probe(file).chapters
             let lines = chapters.enumerated().flatMap { i, chapter -> [String] in
                 let time = Self.time(chapter.start)

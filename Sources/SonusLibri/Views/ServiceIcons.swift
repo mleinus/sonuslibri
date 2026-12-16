@@ -20,7 +20,7 @@ struct ServiceIcons: View {
 
     /// The server's standing, with what this Mac is doing for it just now.
     private func telling(_ server: ServiceStatus) -> ServiceStatus {
-        guard server.standing == .up, let file = ServerSharing.shared.hearing.first else { return server }
+        guard server.standing == .up, let file = ServerSharing.shared.lent.first?.name else { return server }
         var server = server
         server.detail = "This Mac is listening to “\(file)” for it"
         return server

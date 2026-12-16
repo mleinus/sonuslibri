@@ -81,7 +81,8 @@ How it works:
 
 The same file has two more examples:
 
-- **Chapter List File**, an `OutputTarget`, writes each made file's chapters into a text file beside it.
+- **Chapter List File**, an `OutputTarget`, writes each made file's chapters into a text file beside it, and
+  says which file it is at with `showStatus`.
 - **My Book List**, a `BookInfoProvider`, lets Fetch Metadata search a JSON file of your own books.
 
 ## Rules
@@ -91,6 +92,8 @@ The same file has two more examples:
 - **Don't block**: the work is `async` and runs off the main thread. Plugins don't open
   windows; the program shows their settings, results and errors. Throw an error with a
   message ready to show.
+- **Say what takes a while**: `showStatus("Sending part 3 of 8", fraction: 0.37)` shows in the status
+  display. See [Showing progress](README.md#showing-progress).
 - **Settings belong to the plugin**: declare them, don't add them to the program's own.
 
 Every kind's interface is in the [plugin reference](README.md).
