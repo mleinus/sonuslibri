@@ -28,8 +28,9 @@ jobs:
     # Docker's own swift:6.2 from Amazon's copy: Docker Hub has refused the login of GitHub's machines.
     container:
       image: public.ecr.aws/docker/library/swift:6.2
-      # A folder in memory for what the tests write, see the Test step.
-      options: --tmpfs /ram
+      # A folder in memory for what the tests write, see the Test step. Swift also runs programs
+      # from its temporary folder, which Docker forbids there unless told otherwise.
+      options: --tmpfs /ram:exec
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
