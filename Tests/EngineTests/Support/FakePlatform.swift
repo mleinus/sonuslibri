@@ -2,6 +2,7 @@ import Foundation
 import AudiobookCore
 import ServerPlugins
 import AudiobookEngine
+import CDPlugins
 import PlatformTools
 
 /// A recogniser that "hears" the words it was made with, whatever the file: words inside the
@@ -190,6 +191,9 @@ final class RecordingFrontEnd: FrontEnd {
         settings.sourceCleanup = .keep
         // No speech recogniser here, and no AccurateRip to ask: discs are ripped and nothing more.
         settings.listenWhileRipping = false
+        // Nor its list of drives: it has no stand-in drive, so every session there has been would
+        // fetch the list and go through it, on the main thread, each time a disc goes in.
+        AccurateRipCheck().stored.set(false, "lookUpOffsets")
     }()
 
     /// A library in a folder of its own with a front end that records.

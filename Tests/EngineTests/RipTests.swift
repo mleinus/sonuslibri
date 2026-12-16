@@ -553,6 +553,7 @@ import AudiobookEngine
         _ = FakePlatform.installed
         DriveCheck.run()
         #expect(AppSettings.shared.drives.map(\.name) == ["FAKE DRIVE 1.0"])
+        #expect(AppSettings.shared.drives.map(\.state) == [.lookupOff], "tests ask nothing of the internet")
     }
 
     /// A disc ripped with the drive's own reader and the fakes for the careful reader and a rip
