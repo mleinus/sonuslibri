@@ -32,7 +32,7 @@ jobs:
 
       - name: Core and the engine import nothing a platform owns
         run: |
-          apt-get update -qq && apt-get install -y -qq make ffmpeg
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends make ffmpeg
           make check-core check-engine
 
       # The server's packages at the versions kept in the repository, never newer ones.
