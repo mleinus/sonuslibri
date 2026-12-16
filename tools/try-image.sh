@@ -29,7 +29,8 @@ finish() {
     fi
     "$runner" stop "$name" >/dev/null 2>&1 || true
     "$runner" rm "$name" >/dev/null 2>&1 || true
-    if [ -n "$work" ] && [ -d "$work" ]; then rm -rf -- "$work"; fi
+    # What the container made as root in /input can't always be removed by the one running this.
+    if [ -n "$work" ] && [ -d "$work" ]; then rm -rf -- "$work" 2>/dev/null || true; fi
     exit "$status"
 }
 trap finish EXIT
