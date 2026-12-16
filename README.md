@@ -6,11 +6,11 @@
 
 <p align="center">
   Turns audiobook CDs and audio files into proper <code>.m4b</code> audiobooks:<br>
-  with chapters, a cover art and the book's details.
+  with chapters, cover art and the book's details.
 </p>
 
 <p align="center">
-  <a href="#get-it">Get it</a> ·
+  <a href="#download-and-install">Download</a> ·
   <a href="docs/guide/README.md">User guide</a> ·
   <a href="docs/setup-docker.md">Unraid and Docker</a> ·
   <a href="CHANGELOG.md">What's new</a>
@@ -18,7 +18,7 @@
 
 ![The library on the Mac](docs/guide/images/mac-library.png)
 
-SonusLibri rips the discs, detects the chapters and place them where they belong.
+SonusLibri rips the discs, detects the chapters and places them where they belong.
 It comes as a **Mac app** and as a **Linux server** in Docker that you use
 from a web browser.
 
@@ -27,6 +27,7 @@ The name is Latin: *sonus*, sound, and *libri*, of the book.
 ## What it does
 
 - **Finds the chapters by listening.** Uses speech recognition models to detect chapters on your own Mac or server.
+  Supports multiple languages.
 - **Rips whole CD sets into one book.** Discs go in in any order. Each one is recognised,
   ripped and ejected, and the next starts by itself when you put it in. Chapters are detected
   while the next disc is being read.
@@ -36,8 +37,8 @@ The name is Latin: *sonus*, sound, and *libri*, of the book.
   same disc in AccurateRip and the CUETools database. Doubtful spots are read again, small
   errors can be repaired, and a short report says which tracks to listen to.
 - **Recognises the book.** Title, author, reader, series, description and cover come from
-  AudioSilo, Audible, Apple Books and Open Library, and for Finnish books from Finna and
-  Suomalainen Kirjakauppa. When no database knows a disc, SonusLibri listens to how it begins.
+  AudioSilo, Audible, Apple Books, Open Library, Finna and others. When no database knows a
+  disc, SonusLibri listens to how it begins.
 - **Works on audio files too.** Add MP3, M4A, FLAC or other files and they go through the same
   steps: recognise the book, find its chapters, review, create.
 - **Makes the audiobook the way you want it.** Keep the sound as it is or choose a quality,
@@ -50,7 +51,7 @@ The Linux server, in a browser:
 
 ![The library on the server's web page](docs/guide/images/web-library.png)
 
-## Get it
+## Download and install
 
 ### Mac
 
@@ -79,11 +80,6 @@ make test         # builds the app and runs its self-test
 make image        # builds the Docker image (needs Apple's `container` tool)
 make test-linux   # runs the tests in Swift's Linux image (needs `container` too)
 ```
-
-## Your own books
-
-SonusLibri is meant for discs and files you have bought or may otherwise copy for yourself.
-What you may copy differs from country to country, so check the rules where you live.
 
 ## License
 
