@@ -3,6 +3,13 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.6 (22)
+
+### Fixes
+
+- On the web page, the note about HE-AAC in Settings → Tools said the smallest audiobook sizes aren't
+  offered. They are: they are made as AAC, at twice the size, and the note now says so.
+
 ## 1.6 (21)
 
 ### Changes
