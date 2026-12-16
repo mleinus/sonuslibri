@@ -15,7 +15,7 @@ web page, the switch in the service's heading).
 | Settings tab | Plugins |
 |---|---|
 | **Metadata** | AudioSilo, Audible, Apple Books, Open Library, Finna, Suomalainen Kirjakauppa |
-| **CDs** | Disc Databases, Track Length Check, AccurateRip, CUETools Database. On the Mac, also the macOS CD Reader and Careful CD Reader. On Linux, also the CD Drive |
+| **CDs** | Disc Databases, Track Length Check, AccurateRip, CUETools Database. On the Mac, also the macOS CD Reader and Careful CD Reader. In Docker, also the CD Drive |
 | **Services** | Audiobookshelf, added with **Add Service** (on the web page also the speech plugins Whisper, Speech Server and Speech Command, whose models are in **Tools**) |
 | **Output** (Mac) | **Send to Books**, under **After creating** |
 

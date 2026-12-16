@@ -92,7 +92,7 @@ Audiobooks are speech, which needs far less than music. The qualities are made f
 
 A 10-hour book is about 290 MB in Mono and about 430 MB in Stereo.
 
-**HE-AAC** (the "Smaller Files" qualities) is made on the Mac. The Linux image's FFmpeg can't
+**HE-AAC** (the "Smaller Files" qualities) is made on the Mac. The Docker image's FFmpeg can't
 make it. On the web page those qualities are still listed, but a book set to HE-AAC is made as
 AAC at twice the bit rate, and the book's **Quality** line says so (see
 [Installing](../setup-docker.md#he-aac)).
@@ -192,7 +192,7 @@ folders and files are named. By default a book in a series goes in
 `Author/Series/Book 2 - Title/`, the layout audiobook servers read series from, and one in no
 series in `Author/Title/`; the file is `Title.m4b`, or `Title, Part 2.m4b` for a book in
 several files. On the Mac the audiobooks folder starts as the Desktop, and it can be set to
-**Ask Each Time**: you then choose the folder once, for all the books made in one go. On Linux
+**Ask Each Time**: you then choose the folder once, for all the books made in one go. In Docker
 it is always the folder mounted as `/audiobooks`.
 
 The **Folders** and **File Names** patterns change the names with tags:
@@ -264,7 +264,7 @@ starts empty: **Add Service** adds **Audiobookshelf**, with only what it needs.
 |---|---|
 | **Send books by** | **Uploading them** (default): needs only the address and token. **Copying them into its folder**: needs the server's library folder |
 | **Address** | Where the server answers, as you open it in a browser |
-| **API token** | The server's key. On the Mac, it is kept in the Keychain. On Linux, it is kept in the server's settings folder. A saved key is never shown again, only replaced or removed |
+| **API token** | The server's key. On the Mac, it is kept in the Keychain. In Docker, it is kept in the server's settings folder. A saved key is never shown again, only replaced or removed |
 | **Library** (uploading) | The book library uploads go to. **Check Connection** lists them |
 | **Library folder** (copying) | The folder the server reads |
 | **Check Connection** | Asks the server whether the address and key work, and checks the folder is there |

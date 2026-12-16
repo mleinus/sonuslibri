@@ -6,7 +6,7 @@ SonusLibri itself is under the MIT License (see [LICENSE](LICENSE)). Its program
 
 - **whisper.cpp** (with ggml), v1.9.6 as its makers build it for Apple's systems: hears chapter headings and a book's opening. MIT License, The ggml authors. <https://github.com/ggml-org/whisper.cpp>
 
-## In the Linux program and its Docker image
+## In the Docker image
 
 - **whisper.cpp** (with ggml), v1.9.6, built into the image as `whisper-cli`. MIT License, The ggml authors. <https://github.com/ggml-org/whisper.cpp>
 - **ICU**, as part of Swift's Foundation (Apple's swift-foundation-icu), built into the `sonuslibri` program. Unicode License V3, Unicode, Inc. and others. <https://icu.unicode.org>

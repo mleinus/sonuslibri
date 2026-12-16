@@ -279,7 +279,7 @@ struct RemoteDriveSettings: View {
         } header: {
             Text("A CD Drive on Another Computer")
         } footer: {
-            Text("A SonusLibri server (Linux or Docker) with a CD drive. Import CD then offers its drive beside this Mac's, and the disc is ripped there. "
+            Text("A SonusLibri server (running in Docker) with a CD drive. Import CD then offers its drive beside this Mac's, and the disc is ripped there. "
                  + (remote.ripHere
                     ? "After each disc its book comes over into this Mac's library, files as they were ripped; once all its discs are in, it is taken off the server. "
                     : "The book stays in the server's library. ")

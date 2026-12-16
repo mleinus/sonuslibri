@@ -19,8 +19,7 @@
 ![The library on the Mac](docs/guide/images/mac-library.png)
 
 SonusLibri rips the discs, detects the chapters and places them where they belong.
-It comes as a **Mac app** and as a **Linux server** in Docker that you use
-from a web browser.
+It comes as a **Mac app** and as a **Docker image** that you use from a web browser.
 
 The name is Latin: *sonus*, sound, and *libri*, of the book.
 
@@ -33,7 +32,7 @@ The name is Latin: *sonus*, sound, and *libri*, of the book.
   ripped and ejected, and the next starts by itself when you put it in. Chapters are detected
   while the next disc is being read.
 - **Uses a CD drive in another computer.** If your Mac has no drive, the Mac app can rip with
-  the one in your Linux server and bring the book over, or leave it in the server's library.
+  the one in your Docker server and bring the book over, or leave it in the server's library.
 - **Checks that a disc was read right.** Each rip is compared with other people's rips of the
   same disc in AccurateRip and the CUETools database. Doubtful spots are read again, small
   errors can be repaired, and a short report says which tracks to listen to.
@@ -51,7 +50,7 @@ The name is Latin: *sonus*, sound, and *libri*, of the book.
 Missing your language or a book catalogue from your country?
 [Open an issue](https://github.com/mleinus/sonuslibri/issues/new) and tell us which.
 
-The Linux server, in a browser:
+The Docker version, in a browser:
 
 ![The library on the server's web page](docs/guide/images/web-library.png)
 
@@ -72,7 +71,7 @@ If you would rather not do that, [build it yourself](#build-it-yourself).
 
 ### Unraid or Docker
 
-Needs an Intel/AMD (x86-64) computer. A CD drive in it is optional. The
+Needs an Intel/AMD (x86-64) computer that runs Docker. A CD drive in it is optional. The
 [installation guide](docs/setup-docker.md) goes through Unraid, plain Docker and Docker
 Compose step by step.
 

@@ -21,7 +21,7 @@ It is heard with the Mac's graphics processor. Nothing else is installed with th
 | **UniformTypeIdentifiers** | Knowing audio, playlist and picture files by their type |
 | **Observation**, **Synchronization** | Swift's own: keeping the windows up to date, and safe sharing between threads |
 
-## On Linux: inside the Docker image
+## In Docker: inside the image
 
 | Package | Version | Used for |
 |---|---|---|
@@ -65,9 +65,9 @@ feature needs. Each is a [plugin](addons.md) that can be switched off.
 | **Apple Books** (itunes.apple.com) | Fetch Metadata, Choose Cover | The search words |
 | **Open Library** (openlibrary.org) | Fetch Metadata, Choose Cover | The search words, an ISBN |
 | **Finna** (finna.fi) | Fetch Metadata, Choose Cover, a disc's CD set | The search words |
-| **Hugging Face** (huggingface.co) | You download a Whisper model (Settings → AI Models on the Mac, Tools on Linux) | The model's name |
+| **Hugging Face** (huggingface.co) | You download a Whisper model (Settings → AI Models on the Mac, Tools on the web page) | The model's name |
 | Your **Audiobookshelf** | A book is sent there | The audiobook, its cover and details |
-| Your **Speech Server** (Linux, if you set one up) | Chapters are found by listening | The sound of the book, to that server only |
+| Your **Speech Server** (Docker, if you set one up) | Chapters are found by listening | The sound of the book, to that server only |
 
 **Suomalainen Kirjakauppa** gives details and covers of Finnish books.
 

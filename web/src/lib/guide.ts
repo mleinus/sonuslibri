@@ -50,7 +50,7 @@ export const pageFiles = ['README.md', 'library.md', 'adding-and-reviewing.md', 
   'making-audiobooks.md', 'settings.md', 'shortcuts.md', 'addons.md', 'troubleshooting.md']
 /** Sections that are not for this program's users: the guide's table of contents, how the two
  *  forms differ, and writing plugins. */
-const leftOut = new Set(['README.md#mac-app-or-linux', 'README.md#pages', 'addons.md#writing-your-own'])
+const leftOut = new Set(['README.md#mac-app-or-docker', 'README.md#pages', 'addons.md#writing-your-own'])
 
 export function split(id: string): { file: string; anchor?: string } {
   const at = id.indexOf('#')

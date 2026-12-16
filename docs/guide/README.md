@@ -6,11 +6,11 @@ Audiobookshelf, BookPlayer and other players.
 
 ![The library on the Mac](images/mac-library.png)
 
-## Mac app or Linux
+## Mac app or Docker
 
 SonusLibri comes in two forms that share one engine:
 
-| | Mac app | Linux (Docker) |
+| | Mac app | Docker |
 |---|---|---|
 | Used from | its own window | a web browser, from any computer at home |
 | Installed | `SonusLibri.app`, copied to Applications | [Docker or Unraid](../setup-docker.md) |
@@ -53,4 +53,4 @@ The **To Do** lists in the sidebar keep track of what each book still needs (see
 | [Add-ons](addons.md) | Plugins: what they are and how to write your own |
 | [What SonusLibri uses](software.md) | Outside packages, Apple's built-in features, and the services it asks |
 
-Installing the Linux version: [Unraid or Docker](../setup-docker.md). Something not working: [Troubleshooting](troubleshooting.md).
+Installing the Docker version: [Unraid or Docker](../setup-docker.md). Something not working: [Troubleshooting](troubleshooting.md).

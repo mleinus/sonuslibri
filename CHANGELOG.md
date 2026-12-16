@@ -3,6 +3,13 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.6 (20)
+
+### Changes
+
+- **The version you use in a browser is called the Docker version**, not the Linux server, in
+  the app, the guide and the installation page. Nothing in how it works changed.
+
 ## 1.6 (19)
 
 ### New
