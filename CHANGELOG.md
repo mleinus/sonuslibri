@@ -3,6 +3,19 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.7 (26)
+
+### New
+
+- **The toolbar shows whether your servers are there**: a book for Audiobookshelf and, on the Mac, a
+  box for the SonusLibri server whose CD drive you use. Green is connected, grey is away and red needs
+  a look. Click an icon to see why or to check again.
+
+### Fixes
+
+- A book isn't uploaded to an Audiobookshelf that is down or refuses the token. SonusLibri asks it
+  first and says so at once. A long book used to be sent before the answer came.
+
 ## 1.6 (25)
 
 ### Fixes

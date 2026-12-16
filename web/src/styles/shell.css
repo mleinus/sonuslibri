@@ -245,6 +245,19 @@
     .item { padding: 6px 8px; margin: 0 -8px; border-radius: var(--r-s); text-align: left; }
     .item:hover, .item:focus-visible { background: var(--surface); }
   }
+  /* A service's icon: green when it is there, grey and crossed out when it is away, red with a
+     mark when something is the matter. */
+  .service {
+    summary { color: var(--muted); cursor: pointer; position: relative; svg { width: 18px; height: 18px; } }
+    &[data-standing="up"] summary { color: var(--good); }
+    &[data-standing="trouble"] summary { color: var(--bad); }
+    &[data-standing="away"] summary::after { content: ""; position: absolute; width: 22px; height: 1.6px; border-radius: 1px; background: currentColor; box-shadow: 0 2px 0 var(--surface); rotate: 45deg; }
+    .mark { position: absolute; right: 3px; bottom: 3px; width: 13px; height: 13px; border-radius: 50%; display: grid; place-items: center; background: var(--bad); color: var(--surface); font-size: 10px; line-height: 1; font-weight: 800; box-shadow: 0 0 0 2px var(--surface); }
+    .panel { width: 270px; gap: 4px; padding: 12px 14px; overflow-wrap: anywhere; }
+    .row { gap: 16px; padding-top: 6px; }
+    /* On a phone the icon is mid-row: what it says takes the width of the page. */
+    @media (max-width: 820px) { .panel { position: fixed; inset: auto 12px; width: auto; margin-top: 6px; } }
+  }
   .empty {
     min-height: 60vh; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 24px;
     h1 { font-size: 24px; font-weight: 680; }

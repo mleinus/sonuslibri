@@ -8,6 +8,7 @@
   import { hearingOf } from '../lib/review'
   import { route } from '../lib/route.svelte'
   import Icon from './Icon.svelte'
+  import Services from './Services.svelte'
 
   let { toggle, add }: { toggle: (panel: 'side' | 'inspect') => void; add: () => void } = $props()
 
@@ -66,6 +67,7 @@
     <button class="btn primary" disabled={!creatable.length} title={creatable.length ? 'Make the selected book into an audiobook' : 'Select a book with audio first'} onclick={() => create(creatable)}>
       <Icon name="books" /><span class="label">Create Audiobook</span>
     </button>
+    <Services />
     <!-- While help shows in the panel's place, Details brings the book's details back. -->
     <button class="btn icon" aria-label="Details" title="Details" onclick={() => { if (help.shown) { help.shown = false; page.inspect = 'on' } else toggle('inspect') }}><Icon name="inspector" /></button>
     <button class="btn icon" aria-label="Help" title="Help for what the page shows (?)" aria-pressed={help.shown} onclick={() => help.toggle()}><Icon name="help" /></button>

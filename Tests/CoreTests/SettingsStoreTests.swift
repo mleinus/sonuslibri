@@ -87,3 +87,19 @@ import PlatformTools
         #expect(defaults.object(forKey: "selfTest.store") == nil)
     }
 }
+
+/// What a service's icon says under its name.
+@Suite struct AServicesStanding {
+    @Test func oneThatDoesntAnswerSaysWhenItLastDid() throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        let noon = Date(timeIntervalSince1970: 1_799_928_000)
+        var shelf = ServiceStatus(id: "audiobookshelf", name: "Audiobookshelf", standing: .up, words: "Connected", lastSeen: noon)
+        func said(_ now: Date) -> String { shelf.said(at: now, locale: Locale(identifier: "en_GB"), timeZone: utc) }
+        #expect(said(noon) == "Connected")
+        (shelf.standing, shelf.words, shelf.answering) = (.trouble, "Not answering", false)
+        #expect(said(noon.addingTimeInterval(3600)) == "Not answering · last seen 12:00")
+        #expect(said(noon.addingTimeInterval(86400)).hasPrefix("Not answering · last seen 14 Jan"), "got \(said(noon.addingTimeInterval(86400)))")
+        shelf.lastSeen = nil
+        #expect(said(noon) == "Not answering")
+    }
+}

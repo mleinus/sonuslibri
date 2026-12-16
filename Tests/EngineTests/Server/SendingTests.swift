@@ -166,5 +166,110 @@ import SonusLibriServer
             }
         }
     }
+
+    /// A stand-in Audiobookshelf the app is set up to upload to, for as long as `work` runs.
+    /// It takes the token "oikea" and no other.
+    static func withUploads(token: String = "oikea", _ work: (HomeServerTarget, TinyServer) async throws -> Void) async throws {
+        let shelf = try #require(Plugins.registry.plugin(id: "audiobookshelf") as? HomeServerTarget)
+        let there = try TinyServer { request in
+            guard request.headers["authorization"] == "Bearer oikea" else { return .init(status: 401, body: Data("{}".utf8)) }
+            if request.path == "/api/libraries" {
+                return .init(body: Data(#"{"libraries":[{"id":"kirjat","name":"Kirjat","mediaType":"book","folders":[{"id":"f1","fullPath":"/kirjat"}]}]}"#.utf8))
+            }
+            return .init(body: Data("{}".utf8))
+        }
+        shelf.stored.set(ShelfMethod.upload.rawValue, "method")
+        shelf.stored.set(there.address, "address")
+        shelf.setShelfFolder(ShelfFolder(libraryID: "kirjat", libraryName: "Kirjat", folderID: "f1", path: "/kirjat"))
+        HomeServerToken.save(token, for: .audiobookshelf)
+        Plugins.shared.addService(shelf)
+        defer {
+            shelf.stored.set("", "method")
+            shelf.stored.set("", "address")
+            shelf.setShelfFolder(nil)
+            HomeServerToken.save("", for: .audiobookshelf)
+            Platform.settings.set(nil, forKey: "services.added")
+            Plugins.shared.setOn(shelf, false)
+            there.stop()
+        }
+        try await work(shelf, there)
+    }
+
+    @Test func aServiceThatAnswersIsShownAsConnected() async throws {
+        try await TestServer.with { client, engine in
+            let none = try await client.ask(.post, "/api/services/check", json: [:])
+            #expect(none.status == .ok && engine.services.statuses.isEmpty, "a service that isn't set up isn't shown")
+            try await Self.withUploads { _, _ in
+                _ = try await client.ask(.post, "/api/services/check", json: [:])
+                let state = try await client.ask(.get, "/api/state")
+                let shown = try #require((state.json["services"] as? [[String: Any]])?.first)
+                #expect(shown["id"] as? String == "audiobookshelf" && shown["name"] as? String == "Audiobookshelf")
+                #expect(shown["standing"] as? String == "up" && shown["words"] as? String == "Connected")
+                #expect(shown["detail"] as? String == "1 book library", "got \(shown)")
+            }
+        }
+    }
+
+    @Test func aServiceThatRefusesTheTokenOrIsDownIsShownSo() async throws {
+        let (engine, _, _) = FakePlatform.engine()
+        try await Self.withUploads(token: "väärä") { _, _ in
+            await engine.services.check()
+            let refused = try #require(engine.services.statuses.first)
+            #expect(refused.standing == .trouble && refused.words == "It didn't accept the API token", "got \(refused)")
+        }
+        try await Self.withUploads { _, there in
+            await engine.services.check()
+            let seen = try #require(engine.services.statuses.first?.lastSeen)
+            there.stop()
+            await engine.services.check()
+            let down = try #require(engine.services.statuses.first)
+            #expect(down.standing == .trouble && down.words == "Not answering" && down.lastSeen == seen, "got \(down)")
+        }
+        await engine.services.check()
+        #expect(engine.services.statuses.isEmpty, "taken out of Settings, it isn't shown any more")
+    }
+
+    /// A keychain that asks the person before it hands a token out, as the Mac's does after an update.
+    private struct AskingStore: SecretsStore {
+        let kept: any SecretsStore
+        func hasSecret(for service: String) -> Bool { kept.hasSecret(for: service) }
+        func secret(for service: String) -> String? { kept.secret(for: service) }
+        func setSecret(_ value: String?, for service: String) -> Bool { kept.setSecret(value, for: service) }
+        func secretWithoutAsking(for service: String) -> String? { nil }
+    }
+
+    /// The check that runs by itself never raises the keychain's question: that waits for the
+    /// person, whose yes then holds for the checks that follow.
+    @Test func aCheckThatRunsByItselfNeverAsksForTheToken() async throws {
+        let (engine, _, _) = FakePlatform.engine()
+        let kept = Platform.secrets
+        Platform.install(secrets: AskingStore(kept: kept))
+        defer { Platform.install(secrets: kept) }
+        try await Self.withUploads { _, there in
+            await engine.services.check(asking: false)
+            let waiting = try #require(engine.services.statuses.first)
+            #expect(waiting.standing == .checking && waiting.words == "Not checked yet" && !waiting.detail.isEmpty, "got \(waiting)")
+            #expect(there.requests.isEmpty, "nothing is asked without the token")
+            await engine.services.check()
+            #expect(engine.services.statuses.first?.standing == .up)
+            await engine.services.check(asking: false)
+            #expect(engine.services.statuses.first?.standing == .up, "the token allowed once is used until the program closes")
+            HomeServerToken.save("väärä", for: .audiobookshelf)
+            engine.services.forgetTokens()
+            await engine.services.check(asking: false)
+            #expect(engine.services.statuses.first?.standing == .checking, "a token changed in Settings is asked for anew")
+        }
+    }
+
+    /// A long book isn't sent to a server that won't take it: the server is asked first.
+    @Test func nothingIsUploadedToAServerThatRefusesTheToken() async throws {
+        try await Self.withUploads(token: "väärä") { shelf, there in
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).m4b")
+            try Data("sound".utf8).write(to: file)
+            defer { try? FileManager.default.removeItem(at: file) }
+            await #expect(throws: MessageError.self) { try await shelf.send([file], book: Metadata(), cover: nil) { _ in } }
+            #expect(!there.requests.contains { $0.path == "/api/upload" })
+        }
+    }
 }
 #endif

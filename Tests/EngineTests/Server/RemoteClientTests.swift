@@ -30,6 +30,11 @@ struct TestCarrier: RemoteCarrier {
     }
 }
 
+/// A server that can't be reached.
+struct NoCarrier: RemoteCarrier {
+    func send(_ request: URLRequest) async throws -> (Data, Int) { throw RemoteProblem(status: 0, words: "can't be reached") }
+}
+
 /// The Mac app importing CDs with a server's drive. With the other disc tests: one stand-in drive.
 extension RippingDiscs {
     @Test func anAddressIsTakenAsPeopleWriteIt() {
@@ -187,6 +192,29 @@ extension RippingDiscs {
             } catch let error as RemoteProblem {
                 #expect(error.status == 401 && error.words.contains("token"))
             }
+        }
+    }
+
+    /// The Mac's status icon for the server: is it up, and does it know the token?
+    @Test func theServersStandingIsTold() async throws {
+        let noon = Date(timeIntervalSince1970: 1_800_000_000)
+        try await TestServer.withServer(listen: "0.0.0.0", access: "password") { client, _ in
+            let signedIn = try await client.ask(.post, "/api/session", json: ["password": "testien salasana"])
+            let made = try await client.ask(.post, "/api/access/token", cookie: try #require(signedIn.cookie))
+            let token = try #require(made.json["token"] as? String)
+            let known = try #require(RemoteServer(address: "localhost:8080", token: token))
+            let up = await known.standing(after: nil, now: noon, TestCarrier(client: client))
+            #expect(up.standing == .up && up.words == "Connected" && up.lastSeen == noon, "got \(up)")
+            let unknown = try #require(RemoteServer(address: "localhost:8080", token: "wrong"))
+            let refused = await unknown.standing(after: up, now: noon.addingTimeInterval(60), TestCarrier(client: client))
+            #expect(refused.standing == .trouble && refused.detail.contains("token"), "got \(refused)")
+            let gone = await known.standing(after: up, now: noon.addingTimeInterval(60), NoCarrier())
+            #expect(gone.standing == .away && gone.words == "Not answering" && gone.lastSeen == noon, "got \(gone)")
+        }
+        try await TestServer.with { client, _ in
+            let here = try #require(RemoteServer(address: "localhost:8080", token: ""))
+            let up = await here.standing(after: nil, now: noon, TestCarrier(client: client))
+            #expect(up.standing == .up, "a server on this computer only asks for no token: \(up)")
         }
     }
 }

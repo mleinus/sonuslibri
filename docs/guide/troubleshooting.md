@@ -230,7 +230,8 @@ A book that didn't arrive stays in the library. The message gives the reason:
 |---|---|
 | "*Server* isn't set up yet: Settings still needs *…*." | Fill it in under [Settings → Services](settings.md#services) |
 | "“*address*” isn't a web address (it starts with http:// or https://)." | Write the address with `http://` or `https://` |
-| "it didn't accept the *token*." | Make a new token in the server |
+| "Nothing was sent: *server* isn't answering (…)." | Check that the server is running and that its address is right. SonusLibri asks before it uploads |
+| "Nothing was sent to *server*: it didn't accept the *token*." | Make a new token in the server |
 | "your account isn't allowed to upload (Settings → Users → your account → Can Upload)" | Allow it in Audiobookshelf |
 | "Connected, but Audiobookshelf has no book library" | Make a book library in Audiobookshelf |
 | "The audiobook was uploaded, but Audiobookshelf couldn't be asked to scan: …" | The book is there. Start the scan in Audiobookshelf |

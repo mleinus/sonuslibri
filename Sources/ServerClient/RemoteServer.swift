@@ -131,6 +131,39 @@ package struct RemoteServer: Equatable, Sendable {
         }
     }
 
+    /// What a server says of itself to anyone who asks.
+    private struct About: Decodable {
+        var access: String
+        var signedIn: Bool
+    }
+
+    /// How the server is doing, for its icon: there, away (its computer may be off), or there
+    /// but not letting this program in. `before` is how it was doing the last time.
+    package func standing(after before: ServiceStatus?, now: Date = Date(), _ carrier: any RemoteCarrier = NetworkCarrier()) async -> ServiceStatus {
+        var status = ServiceStatus(id: "sonuslibri", name: "SonusLibri Server", lastSeen: before?.lastSeen)
+        do {
+            let data = try await answer(request("GET", "/api/about"), carrier)
+            status.lastSeen = now
+            guard let about = try? JSONDecoder().decode(About.self, from: data) else {
+                throw RemoteProblem(status: 200, words: "What is at that address doesn't answer as a SonusLibri server does")
+            }
+            if about.access == "undecided" { throw RemoteProblem(status: 200, words: "Its setup isn't finished: open its page in a browser") }
+            // A server that only its own computer reaches asks for no token.
+            guard about.signedIn || about.access == "local" else {
+                throw RemoteProblem(status: 401, words: token.isEmpty ? "It asks for a token: create one in its Settings, under Access"
+                                                                     : "It doesn't know this token: create a new one in its Settings, under Access")
+            }
+            (status.standing, status.words) = (.up, "Connected")
+        } catch let wrong as RemoteProblem where wrong.status == 0 {
+            (status.standing, status.words, status.answering) = (.away, "Not answering", false)
+        } catch let wrong as RemoteProblem {
+            (status.standing, status.words, status.detail) = (.trouble, "Needs a look", ServiceStatus.line(wrong.words))
+        } catch {
+            (status.standing, status.words, status.detail) = (.trouble, "Needs a look", error.localizedDescription)
+        }
+        return status
+    }
+
     /// Does one thing on the server ("discs/rip", "rips/<key>/stop"), with what it needs.
     @discardableResult
     package func act(_ what: String, _ body: [String: any Sendable] = [:], _ carrier: any RemoteCarrier = NetworkCarrier()) async throws -> [String: Any] {

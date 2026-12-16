@@ -57,6 +57,8 @@ written to.
 | **Send each new audiobook here** | Sends new audiobooks by themselves |
 | **Remove Service** | Stops sending there. The address and token are kept |
 
+The server's [icon in the toolbar](library.md#service-icons) shows whether it is there.
+
 On the web page, Services also has the plugins that hear speech. The first one that is on and ready is
 used:
 

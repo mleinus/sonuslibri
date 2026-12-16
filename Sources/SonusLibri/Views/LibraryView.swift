@@ -68,6 +68,7 @@ struct LibraryView: View {
             }
             .inspectorColumnWidth(min: 300, ideal: help.shown ? 360 : 340, max: 460)
             .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) { ServiceIcons(doc: doc) }
                 ToolbarItem(placement: .primaryAction) { panelToggle }
                 ToolbarItem(placement: .primaryAction) { helpToggle }
             }

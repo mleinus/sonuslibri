@@ -57,6 +57,12 @@ extension EngineServer {
             let servers = await MainActor.run { LibraryEngine.readyServers.map { SendTargets.Target(id: $0.id, name: $0.name) } }
             return try json(SendTargets(servers: servers))
         }
+        // Whether the services are there is looked at again: a page opened, or somebody asks.
+        // They are sent the keys kept for them, so a page without its password asks nothing.
+        action(router, "/api/services/check") { asked in
+            if asked.server.access.whyLocked == nil { await asked.engine.services.check() }
+            return [:]
+        }
         action(router, "/api/send") { asked in
             let wanted = try asked.ids("books")
             guard let target = Plugins.registry.plugin(id: try asked.string("server")) as? HomeServerTarget else {

@@ -9,7 +9,8 @@ import PlatformMac
 /// book a two-disc CD set; `discs` makes it three discs of a five-disc set with their traffic
 /// lights, shown open under the book in the library; `suggested` shows a book heard at its start
 /// with the book and chapter names the catalogues suggest for it; `changed` a created book
-/// whose title was put right since, to update; `fetch` opens Fetch Metadata for the first book.
+/// whose title was put right since, to update; `fetch` opens Fetch Metadata for the first book;
+/// `services` shows the toolbar's icons for a server that is there and one that isn't.
 @MainActor
 enum DemoBooks {
     static var requested: Bool { CommandLine.arguments.contains("--demo-books") }
@@ -43,6 +44,11 @@ enum DemoBooks {
             doc.addMadeAudiobooks([URL(fileURLWithPath: args[i + 1])])
         }
         guard requested, doc.data.allChapters.isEmpty else { return }
+        // `--demo-books services`: the toolbar's icons for services, one there and one not.
+        if mode == "services" {
+            RemoteCD.shared.picture(ServiceStatus(id: "sonuslibri", name: "SonusLibri Server", standing: .up, words: "Connected", lastSeen: Date()))
+            doc.services.picture([ServiceStatus(id: "audiobookshelf", name: "Audiobookshelf", standing: .trouble, words: "Not answering", detail: "It refused the connection")])
+        }
         func chapters(_ prefix: String, _ count: Int, minutes: Double) -> [Chapter] {
             (1...count).map { n in
                 let name = "\(prefix) \(n)"

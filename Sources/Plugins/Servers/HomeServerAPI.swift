@@ -327,7 +327,11 @@ package enum HomeServerToken {
     package static func service(_ server: HomeServer) -> String { "SonusLibri: \(server.name)" }
     private static func earlierService(_ server: HomeServer) -> String? { server == .audiobookshelf ? earlierService : nil }
 
-    package static func read(_ server: HomeServer) -> String? { read(service: service(server), earlierService: earlierService(server)) }
+    /// `asking` false leaves a key the person would have to allow first alone, and answers nil.
+    package static func read(_ server: HomeServer, asking: Bool = true) -> String? {
+        guard asking else { return Platform.secrets.secretWithoutAsking(for: service(server)) }
+        return read(service: service(server), earlierService: earlierService(server))
+    }
 
     /// Keeps the key; an empty one removes it (and any left under the earlier name).
     @discardableResult

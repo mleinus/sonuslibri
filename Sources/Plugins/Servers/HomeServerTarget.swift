@@ -179,6 +179,14 @@ package struct HomeServerTarget: OutputTarget {
             guard let token = HomeServerToken.read(server) else {
                 throw MessageError(message: "The \(server.tokenName) couldn't be read from the keychain.")
             }
+            // Asked first, so that a long book isn't sent to a server that won't take it.
+            do {
+                _ = try await HomeServerAPI.check(server, address: address, token: token)
+            } catch let answered as MessageError {
+                throw MessageError(message: "Nothing was sent to \(name): \(answered.message)")
+            } catch {
+                throw MessageError(message: "Nothing was sent: \(name) isn't answering (\(Web.why(error))).")
+            }
             try await HomeServerAPI.upload(files, cover: cover, metadata: metadata, layout: parts, to: target,
                                            address: address, token: token, progress: progress)
             do {
