@@ -25,7 +25,8 @@ jobs:
   linux:
     name: Linux (Swift 6.2)
     runs-on: ubuntu-latest
-    container: swift:6.2
+    # Docker's own swift:6.2 from Amazon's copy: Docker Hub has refused the login of GitHub's machines.
+    container: public.ecr.aws/docker/library/swift:6.2
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
