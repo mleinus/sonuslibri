@@ -3,6 +3,23 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.8 (27)
+
+### New
+
+- **The server can find chapters with your Mac's speech recognition**, which is much faster than
+  Whisper without a graphics card. Turn on **Listening** in the Mac's Settings → Services and in the
+  server's Settings → Access. When the Mac is away, the server listens itself or waits, as you choose.
+- **Each side chooses what it shares.** A program with the server's token can use the CD drive only
+  when the server shares it. A token made before this version keeps the drive; a new one starts with
+  nothing shared.
+- The server's page shows an icon for each Mac that shares with it.
+- The Mac's settings for a SonusLibri server moved from CDs to Services.
+
+### Fixes
+
+- On a phone, the server's page no longer slides sideways.
+
 ## 1.7 (26)
 
 ### New

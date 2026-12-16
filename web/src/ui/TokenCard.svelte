@@ -5,7 +5,7 @@
   import Icon from './Icon.svelte'
 
   /// The page is open to everyone on the network: anyone here can replace the token.
-  let { open = false }: { open?: boolean } = $props()
+  let { open = false, changed }: { open?: boolean; changed?: () => void } = $props()
 
   let kept = $state<{ exists: boolean; why?: string } | null>(null)
   let token = $state('')
@@ -33,6 +33,7 @@
       problem = words(error)
     }
     await read()
+    changed?.()
   }
 
   const make = () => act(async () => {
@@ -50,7 +51,7 @@
 </script>
 
 <div class="access">
-  <p class="muted">The Mac app can import CDs with this server's drive. It needs this server's address and a token created here.</p>
+  <p class="muted">The Mac app can use this server, and this server the Mac. The Mac needs this server's address and a token created here; what each may use is chosen below.</p>
   {#if kept?.why}
     <p class="state small"><Icon name="lock" />{kept.why}</p>
   {:else if kept}
@@ -61,7 +62,7 @@
           <input bind:this={field} class="field grow" readonly aria-label="The token" value={token} onfocus={(event) => event.currentTarget.select()} />
           <button class="btn" onclick={copy}>Copy</button>
         </p>
-        <p class="small muted">It is shown only now. Enter it in the Mac app's Settings, under CD Import.</p>
+        <p class="small muted">It is shown only now. Enter it in the Mac app's Settings, under Services.</p>
       </div>
     {:else if kept.exists}
       <p class="state good"><Icon name="done" />A token is in use.</p>

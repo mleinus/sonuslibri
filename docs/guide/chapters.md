@@ -60,6 +60,19 @@ If headings are missed:
 - If the reader doesn't say the headings, use [a catalogue's list](#fetch-chapters). On the Mac, you
   can also use [pauses](#find-chapters-from-pauses-mac).
 
+### Listening on your Mac (web page)
+
+A server without a graphics card listens slowly. It can have the books listened to on a Mac instead:
+see [Sharing with a Mac](../setup-docker.md#sharing-with-a-mac). **Find Chapters** works as before. The
+Mac fetches the sound, listens, and sends back the words, while SonusLibri is open on it.
+
+When the Mac is away, the server listens with its own Whisper model or waits for the Mac, as chosen in
+[Settings → Access](settings.md#access-web-page). The toolbar says which: "Listening on your Mac",
+"Your Mac is away, using Whisper here" or "Waiting for your Mac".
+
+A file the server has begun with Whisper is finished there. To hear it on the Mac, stop it and choose
+**Find Chapters** again.
+
 ### Whisper models
 
 Larger models hear better and take longer.

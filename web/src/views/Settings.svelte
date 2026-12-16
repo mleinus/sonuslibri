@@ -9,6 +9,7 @@
   import AccessCard from '../ui/AccessCard.svelte'
   import AddService from '../ui/AddService.svelte'
   import BrowserNotices from '../ui/BrowserNotices.svelte'
+  import SharingCard from '../ui/SharingCard.svelte'
   import TokenCard from '../ui/TokenCard.svelte'
   import TurnedAway from '../ui/TurnedAway.svelte'
   import Drives from '../ui/Drives.svelte'
@@ -19,6 +20,8 @@
   import Programs from '../ui/Programs.svelte'
   import SettingRow from '../ui/SettingRow.svelte'
 
+  /// Counts the token's changes: a first one starts with nothing shared.
+  let tokens = $state(0)
   let view = $state<SettingsView | null>(null)
   let tools = $state<ToolsView | null>(null)
   let setup = $state<SetupView | null>(null)
@@ -184,8 +187,9 @@
         </section>
         <section class="panel group">
           <h3>Other programs</h3>
-          {#key view.access.name}<TokenCard open={view.access.name === 'open'} />{/key}
+          {#key view.access.name}<TokenCard open={view.access.name === 'open'} changed={() => (tokens += 1)} />{/key}
         </section>
+        {#key tokens}<SharingCard />{/key}
       {/if}
 
       {#if !featuresFirst}{@render featureCards()}{/if}

@@ -132,20 +132,30 @@ models**. Start with **Large v3 Turbo (compact)** for Finnish and other smaller 
 
 You can also put a model file (`ggml-….bin`) in `/models` yourself.
 
-## Using the server's CD drive from a Mac
+## Sharing with a Mac
+
+The Mac app can import CDs with the server's drive, and the server can find chapters with the Mac's
+speech recognition, which is much faster than Whisper without a graphics card. Each side chooses what
+it shares. Nothing is shared until you turn it on.
 
 1. On the server's page, open **Settings → Access → Other programs**, click **Create a Token** and
    copy it. It is shown once.
-2. In the Mac app, open **Settings → CDs → A CD Drive on Another Computer**. Enter the server's
-   address (`http://server:8080`) and the token.
-3. Choose under **Rip discs to** whether books stay on the server or come over to the Mac.
+2. In the Mac app, open **Settings → Services → SonusLibri Server**. Enter the server's address
+   (`http://server:8080`) and the token.
+3. Turn on what you want to use:
 
-**Import CD** on the Mac then offers the server's drive. See
-[A drive on another computer](guide/cds.md#a-drive-on-another-computer-mac).
+| To | On the server, in Settings → Access | On the Mac, in Settings → Services |
+|---|---|---|
+| Import CDs on the Mac with the server's drive | **Share with other programs → CD drive** | **Use from the Server → CD Drive** (on at first) |
+| Find the server's chapters on the Mac | **Use from your Mac → Listening** | **Share with the Server → Listening** |
 
-The token lets a program use the server's books and CDs, but not change its settings or password.
-It ends when you create a new one, change or remove the password, or choose **Take the Token
-Away**. Outside the home network, the Mac sends it only over `https`.
+The Mac connects to the server, so the server needs no address for the Mac. SonusLibri has to be open
+on the Mac. See [A drive on another computer](guide/cds.md#a-drive-on-another-computer-mac) and
+[Listening on your Mac](guide/chapters.md#listening-on-your-mac-web-page).
+
+The token lets a program use the server's books and what the server shares, but not change its
+settings or password. It ends when you create a new one, change or remove the password, or choose
+**Take the Token Away**. Outside the home network, the Mac sends it only over `https`.
 
 ## Who can reach the server
 

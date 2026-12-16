@@ -251,6 +251,9 @@ A book that didn't arrive stays in the library. The message gives the reason:
 | "What is at that address doesn't answer as a SonusLibri server does…" | Correct the address, or update the server |
 | "The server asks for a token…", "The server doesn't know this token…" | Create a token on the server's page, in **Settings → Access**, and enter it |
 | "This server answers only its home network…" | Approve this Mac's network on the server's page: see [Who can reach the server](../setup-docker.md#who-can-reach-the-server) |
+| "This server's CD drive isn't shared…" | Turn on **CD drive** under **Share with other programs** on the server's page, in **Settings → Access** |
+| "Waiting for your Mac" (web page) | Open SonusLibri on the Mac, or choose to listen here under [Settings → Access](settings.md#access-web-page) |
+| "Chapters are listened to on your Mac, and it hasn't connected yet…" (web page) | Open SonusLibri on the Mac and turn on **Listening** under **Share with the Server**, in **Settings → Services** |
 | "A token isn't sent to *name* over plain http…" | Use an `https://` address outside your home network |
 | "The server's book couldn't be read. Are this Mac and the server the same version?" | Update the older one |
 

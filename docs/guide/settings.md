@@ -59,6 +59,21 @@ written to.
 
 The server's [icon in the toolbar](library.md#service-icons) shows whether it is there.
 
+### SonusLibri server (Mac)
+
+Connects this Mac to [SonusLibri in Docker](../setup-docker.md#sharing-with-a-mac) on another computer.
+
+| Setting | What it does |
+|---|---|
+| **Address** | The server's address, such as `server:8080` |
+| **Token** | Created on the server's page, in **Settings → Access** |
+| **Check Connection** | Tests the address and token |
+| **Share with the Server** → **Listening** | Lets the server [find chapters on this Mac](chapters.md#listening-on-your-mac-web-page). Off at first |
+| **Use from the Server** → **CD Drive** | Offers [the server's drive](cds.md#a-drive-on-another-computer-mac) in Import CD. Says whether it is available, in use or not shared |
+| **Rip discs to** | **This Mac**, or the server's library |
+
+### Speech plugins (web page)
+
 On the web page, Services also has the plugins that hear speech. The first one that is on and ready is
 used:
 
@@ -125,17 +140,6 @@ clicked in the page.
 Some CDDB servers, such as gnudb, answer only when the greeting has an email address. Type it as the
 service's greeting. It is sent to that server only.
 
-### A CD drive on another computer (Mac)
-
-Lets this Mac use [a SonusLibri server's CD drive](cds.md#a-drive-on-another-computer-mac).
-
-| Setting | What it does |
-|---|---|
-| **Address** | The server's address, such as `server:8080` |
-| **Token** | Created on the server's page, in **Settings → Access** |
-| **Rip discs to** | **This Mac**, or the server's library |
-| **Check Connection** | Tests the address and token |
-
 ### Drive Watcher (Mac)
 
 **Start Drive Watcher** closes the window and [rips every CD you insert](cds.md#the-drive-watcher-mac).
@@ -178,9 +182,12 @@ Chooses what listens for chapter headings. Nothing leaves this Mac.
 | **Other names** | Names of your own the page is opened by, such as `books.example.org`. Needed only without a password |
 | **Set Password**, **Change Password** | Other devices have to sign in again |
 | **Use Without a Password…** | Anyone on your network can then use the page |
-| **Create a Token** | Lets the Mac app or another program use this server's books and CDs. The token is shown once |
+| **Create a Token** | Lets the Mac app or another program use this server's books and what it shares. The token is shown once |
 | **Create a New Token…** | Replaces the token. The old one stops working |
 | **Take the Token Away** | Ends the token |
+| **Share with other programs** → **CD drive** | Lets a program with the token import CDs in this server's drive. Off for a new token |
+| **Use from your Mac** → **Listening** | [Finds chapters on a Mac](chapters.md#listening-on-your-mac-web-page) that shares its listening |
+| **When the Mac is away** | Listens here with the server's own speech model, or waits for the Mac |
 
 A password can't be set from a page that has none: see
 [Adding a password later](../setup-docker.md#adding-a-password-later).

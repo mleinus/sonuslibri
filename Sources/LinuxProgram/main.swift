@@ -229,6 +229,7 @@ func serve(data: URL, desktop: Bool) async throws {
     options.library = folder("--library") ?? data.appendingPathComponent("library", isDirectory: true)
     options.audiobooks = folder("--audiobooks")
     options.music = folder("--music")
+    options.listensHere = LinuxPlatform.listensHere
     options.drives = { LinuxPlatform.discs.driveStates().map { DriveState(device: $0.device, name: $0.name, why: $0.why) } }
     // `--source <folder>:ro` names a source the program must leave as it is.
     while var named = option("--source") {

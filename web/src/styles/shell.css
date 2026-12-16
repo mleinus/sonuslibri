@@ -132,6 +132,8 @@
   @media (max-width: 1180px) { .app:not([data-inspect="on"]) { --inspect: 0px; } }
   @media (max-width: 820px) {
     .app:not([data-side="on"]) { --side: 0px; }
+    /* Closed, the panel's own padding would still widen the page. */
+    .app:not([data-inspect="on"]) > .inspect { padding-inline: 0; }
     .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
     .bar .search, .bar .label { display: none; }
     .cards { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); --gap: 12px; }

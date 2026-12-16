@@ -18,13 +18,13 @@ struct ImportCDView: View {
             // Discs are ripped as audiobooks only for now (owner, December 2026): the Audiobook /
             // Music switch (`session.music`) is left out.
             Text("Import CD").font(.headline)
-            if remote.server != nil {
+            if remote.offersDrive {
                 // A server's drive beside this Mac's: the disc is ripped where the drive is.
                 SegmentedBar("Drive", selection: $remote.chosen, options: [(false, "This Mac"), (true, remote.name)])
                     .help("This Mac: the disc in this Mac's drive, into this library. \(remote.name): the disc in the server's drive, into the server's library.")
                     .disabled(session.importing)
             }
-            if remote.server != nil, remote.chosen {
+            if remote.offersDrive, remote.chosen {
                 RemoteCDPanel(doc: doc) { doc.requestedSheet = nil }
             } else if session.cd == nil {
                 waitingForDisc
@@ -47,7 +47,7 @@ struct ImportCDView: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .padding(-4)
             }
-            if remote.server == nil || !remote.chosen { buttons }
+            if !remote.offersDrive || !remote.chosen { buttons }
         }
         .padding(20)
         .frame(width: 580)

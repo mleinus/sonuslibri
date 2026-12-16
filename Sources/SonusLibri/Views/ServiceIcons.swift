@@ -11,18 +11,25 @@ struct ServiceIcons: View {
 
     var body: some View {
         if let server = remote.standing {
-            ServiceIcon(status: server, symbol: "shippingbox", settingsTab: "CDs") { await remote.look() }
+            ServiceIcon(status: telling(server), symbol: "shippingbox") { await remote.look() }
         }
         ForEach(doc.services.statuses) { status in
-            ServiceIcon(status: status, symbol: "book.closed", settingsTab: "Services") { await doc.services.check() }
+            ServiceIcon(status: status, symbol: "book.closed") { await doc.services.check() }
         }
+    }
+
+    /// The server's standing, with what this Mac is doing for it just now.
+    private func telling(_ server: ServiceStatus) -> ServiceStatus {
+        guard server.standing == .up, let file = ServerSharing.shared.hearing.first else { return server }
+        var server = server
+        server.detail = "This Mac is listening to “\(file)” for it"
+        return server
     }
 }
 
 private struct ServiceIcon: View {
     let status: ServiceStatus
     let symbol: String
-    let settingsTab: String
     let check: () async -> Void
     @ViewState private var shown = false
     @ViewState private var checking = false
@@ -65,7 +72,7 @@ private struct ServiceIcon: View {
                     Task { await check(); checking = false }
                 }
                 .disabled(checking)
-                Button("Settings…") { shown = false; tab = settingsTab; openSettings() }
+                Button("Settings…") { shown = false; tab = "Services"; openSettings() }
             }
             .controlSize(.small)
             .padding(.top, 6)

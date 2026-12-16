@@ -8,6 +8,17 @@ import AudiobookCore
 /// in the program; a test server in the tests.
 package protocol RemoteCarrier: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, Int)
+    /// Brings what is asked for into a file; with an error status, gives what the server said.
+    func download(_ request: URLRequest, to url: URL) async throws -> (Data, Int)
+}
+
+extension RemoteCarrier {
+    package func download(_ request: URLRequest, to url: URL) async throws -> (Data, Int) {
+        let (data, status) = try await send(request)
+        guard (200..<300).contains(status) else { return (data, status) }
+        try data.write(to: url, options: .atomic)
+        return (Data(), status)
+    }
 }
 
 /// The network, with a short patience: a server that is off should be said so soon.
@@ -25,6 +36,30 @@ package struct NetworkCarrier: RemoteCarrier {
         }
     }
 }
+
+#if !canImport(FoundationNetworking)
+extension NetworkCarrier {
+    /// A book in one file is hundreds of megabytes: it goes to the disk as it comes.
+    package func download(_ request: URLRequest, to url: URL) async throws -> (Data, Int) {
+        var request = request
+        request.timeoutInterval = 30
+        let (file, response): (URL, URLResponse)
+        do {
+            (file, response) = try await URLSession.shared.download(for: request)
+        } catch {
+            throw RemoteProblem(status: 0, words: "The server at \(request.url?.host ?? "that address") can't be reached. Is it running, and is the address right?")
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            defer { try? FileManager.default.removeItem(at: file) }
+            return ((try? Data(contentsOf: file)) ?? Data(), status)
+        }
+        _ = try? FileManager.default.removeItem(at: url)
+        try FileManager.default.moveItem(at: file, to: url)
+        return (Data(), status)
+    }
+}
+#endif
 
 /// What went wrong with the server, in words for the person.
 package struct RemoteProblem: Error, Equatable, Sendable {
@@ -108,7 +143,11 @@ package struct RemoteServer: Equatable, Sendable {
     }
 
     private func answer(_ request: URLRequest, _ carrier: any RemoteCarrier) async throws -> Data {
-        let (data, status) = try await carrier.send(request)
+        try taken(try await carrier.send(request))
+    }
+
+    private func taken(_ answer: (Data, Int)) throws -> Data {
+        let (data, status) = answer
         guard (200..<300).contains(status) else {
             let said = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String
             if status == 401 {
@@ -187,8 +226,20 @@ package struct RemoteServer: Equatable, Sendable {
     /// Brings one of the server's files (a path such as "/api/files/<id>/original") here, to
     /// `url`, written whole or not at all.
     package func download(_ path: String, to url: URL, _ carrier: any RemoteCarrier = NetworkCarrier()) async throws {
-        let data = try await answer(request("GET", path), carrier)
-        try data.write(to: url, options: .atomic)
+        _ = try taken(try await carrier.download(request("GET", path), to: url))
+    }
+
+    /// Says or asks something as a Mac that shares with the server (`Sharing`).
+    package func tell<Said: Encodable, Answer: Decodable>(_ what: String, _ said: Said, _ carrier: any RemoteCarrier = NetworkCarrier()) async throws -> Answer {
+        var request = request("POST", "/api/mac/" + what)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(said)
+        let data = try await answer(request, carrier)
+        do {
+            return try JSONDecoder().decode(Answer.self, from: data)
+        } catch {
+            throw RemoteProblem(status: 200, words: "The server didn't answer as expected. Are this Mac and the server the same version?")
+        }
     }
 
     /// Imports the disc in the drive. When the server first wants to ask (the disc is already

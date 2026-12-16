@@ -144,8 +144,9 @@ sheet or rip log. [Add the folder](adding-and-reviewing.md#add-files) like other
 ## A drive on another computer (Mac)
 
 A Mac without a CD drive can use the drive of a SonusLibri server. Enter the server's address and
-token under **Settings → CDs → A CD Drive on Another Computer**.
-[Installing](../setup-docker.md#using-the-servers-cd-drive-from-a-mac) says how to get the token.
+token under **Settings → Services → SonusLibri Server**, and turn on **CD drive** under **Share with
+other programs** on the server's page. [Sharing with a Mac](../setup-docker.md#sharing-with-a-mac) has
+the steps.
 
 Choose the server under **Drive** in Import CD, and import as usual. **Rip discs to** in Settings
 chooses where the book goes:

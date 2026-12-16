@@ -83,6 +83,18 @@ package struct Access: Sendable {
         return method != .get && method != .head && ["settings", "plugins", "speech"].contains(String(area))
     }
 
+    /// Whether a program's token is good for the CD drive. Not chosen: the token is from before
+    /// there was anything to choose, and goes on as it was (a new one starts with nothing shared).
+    var sharesDrive: Bool {
+        options.settings.object(forKey: BorrowedMac.driveKey) as? Bool ?? options.secrets.hasSecret(for: ProgramToken.service)
+    }
+
+    /// What is done with the CD drive, as `isForAPerson` reads paths.
+    static func isAboutTheDrive(_ path: String) -> Bool {
+        let parts = path.split(separator: "/")
+        return parts.count > 1 && parts[0] == "api" && ["discs", "drives", "rips"].contains(parts[1])
+    }
+
     /// How the page is protected. A password chosen but surely no longer kept counts as nothing
     /// chosen: `sonuslibri reset-password`, run beside the running server, clears it from the
     /// secrets file, while the settings this server read at its start still say "password".
@@ -182,6 +194,9 @@ struct Gate<Context: RemoteAddressRequestContext>: RouterMiddleware {
                 // and where it sends things stay with the server's own page.
                 guard Access.isForAPerson(path, request.method) == false else {
                     return refusal(.forbidden, "A program's token can't change how the server is set up. Do that on the server's own page" + (password ? ", signed in with the password." : "."))
+                }
+                guard access.sharesDrive || !Access.isAboutTheDrive(path) else {
+                    return refusal(.forbidden, "This server's CD drive isn't shared. Share it on the server's own page, in Settings under Access.")
                 }
             }
         }
