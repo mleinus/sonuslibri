@@ -94,8 +94,9 @@ docker run -d --name sonuslibri --hostname sonuslibri -p 8080:8080 \
 - Keep `--hostname`. Without a fixed name, a new container can find the library "open in another
   copy" for up to ten minutes after a crash or an update.
 
-Then open `http://server:8080`, with your server's name or address, and go through
-[the first visit](#4-the-first-visit).
+Then open `http://localhost:8080` on the same computer and go through
+[the first visit](#4-the-first-visit). From another computer, use the server's IP address instead of
+`localhost`, for example `http://192.0.2.10:8080`.
 
 ## With Docker Compose
 
@@ -105,6 +106,8 @@ the `audiobooks` line, and uncomment the `devices` lines if the computer has a C
 ```bash
 docker compose up -d
 ```
+
+Then open `http://localhost:8080`, as [above](#with-docker).
 
 ## Checking that it works
 
