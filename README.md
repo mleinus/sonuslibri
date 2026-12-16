@@ -48,6 +48,9 @@ The name is Latin: *sonus*, sound, and *libri*, of the book.
 - **Can be extended.** Disc readers, rip checks, catalogues, covers and more are
   [plugins](docs/plugins/README.md), and you can write your own.
 
+Missing your language or a book catalogue from your country?
+[Open an issue](https://github.com/mleinus/sonuslibri/issues/new) and tell us which.
+
 The Linux server, in a browser:
 
 ![The library on the server's web page](docs/guide/images/web-library.png)
