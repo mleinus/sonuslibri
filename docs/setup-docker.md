@@ -8,15 +8,15 @@ Follow [Unraid](#on-unraid), [plain Docker](#with-docker) or
 
 ## What you need
 
-- An Unraid server or another Linux computer that runs Docker, with an Intel/AMD (x86-64)
-  processor from about 2013 or later.
+- An Unraid server or another 64-bit Linux computer that runs Docker. The processor can be Intel or
+  AMD (from about 2013 or later), or ARM.
 - Space for the books you are working on. A disc takes about 50 MB as AAC, or 300 MB as Apple
   Lossless.
 - 150 MB to 1.6 GB for a speech model, if you want chapters found by listening.
 - A CD or DVD drive in the server, if you want to rip discs there.
 
-Docker Desktop on Windows or an Intel Mac should run the image too, but that hasn't been tried.
-It has no direct way to give a container a CD drive.
+Docker Desktop on Windows or a Mac should run the image too, but that hasn't been tried. It has no
+direct way to give a container a CD drive. Ripping a disc on an ARM computer hasn't been tried either.
 
 ## The folders
 

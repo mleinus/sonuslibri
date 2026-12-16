@@ -66,8 +66,9 @@ If you would rather not do that, [build it yourself](#build-it-yourself).
 
 ### Unraid or Docker
 
-Needs an Intel/AMD (x86-64) computer that runs Docker. A CD drive is optional. Follow the
-[installation guide](docs/setup-docker.md) for Unraid, plain Docker or Docker Compose.
+Needs a 64-bit computer that runs Docker, with an Intel, AMD or ARM processor. A CD drive is
+optional. Follow the [installation guide](docs/setup-docker.md) for Unraid, plain Docker or Docker
+Compose.
 
 ## Build it yourself
 

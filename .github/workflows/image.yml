@@ -1,8 +1,7 @@
-# The image people run (Dockerfile), kept as ghcr.io/mleinus/sonuslibri:edge for Intel/AMD
-# (x86-64) Linux. Built when a release is tagged (v1.1.0) or by hand (Actions → Image → Run
-# workflow), not on every merge: a build of about ten minutes uses up the included minutes
-# fast. No ARM build is published; the Dockerfile still builds on an ARM computer for anyone
-# who wants one.
+# The image people run (Dockerfile), kept as ghcr.io/mleinus/sonuslibri:edge for 64-bit Intel,
+# AMD and ARM Linux. Built when a release is tagged (v1.6) or by hand (Actions → Image → Run
+# workflow), not on every merge. Run by hand on another branch, it builds and tries both
+# images and publishes nothing.
 name: Image
 
 on:
@@ -22,20 +21,22 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
+  # Each image is built and tried on a machine of its own kind: emulated, Swift takes an hour.
   build:
-    name: Build
-    runs-on: ubuntu-latest
+    name: Build (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, machine: ubuntu-latest }
+          - { arch: arm64, machine: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 60
+    env:
+      BUILT: ghcr.io/${{ github.repository }}:edge-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       # Built and loaded here first, so a broken image is never pushed. No layer cache is kept:
       # GitHub drops a cache unused for 7 days, and releases are further apart than that, while
@@ -44,34 +45,56 @@ jobs:
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          platforms: linux/amd64
+          platforms: linux/${{ matrix.arch }}
           load: true
           provenance: false
-          tags: ${{ env.IMAGE }}:edge
+          tags: ${{ env.BUILT }}
 
-      # The image answers before it is offered to anyone.
+      # As a person would use it: a folder of audio is added and made into an audiobook.
       - name: Try it
-        run: |
-          docker run -d --name try -p 8080:8080 "$IMAGE:edge"
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8080/api/about; then echo; break; fi
-            sleep 1
-          done
-          curl -fsS http://localhost:8080/api/about | grep -q '"name":"SonusLibri"'
-          docker exec try sonuslibri tools
-          docker logs try
+        run: RUNNER=docker TRY_PUID="$(id -u)" TRY_PGID="$(id -g)" tools/try-image.sh "$BUILT"
 
-      # Docker pushes a bare OCI manifest. Unraid's update check asks only for an index (or
-      # Docker's older kinds), gets a 404 for a bare one and shows the version as "not
-      # available". imagetools puts the pushed image in an index, as it is.
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        if: github.ref == 'refs/heads/master' || github.ref_type == 'tag'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push it under its own tag
+        if: github.ref == 'refs/heads/master' || github.ref_type == 'tag'
+        run: docker push "$BUILT"
+
+  # Only once both work does edge change: one name for both, and Docker takes the one that fits.
+  publish:
+    name: Publish edge
+    needs: build
+    if: github.ref == 'refs/heads/master' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Publish edge
         run: |
-          docker push "$IMAGE:edge"
-          docker buildx imagetools create --tag "$IMAGE:edge" "$IMAGE:edge"
+          docker buildx imagetools create --tag "$IMAGE:edge" "$IMAGE:edge-amd64" "$IMAGE:edge-arm64"
+          docker buildx imagetools inspect "$IMAGE:edge"
 
-      - name: Unraid's update check finds it
+      # Unraid asks for an index (or Docker's older kinds) and not for a bare OCI manifest; for
+      # one of those it gets a 404 and shows the version as "not available".
+      - name: Unraid's update check finds it, for both
         run: |
           token="$(curl -fsS "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE#ghcr.io/}:pull" | jq -r .token)"
-          curl -fsSI --retry 5 --retry-all-errors -H "Authorization: Bearer $token" \
-            -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json,application/vnd.oci.image.index.v1+json' \
-            "https://ghcr.io/v2/${IMAGE#ghcr.io/}/manifests/edge" | grep -i '^docker-content-digest:'
+          ask() {
+            curl -fsS --retry 5 --retry-all-errors -H "Authorization: Bearer $token" \
+              -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json,application/vnd.oci.image.index.v1+json' \
+              "$@" "https://ghcr.io/v2/${IMAGE#ghcr.io/}/manifests/edge"
+          }
+          ask -I | grep -i '^docker-content-digest:'
+          ask | jq -e '[.manifests[].platform.architecture] | sort == ["amd64", "arm64"]'
