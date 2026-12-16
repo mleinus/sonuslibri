@@ -141,44 +141,35 @@ struct ServicesSettings: View {
     var body: some View {
         let added = plugins.addedServices
         let addable = Plugins.services.filter { service in !added.contains { $0.id == service.id } }
-        if added.isEmpty {
-            ContentUnavailableView {
-                Label("No Services", systemImage: "server.rack")
-            } description: {
-                Text(addable.isEmpty ? "Plugins that send audiobooks to a server or service show up here."
-                     : "Send the audiobooks you make to \(ListFormatter.localizedString(byJoining: addable.map(\.name))).")
-            } actions: {
-                if !addable.isEmpty { AddServiceMenu(services: addable) }
-            }
-        } else {
-            Form {
-                ForEach(added, id: \.id) { service in
-                    if let server = service as? HomeServerTarget {
-                        HomeServerSettings(target: server)
-                    } else {
-                        Section {
-                            ForEach(service.settings) { PluginSettingRow(plugin: service, setting: $0, grouped: true) }
-                            Toggle("Send each new audiobook here", isOn: Binding(get: { plugins.isOn(service) }, set: { plugins.setOn(service, $0) }))
-                        } header: {
-                            ServiceHeader(service: service)
-                        } footer: {
-                            Text(service.summary).font(.caption).foregroundStyle(.secondaryText)
-                        }
-                    }
-                }
-                if !addable.isEmpty {
+        Form {
+            ForEach(added, id: \.id) { service in
+                if let server = service as? HomeServerTarget {
+                    HomeServerSettings(target: server)
+                } else {
                     Section {
-                        LabeledContent {
-                            AddServiceMenu(services: addable)
-                        } label: {
-                            Text("Removing a service stops sending to it; its address and token are kept should you add it again.")
-                                .font(.caption).foregroundStyle(.secondaryText)
-                        }
+                        ForEach(service.settings) { PluginSettingRow(plugin: service, setting: $0, grouped: true) }
+                        Toggle("Send each new audiobook here", isOn: Binding(get: { plugins.isOn(service) }, set: { plugins.setOn(service, $0) }))
+                    } header: {
+                        ServiceHeader(service: service)
+                    } footer: {
+                        Text(service.summary).font(.caption).foregroundStyle(.secondaryText)
                     }
                 }
             }
-            .formStyle(.grouped)
+            if !addable.isEmpty {
+                Section {
+                    LabeledContent {
+                        AddServiceMenu(services: addable)
+                    } label: {
+                        Text(added.isEmpty ? "Send the audiobooks you make to \(ListFormatter.localizedString(byJoining: addable.map(\.name)))."
+                             : "Removing a service stops sending to it; its address and token are kept should you add it again.")
+                            .font(.caption).foregroundStyle(.secondaryText)
+                    }
+                }
+            }
+            ServerConnectionSettings()
         }
+        .formStyle(.grouped)
     }
 }
 
@@ -249,9 +240,10 @@ struct LibraryFolderSection: View {
     private static let choose = "\u{1}choose"
 }
 
-/// Settings → CDs: a SonusLibri server whose CD drive this Mac steers.
-struct RemoteDriveSettings: View {
+/// Settings → Services: a SonusLibri server, and what it and this Mac lend each other.
+struct ServerConnectionSettings: View {
     @Bindable private var remote = RemoteCD.shared
+    @Bindable private var sharing = ServerSharing.shared
     @ViewState private var result = ""
     @ViewState private var checking = false
 
@@ -260,10 +252,6 @@ struct RemoteDriveSettings: View {
             TextField("Address", text: $remote.address, prompt: Text("server:8080"))
                 .autocorrectionDisabled()
             SecureField("Token", text: $remote.token, prompt: Text("From the server's Settings, Access"))
-            Picker("Rip discs to", selection: $remote.ripHere) {
-                Text("This Mac").tag(true)
-                Text(remote.address.isEmpty ? "The Server" : remote.name).tag(false)
-            }
             LabeledContent {
                 Button("Check Connection") {
                     checking = true
@@ -277,16 +265,52 @@ struct RemoteDriveSettings: View {
                 if checking { ProgressView().controlSize(.small) } else { Text(result).foregroundStyle(.secondaryText) }
             }
         } header: {
-            Text("A CD Drive on Another Computer")
+            Text("SonusLibri Server")
         } footer: {
-            Text("A SonusLibri server (running in Docker) with a CD drive. Import CD then offers its drive beside this Mac's, and the disc is ripped there. "
-                 + (remote.ripHere
-                    ? "After each disc its book comes over into this Mac's library, files as they were ripped; once all its discs are in, it is taken off the server. "
-                    : "The book stays in the server's library. ")
-                 + "The server needs a token: create one on its page, in Settings under Access. The token is kept in the Keychain.")
-                .font(.caption)
-                .foregroundStyle(.secondaryText)
+            note("SonusLibri running in Docker on another computer. Create the token on the server's page, in Settings under Access. It is kept in the Keychain.")
         }
+        if remote.server != nil {
+            Section {
+                Toggle("Listening", isOn: $sharing.sharesListening)
+                    .disabled(!ChapterListener.isOffered)
+            } header: {
+                Text("Share with the Server")
+            } footer: {
+                note("The server's books are then listened to for chapters on this Mac, while SonusLibri is open. Turn it on at the server too, in Settings under Access.")
+            }
+            Section {
+                Toggle(isOn: $remote.usesDrive) {
+                    Text("CD Drive")
+                    if let drive { Text(drive) }
+                }
+                .disabled(sharing.welcome?.drive == false)
+                if remote.offersDrive {
+                    Picker("Rip discs to", selection: $remote.ripHere) {
+                        Text("This Mac").tag(true)
+                        Text(remote.name).tag(false)
+                    }
+                }
+            } header: {
+                Text("Use from the Server")
+            } footer: {
+                note(!remote.offersDrive ? "Import CD offers the server's drive beside this Mac's when the server shares it."
+                     : "Import CD offers the server's drive beside this Mac's, and the disc is ripped there. "
+                     + (remote.ripHere ? "After each disc its book comes over into this Mac's library; once all its discs are in, it is taken off the server."
+                                       : "The book stays in the server's library."))
+            }
+        }
+    }
+
+    /// How the server's drive is; nil until the server has said.
+    private var drive: String? {
+        sharing.welcome.map { $0.drive ? $0.driveInUse ? "In use" : "Available" : "Not shared" }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -294,6 +318,7 @@ struct RemoteDriveSettings: View {
 /// CD plugins' own settings (the lookup services, among others).
 struct DiscLookupSettings: View {
     @Bindable private var s = AppSettings.shared
+    @AppStorage("settingsTab") private var tab = "CDs"
 
     var body: some View {
         Form {
@@ -312,7 +337,11 @@ struct DiscLookupSettings: View {
                     .foregroundStyle(.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            RemoteDriveSettings()
+            Section {
+                LabeledContent("A server's CD drive") {
+                    Button(RemoteCD.shared.server == nil ? "Set Up in Services…" : "Settings in Services…") { tab = "Services" }
+                }
+            }
             Section {
                 LabeledContent {
                     Button("Start Drive Watcher") { DriveWatcher.relaunch(headless: true) }
@@ -550,7 +579,7 @@ struct SettingsView: View {
         }
         // Each pane is as tall as what it holds; the long ones scroll.
         // Wide enough for all seven tabs in the toolbar, without an overflow menu.
-        .frame(width: 800, height: tab == "Notifications" ? 430 : tab == "Services" ? 380 : tab == "Output" ? 540 : 620)
+        .frame(width: 800, height: tab == "Notifications" ? 430 : tab == "Output" ? 540 : 620)
     }
 
     /// What the chosen way of clearing a made book's sources does, in full.

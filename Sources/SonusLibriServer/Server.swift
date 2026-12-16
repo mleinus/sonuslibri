@@ -63,6 +63,8 @@ package struct ServerOptions: Sendable {
     package var fetchModel: @Sendable (SpeechModel, URL, @escaping @Sendable (Double) -> Void, CancelFlag) async throws -> URL = {
         try await SpeechModels.download($0, into: $1, progress: $2, cancel: $3)
     }
+    /// What listens for chapters on this computer; nil when nothing can.
+    package var listensHere: @Sendable () -> (any SpeechRecogniser)? = { nil }
     /// The largest audio file a page may send, in bytes: a long book in one lossless file fits.
     package var largestAudioUpload = 8 << 30
     /// How many rounds a new password is hashed with.
@@ -133,6 +135,9 @@ package final class EngineServer {
     let found = FoundBooks()
     let downloads = ModelDownloads()
     package let access: Access
+    /// The Macs that use this server, and the listening one of them lends it.
+    package let mac: BorrowedMac
+    let macs = MacsShown()
     package private(set) lazy var events = EventHub(look: { [weak self] in self?.snapshot() }, state: { [weak self] in self?.stateView(revision: $0) })
 
     /// What the engine asks, plays and announces, handed on to the pages.
@@ -142,6 +147,7 @@ package final class EngineServer {
         self.engine = engine
         self.options = options
         access = Access(options: options)
+        mac = BorrowedMac(settings: options.settings, books: engine.library.root, now: options.now)
         engine.frontEnd = front
     }
 
@@ -172,6 +178,7 @@ package final class EngineServer {
         addCheckupRoutes(to: router)
         addSettingsRoutes(to: router)
         addSetupRoutes(to: router)
+        addSharingRoutes(to: router)
 
         return Application(router: router, configuration: .init(address: .hostname(options.listen, port: options.port)))
     }
@@ -199,11 +206,13 @@ struct About: Encodable {
 @MainActor
 package func runServer(engine: LibraryEngine, options: ServerOptions) async throws {
     let server = EngineServer(engine: engine, options: options)
+    let mac = server.mac
+    ChapterListener.install { mac.recogniser(here: options.listensHere()) }
     let application = server.application()
     // Services are stopped last one first: the work is wound up and the pages let go before
     // the HTTP server is asked to stop, which waits for every answer still being sent.
     let group = ServiceGroup(configuration: .init(
-        services: [application, WindingUp(server: server), LettingGo(engine: engine), Watching(server: server)],
+        services: [application, WindingUp(server: server), LettingGo(engine: engine), Watching(server: server), LookingAtMacs(server: server)],
         gracefulShutdownSignals: [.sigterm, .sigint],
         logger: application.logger))
     do {
@@ -245,6 +254,20 @@ private struct Watching: Service {
     }
 }
 
+/// Notices when a Mac that uses the server comes or goes.
+private struct LookingAtMacs: Service {
+    let server: EngineServer
+
+    func run() async throws {
+        await cancelWhenGracefulShutdown {
+            while !Task.isCancelled {
+                await server.lookAtMacs()
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
+    }
+}
+
 /// Waits for the program to be asked to stop, then ends what would hold the stop up.
 private struct WindingUp: Service {
     let server: EngineServer
@@ -260,6 +283,7 @@ extension EngineServer {
     /// the server until the container is killed) and what runs is wound up as `endWork` says.
     package func stopping(within seconds: Double = 8) async {
         events.close()
+        mac.close()
         await endWork(of: engine, within: seconds)
         // Nothing can be taken back after the program ends: what was removed goes now.
         await MainActor.run { if !engine.busy { engine.settleRemovals(olderThan: 0) } }

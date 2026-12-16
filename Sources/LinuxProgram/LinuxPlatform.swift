@@ -57,6 +57,9 @@ enum LinuxPlatform {
         Platform.install(textLanguage: PlainTextLanguage())
         EnginePlugins.install(registry, discReader: discs)
         // Whatever listens uses the first speech plugin that is on and has what it needs.
-        ChapterListener.install { SpeechPlugins.ready(among: speech, isOn: registry.isOn) }
+        ChapterListener.install(recogniser: listensHere)
     }
+
+    /// The speech plugin that listens on this computer, when one is on and ready.
+    nonisolated static let listensHere: @Sendable () -> (any SpeechRecogniser)? = { SpeechPlugins.ready(among: speech, isOn: registry.isOn) }
 }

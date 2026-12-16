@@ -222,7 +222,7 @@ extension EngineServer {
     /// The token another program uses the server with: created, replaced and taken away on the
     /// server's own page (signed in, when it has a password), never by a program holding the token.
     private nonisolated func addTokenRoutes(to router: Router<ServerContext>) {
-        let (secrets, sessions) = (options.secrets, access.sessions)
+        let (secrets, settings, sessions) = (options.secrets, options.settings, access.sessions)
         struct Kept: Encodable {
             var exists: Bool
             var why: String?
@@ -241,7 +241,15 @@ extension EngineServer {
         // a session being ended can't make a token on its way out.
         router.post("/api/access/token") { [self] request, _ in
             if let tokenLocked { throw HTTPError(.conflict, message: tokenLocked) }
-            let made: String?? = await MainActor.run { person(request) ? .some(ProgramToken.make(secrets: secrets)) : nil }
+            let made: String?? = await MainActor.run {
+                guard person(request) else { return nil }
+                // The first token shares nothing until it is ticked; one that replaces another
+                // is for the same programs.
+                if !secrets.hasSecret(for: ProgramToken.service), settings.object(forKey: BorrowedMac.driveKey) == nil {
+                    settings.set(false, forKey: BorrowedMac.driveKey)
+                }
+                return .some(ProgramToken.make(secrets: secrets))
+            }
             guard let made else { return refusal(.unauthorized, signInFirst("create a token")) }
             guard let token = made else {
                 throw HTTPError(.internalServerError, message: "The token couldn't be kept: the config folder can't be written.")

@@ -281,7 +281,7 @@ extension EngineServer {
                   status: engine.status.map { StatusView(text: $0.text, files: $0.files.map(\.path)) },
                   alert: engine.alert.map { AlertView(id: $0.id, title: $0.title, message: $0.message, discs: $0.discs) },
                   canUndo: engine.canUndo, canRedo: engine.canRedo, questions: front.questions, discs: discsView(), finding: findingView(),
-                  services: engine.services.statuses)
+                  services: engine.services.statuses + macs.statuses)
     }
 
     func snapshot() -> Snapshot {

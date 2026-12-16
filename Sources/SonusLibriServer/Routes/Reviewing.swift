@@ -21,6 +21,8 @@ struct FindingView: Encodable {
     var hearing: [Hearing]
     /// The file being heard now.
     var file: String?
+    /// Where it is heard, when a Mac has a part in it: "Listening on your Mac".
+    var place: String?
     /// Books the catalogues are being asked about.
     var lookingUp: [UUID]
 }
@@ -121,13 +123,15 @@ extension ComparisonView {
 extension EngineServer {
     static let noRecogniser = "No speech recogniser is switched on, so chapters can't be found by listening. Settings → Plugins has them; a speech model is needed too."
 
+    static let noMac = "Chapters are listened to on your Mac, and it hasn't connected yet. Open SonusLibri on it, with its listening shared."
+
     func findingView() -> FindingView {
         let hearing = engine.chapterHearing
         let offered = ChapterListener.isOffered
         let books = (hearing.current.map { [$0] } ?? []) + hearing.waitingBooks
-        return FindingView(canListen: offered, whyNot: offered ? nil : Self.noRecogniser, review: engine.booksToReview,
+        return FindingView(canListen: offered, whyNot: offered ? nil : mac.isWanted ? Self.noMac : Self.noRecogniser, review: engine.booksToReview,
                            hearing: books.map { .init(book: $0, fraction: hearing.fraction(of: $0), now: hearing.current == $0) },
-                           file: hearing.current == nil ? nil : hearing.currentFileName,
+                           file: hearing.current == nil ? nil : hearing.currentFileName, place: macs.whereHeard,
                            lookingUp: engine.data.books.map(\.id).filter(engine.isLookingUp))
     }
 

@@ -30,8 +30,8 @@ The name is Latin: *sonus*, sound, and *libri*, of the book.
   than in others.
 - **Rips whole CD sets into one book.** Insert the discs in any order. Each one is recognised,
   ripped and ejected, and the next starts by itself when you insert it.
-- **Uses a CD drive in another computer.** A Mac without a drive can rip with the one in your
-  Docker server.
+- **Shares between computers.** A Mac without a CD drive can rip with the one in your Docker
+  server, and the server can find chapters with your Mac's speech recognition.
 - **Checks every rip** against AccurateRip and the CUETools database. Small errors can be
   repaired, and a short report names the tracks to listen to.
 - **Recognises the book.** Details and cover come from AudioSilo, Audible, Apple Books, Open

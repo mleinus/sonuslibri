@@ -5,7 +5,7 @@
   import { app } from '../lib/app.svelte'
   import { closesAway } from '../lib/menu'
   import { route } from '../lib/route.svelte'
-  import { said } from '../lib/services'
+  import { drawn, said } from '../lib/services'
   import type { ServiceStatus } from '../lib/types'
   import Icon from './Icon.svelte'
 
@@ -26,18 +26,19 @@
     if (app.connected) check()
   })
 
-  function settings(event: MouseEvent) {
+  function settings(event: MouseEvent, page: string) {
     const menu = (event.currentTarget as HTMLElement).closest('details')
     if (menu) menu.open = false
-    route.go('settings/services')
+    route.go(page)
   }
   const tone = (service: ServiceStatus) => ({ up: 'good', trouble: 'bad', away: '', checking: '' })[service.standing]
 </script>
 
 {#each app.state?.services ?? [] as service (service.id)}
+  {@const look = drawn(service)}
   <details class="menu service" data-standing={service.standing} {@attach closesAway}>
     <summary class="btn icon plain" aria-label="{service.name}: {said(service)}" title="{service.name}: {said(service)}">
-      <Icon name="book" />
+      <Icon name={look.icon} />
       {#if service.standing === 'trouble'}<span class="mark" aria-hidden="true">!</span>{/if}
     </summary>
     <div class="panel">
@@ -45,8 +46,8 @@
       <span class="state {tone(service)}" role="status">{said(service)}</span>
       {#if service.detail}<span class="muted small">{service.detail}.</span>{/if}
       <div class="row">
-        <button type="button" class="link small" disabled={checking} onclick={check}>{checking ? 'Checking…' : 'Check Now'}</button>
-        <button type="button" class="link small" onclick={settings}>Settings…</button>
+        {#if look.checked}<button type="button" class="link small" disabled={checking} onclick={check}>{checking ? 'Checking…' : 'Check Now'}</button>{/if}
+        <button type="button" class="link small" onclick={(event) => settings(event, look.settings)}>Settings…</button>
       </div>
     </div>
   </details>

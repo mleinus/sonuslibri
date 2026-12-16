@@ -6,6 +6,8 @@ export interface FindingView {
   review: string[]
   hearing: { book: string; fraction?: number; now: boolean }[]
   file?: string
+  /// Where it is heard, when a Mac has a part in it: "Listening on your Mac".
+  place?: string
   lookingUp: string[]
 }
 
@@ -78,5 +80,5 @@ export function hearingOf(finding: FindingView | null | undefined, book: string)
   const one = finding?.hearing.find((each) => each.book === book)
   if (!one) return null
   if (!one.now) return 'Waiting to be listened to'
-  return `Listening for chapters${one.fraction === undefined ? '' : ` · ${Math.round(one.fraction * 100)}%`}`
+  return `${finding?.place ?? 'Listening for chapters'}${one.fraction === undefined ? '' : ` · ${Math.round(one.fraction * 100)}%`}`
 }

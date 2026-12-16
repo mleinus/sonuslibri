@@ -45,13 +45,14 @@ button to see why it is off.
 
 ### Service icons
 
-Each server you have set up has a small icon in the toolbar: a book for Audiobookshelf and, on the Mac, a
-box for the [SonusLibri server](cds.md#a-drive-on-another-computer-mac) whose CD drive you use.
+Each server you have set up has a small icon in the toolbar: a book for Audiobookshelf. The Mac
+also has a box for the SonusLibri server, and the server's page a screen for each Mac that
+[shares with it](../setup-docker.md#sharing-with-a-mac).
 
 | Icon | Meaning |
 |---|---|
 | Green | Connected |
-| Grey, crossed out | The SonusLibri server isn't answering. Its computer may be off |
+| Grey, crossed out | The SonusLibri server or the Mac isn't answering. Its computer may be off, or SonusLibri closed on the Mac |
 | Grey | Not checked yet. After an update macOS asks before SonusLibri may use a token: click the icon and **Check Now** |
 | Red, with a mark | Something needs a look: Audiobookshelf isn't answering, or a token isn't accepted |
 

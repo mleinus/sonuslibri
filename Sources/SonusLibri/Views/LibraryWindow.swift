@@ -45,6 +45,10 @@ struct LibraryWindow: View {
             guard !DocumentRegistry.leavesServicesAlone, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
             await RemoteCD.shared.keepLooking()
         }
+        .task(id: ServerSharing.shared.terms) {
+            guard !DocumentRegistry.leavesServicesAlone, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            await ServerSharing.shared.run()
+        }
         .task(id: Plugins.shared.revision) {
             guard !DocumentRegistry.leavesServicesAlone, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
             doc.services.forgetTokens()

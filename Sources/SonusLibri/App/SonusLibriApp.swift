@@ -94,6 +94,7 @@ struct SonusLibriApp: App {
         if CommandLine.arguments.contains("--try-covers") { exit(TryCovers.run(CommandLine.arguments)) }
         if CommandLine.arguments.contains("--try-listen") { exit(TryListen.run(CommandLine.arguments)) }
         if CommandLine.arguments.contains("--try-language") { exit(TryLanguage.run(CommandLine.arguments)) }
+        if CommandLine.arguments.contains("--try-lend") { exit(TryLend.run(CommandLine.arguments)) }
         // Started by another copy (the drive watcher, or the app with its window): that one has
         // the library open until it ends.
         DriveWatcher.waitForEarlierCopy()

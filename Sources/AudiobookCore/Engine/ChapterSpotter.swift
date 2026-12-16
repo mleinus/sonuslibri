@@ -1,7 +1,7 @@
 import Foundation
 
 /// A word the speech recogniser heard, and when (seconds in the book).
-package struct HeardWord: Hashable, Sendable {
+package struct HeardWord: Codable, Hashable, Sendable {
     package var text: String
     package var start: Double
     package var end: Double

@@ -15,6 +15,7 @@ final class RemoteCD {
     static let tokenService = "remoteServer.token"
     private static let addressKey = "remoteServer.address"
     private static let chosenKey = "remoteServer.chosen"
+    private static let usesDriveKey = "remoteServer.usesDrive"
     private static let ripHereKey = "remoteServer.ripHere"
     private static let bringingKey = "remoteServer.bringing"
 
@@ -24,6 +25,11 @@ final class RemoteCD {
     var token: String { didSet { Platform.secrets.setSecret(token.isEmpty ? nil : token, for: Self.tokenService) } }
     /// Whether Import CD shows the server's drive or this Mac's.
     var chosen: Bool { didSet { Platform.settings.set(chosen, forKey: Self.chosenKey) } }
+    /// Whether this Mac imports CDs with the server's drive at all. On unless it is unticked.
+    var usesDrive: Bool { didSet { Platform.settings.set(usesDrive, forKey: Self.usesDriveKey) } }
+    /// Whether the server's drive is offered in Import CD: it is wanted here, and the server
+    /// hasn't said that it isn't shared.
+    var offersDrive: Bool { server != nil && usesDrive && ServerSharing.shared.welcome?.drive != false }
     /// Whether discs ripped in the server's drive come over into this Mac's library.
     var ripHere: Bool { didSet { Platform.settings.set(ripHere, forKey: Self.ripHereKey) } }
     /// The server's books that come over here, by the server's id: this library's id for each,
@@ -46,9 +52,12 @@ final class RemoteCD {
     var question: String?
 
     private init() {
-        address = Platform.settings.string(forKey: Self.addressKey) ?? ""
-        token = Platform.secrets.secret(for: Self.tokenService) ?? ""
+        // Pictures show a made-up server, never the person's own.
+        let pictured = DocumentRegistry.isForPictures
+        address = pictured ? "server:8080" : Platform.settings.string(forKey: Self.addressKey) ?? ""
+        token = pictured ? "made-up" : Platform.secrets.secret(for: Self.tokenService) ?? ""
         chosen = Platform.settings.bool(forKey: Self.chosenKey)
+        usesDrive = Platform.settings.object(forKey: Self.usesDriveKey) as? Bool ?? true
         ripHere = Platform.settings.bool(forKey: Self.ripHereKey)
         bringing = Platform.settings.object(forKey: Self.bringingKey) as? [String: String] ?? [:]
     }

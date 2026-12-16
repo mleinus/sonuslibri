@@ -26,4 +26,10 @@ describe('whether a book is being listened to', () => {
     expect(hearingOf(view, 'c')).toBeNull()
     expect(hearingOf(null, 'a')).toBeNull()
   })
+
+  it('says where a book is heard when a Mac has a part in it', () => {
+    const hearing = [{ book: 'a', fraction: 0.4, now: true }, { book: 'b', now: false }]
+    expect(hearingOf(finding({ hearing, place: 'Listening on your Mac' }), 'a')).toBe('Listening on your Mac · 40%')
+    expect(hearingOf(finding({ hearing, place: 'Waiting for your Mac' }), 'b')).toBe('Waiting to be listened to')
+  })
 })

@@ -28,7 +28,7 @@ nonisolated package enum ChapterListener {
     }
 
     /// The recogniser that is on; nil when none is.
-    static var recogniser: (any SpeechRecogniser)? {
+    package static var recogniser: (any SpeechRecogniser)? {
         switch choice {
         case .none?: return nil
         case .this(let chosen)?: return chosen
