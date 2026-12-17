@@ -20,6 +20,18 @@ final class MacFrontEnd: FrontEnd {
     func askAboutSources(_ books: [Book], originals: [String], in engine: LibraryEngine) {
         engine.askAboutSources(books, originals: originals)
     }
+    func askToReplace(_ titles: [String], on server: String) async -> Bool {
+        let words = LibraryEngine.replaceWords(titles, on: server)
+        let alert = NSAlert()
+        alert.messageText = words.title
+        alert.informativeText = words.message
+        // Return leaves the server's copy alone: what is written over there can't be brought back.
+        alert.addButton(withTitle: words.skip).keyEquivalent = "\r"
+        alert.addButton(withTitle: words.replace).hasDestructiveAction = true
+        return await withCheckedContinuation { continuation in
+            LibraryEngine.show(alert) { continuation.resume(returning: $0 == .alertSecondButtonReturn) }
+        }
+    }
 
     func chooseOutputFolder() -> URL? {
         let panel = NSOpenPanel()
@@ -145,7 +157,7 @@ extension LibraryEngine {
         alert.addButton(withTitle: "Write Details Only")
         alert.addButton(withTitle: "Cancel")
         let readyIDs = books.map(\.id)
-        show(alert) { [weak self] response in
+        Self.show(alert) { [weak self] response in
             guard let self else { return }
             switch response {
             case .alertFirstButtonReturn: AudiobookCreator.updateOriginals(self, books: readyIDs, chapters: true)
@@ -229,7 +241,7 @@ extension LibraryEngine {
         }
         alert.addButton(withTitle: "Remove")
         alert.addButton(withTitle: "Cancel")
-        show(alert) { [weak self] response in
+        Self.show(alert) { [weak self] response in
             guard response == .alertFirstButtonReturn else { return }
             self?.removeBooks(ids, keepingAudio: audio?.state == .off, trashingAudiobooks: audiobooks?.state == .on)
         }
@@ -254,7 +266,7 @@ extension LibraryEngine {
         alert.addButton(withTitle: "Keep Everything")
         alert.showsSuppressionButton = true
         alert.suppressionButton?.title = "Do this every time (Settings → General)"
-        show(alert) { [weak self] response in
+        Self.show(alert) { [weak self] response in
             guard let self else { return }
             let choice: SourceCleanup = switch response {
             case .alertFirstButtonReturn: .removeFromLibrary
@@ -281,7 +293,7 @@ extension LibraryEngine {
                                                  : "None of these books' original files can be updated"
             alert.informativeText = books.compactMap { book in originals(of: book).problem.map { books.count == 1 ? $0 : "\(book.displayTitle): \($0)" } }
                 .joined(separator: "\n")
-            show(alert) { _ in }
+            Self.show(alert) { _ in }
             return
         }
         let files = ready.flatMap { originals(of: $0).files }.map { URL(fileURLWithPath: $0.path) }
@@ -297,7 +309,7 @@ extension LibraryEngine {
         alert.addButton(withTitle: "Update Details Only")
         alert.addButton(withTitle: "Cancel")
         let readyIDs = ready.map(\.id)
-        show(alert) { [weak self] response in
+        Self.show(alert) { [weak self] response in
             guard let self else { return }
             switch response {
             case .alertFirstButtonReturn: AudiobookCreator.updateOriginals(self, books: readyIDs, chapters: true)
@@ -308,7 +320,7 @@ extension LibraryEngine {
     }
 
     /// Shows an alert over the window, or on its own when there is none.
-    private func show(_ alert: NSAlert, answered: @escaping (NSApplication.ModalResponse) -> Void) {
+    fileprivate static func show(_ alert: NSAlert, answered: @escaping (NSApplication.ModalResponse) -> Void) {
         if let window = NSApp.keyWindow ?? NSApp.mainWindow {
             alert.beginSheetModal(for: window, completionHandler: answered)
         } else {

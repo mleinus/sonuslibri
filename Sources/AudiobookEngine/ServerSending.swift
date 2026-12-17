@@ -13,6 +13,13 @@ extension LibraryEngine {
         package var files: [URL]
         package var metadata: Metadata
         package var cover: Data?
+
+        package init(title: String, files: [URL], metadata: Metadata, cover: Data?) {
+            self.title = title
+            self.files = files
+            self.metadata = metadata
+            self.cover = cover
+        }
     }
 
     /// The home servers added in Settings → Services whose settings are filled in, switched on
@@ -114,7 +121,29 @@ extension LibraryEngine {
         }
     }
 
-    /// Sends each audiobook in turn, with its own bar, and says how it went.
+    /// The question before audiobooks the server has already are replaced there, and its answers.
+    package nonisolated static func replaceWords(_ titles: [String], on server: String) -> (title: String, message: String, replace: String, skip: String) {
+        let lost = "Replacing writes over the files of the same name there, also the cover and details. It can't be undone."
+        guard titles.count > 1 else {
+            return ("“\(titles.first ?? "")” is already on \(server). Replace it?", lost, "Replace", "Don't Send")
+        }
+        let named = titles.prefix(5).map { "“\($0)”" }.joined(separator: ", ") + (titles.count > 5 ? " and \(titles.count - 5) more" : "")
+        return ("\(titles.count) audiobooks are already on \(server). Replace them?", "\(named). \(lost)", "Replace All", "Skip Them")
+    }
+
+    /// Which of the books (by their place in the list) the server has already. The rest are
+    /// sent, and so are all when the server can't be asked: sending then says why.
+    private func alreadyThere(_ items: [ServerItem], on target: HomeServerTarget, _ activity: Activity) async -> Set<Int> {
+        var there: Set<Int> = []
+        for (i, item) in items.enumerated() where !activity.canceled {
+            guard let place = try? await target.place(of: item.metadata) else { break }
+            if place == .taken { there.insert(i) }
+        }
+        return there
+    }
+
+    /// Sends each audiobook in turn, with its own bar, and says how it went. What the server
+    /// has already is asked about first, while the person is still there.
     package func send(_ items: [ServerItem], to target: HomeServerTarget) {
         guard !items.isEmpty else { return }
         guard !busy else {
@@ -127,13 +156,22 @@ extension LibraryEngine {
         Task {
             var sent = 0
             var failures: [String] = []
-            for (i, item) in items.enumerated() where !activity.canceled {
+            let there = await alreadyThere(items, on: target, activity)
+            var replacing = false
+            if !there.isEmpty, !activity.canceled {
+                activity.step = "Waiting for your answer"
+                replacing = await front.askToReplace(there.sorted().map { items[$0].title }, on: target.name)
+                activity.step = ""
+            }
+            let skipped = replacing ? 0 : there.count
+            for (i, item) in items.enumerated() where !activity.canceled && (replacing || !there.contains(i)) {
                 if items.count > 1 {
                     activity.begin("Sending “\(item.title)” to \(target.name)")
                     activity.step = "Book \(i + 1) of \(items.count)"
                 }
+                let replaces = there.contains(i)
                 let job = Task.detached {
-                    try await target.send(item.files, book: item.metadata, cover: item.cover) { fraction in
+                    try await target.send(item.files, book: item.metadata, cover: item.cover, replacing: replaces) { fraction in
                         Task { @MainActor in activity.fraction = fraction }
                     }
                 }
@@ -155,13 +193,17 @@ extension LibraryEngine {
             let what = items.count == 1 ? "“\(items[0].title)”" : "\(sent) of \(items.count) audiobooks"
             if activity.canceled {
                 status = StatusNote(text: "Sending to \(target.name) was stopped" + (sent > 0 ? ": \(Format.counted(sent, "audiobook")) sent" : ""))
+            } else if failures.isEmpty, skipped > 0 {
+                let left = items.count == 1 ? "\(what) wasn't sent: it's already on \(target.name)"
+                                            : "\(Format.counted(skipped, "audiobook")) already there \(skipped == 1 ? "was" : "were") left as \(skipped == 1 ? "it is" : "they are")"
+                status = StatusNote(text: items.count == 1 ? left : "Sent \(what) to \(target.name); \(left)")
             } else if failures.isEmpty {
                 status = StatusNote(text: "Sent \(items.count == 1 ? what : Format.counted(sent, "audiobook")) to \(target.name)")
                 if !front.isInFront, AppSettings.shared.notifySent {
                     front.notify(title: "Sent to \(target.name)", body: items.count == 1 ? "\(what) is on \(target.name)." : "\(Format.counted(sent, "audiobook")) are on \(target.name).")
                 }
             } else {
-                status = StatusNote(text: "Sent \(what) to \(target.name)")
+                status = StatusNote(text: items.count == 1 ? "\(what) wasn't sent to \(target.name)" : "Sent \(what) to \(target.name)")
                 let title = failures.count == 1 ? "\(target.name) didn't get an audiobook" : "\(target.name) didn't get \(failures.count) audiobooks"
                 alert = WindowAlert(title: title, message: failures.joined(separator: "\n\n"))
                 if !front.isInFront, AppSettings.shared.notifySent {

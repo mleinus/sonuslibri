@@ -68,13 +68,15 @@ package enum HomeServerAPI {
 
     /// Uploads one book to Audiobookshelf (`POST /api/upload`): its files, cover and details in
     /// one form, which the server puts in `layout` (Author, Series, Title) inside the folder.
-    package static func upload(_ files: [URL], cover: Data?, metadata: Data?, layout: [String], to target: ShelfFolder,
-                       address: String, token: String, progress: @escaping @Sendable (Double) -> Void) async throws {
+    /// Since 2.39 the server writes over files it has only when told to (`replacing`).
+    package static func upload(_ files: [URL], names: [String]? = nil, cover: Data?, metadata: Data?, layout: [String], to target: ShelfFolder,
+                       address: String, token: String, replacing: Bool = false, progress: @escaping @Sendable (Double) -> Void) async throws {
         let base = try baseURL(address)
         var fields = [("library", target.libraryID), ("folder", target.folderID), ("title", layout.last ?? "Untitled")]
         if let author = layout.first, layout.count > 1 { fields.append(("author", author)) }
         if layout.count > 2 { fields.append(("series", layout[1])) }
-        var parts = files.map { UploadPart(fileName: $0.lastPathComponent, source: .file($0)) }
+        if replacing { fields.append(("overwrite", "true")) }
+        var parts = zip(files, names ?? files.map(\.lastPathComponent)).map { UploadPart(fileName: $1, source: .file($0)) }
         if let cover { parts.append(UploadPart(fileName: "cover.jpg", source: .data(cover))) }
         if let metadata { parts.append(UploadPart(fileName: "metadata.json", source: .data(metadata))) }
         let boundary = "SonusLibri-\(UUID().uuidString)"
@@ -85,8 +87,60 @@ package enum HomeServerAPI {
         request.httpMethod = "POST"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        let status = try await uploadFile(request, from: body, progress: progress)
-        try checkStatus(status, server: .audiobookshelf)
+        try checkUpload(try await uploadFile(request, from: body, progress: progress), replacing: replacing)
+    }
+
+    /// What is where a book would go on the server: nothing, the book itself, or another
+    /// book's folder around it, inside which Audiobookshelf takes no other.
+    package enum Place: Equatable, Sendable {
+        case free, taken
+        case inside(String)
+
+        /// Why nothing can be sent there as it is; nil when something can.
+        package var problem: String? {
+            switch self {
+            case .free: return nil
+            case .taken: return "it's already there."
+            case .inside(let title):
+                return "it would go inside the folder of \(title.isEmpty ? "another book" : "“\(title)”") there. Move that book's files into a folder of their own on the server first."
+            }
+        }
+    }
+
+    /// Asks Audiobookshelf what is at `layout` in the folder, as its own upload page does. A
+    /// server too old to be asked this way counts as having nothing there.
+    package static func place(of layout: [String], in target: ShelfFolder, address: String, token: String) async throws -> Place {
+        var request = request(try baseURL(address).appendingPathComponent("api/filesystem/pathexists"), method: "POST", server: .audiobookshelf, token: token)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["directory": layout.map(folderName).joined(separator: "/"), "folderPath": target.path])
+        let answer = try await Web.send(request)
+        guard answer.ok, let found = try? json(answer.data), found["exists"] as? Bool == true else { return .free }
+        return (found["libraryItemTitle"] as? String).map(Place.inside) ?? .taken
+    }
+
+    /// A folder's name as Audiobookshelf writes it: no dots or spaces at its end, single spaces.
+    package static func folderName(_ name: String) -> String {
+        var name = name.precomposedStringWithCanonicalMapping
+        while let last = name.last, last == "." || last == " " { name.removeLast() }
+        return name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// Says in words why Audiobookshelf didn't take an upload.
+    package static func checkUpload(_ answer: Web.Answer, replacing: Bool) throws {
+        guard !answer.ok else { return }
+        let said = try? json(answer.data)
+        let place: Place
+        switch (answer.status, said?["code"] as? String) {
+        case (409, "UPLOAD_LIBRARY_ITEM_EXISTS"): place = .inside(said?["libraryItemTitle"] as? String ?? "")
+        case (409, "UPLOAD_DUPLICATE_FILENAME"): throw MessageError(message: "two of its files have the same name.")
+        case (409, _) where replacing: throw MessageError(message: "something there can't be replaced.")
+        case (409, _): place = .taken
+        case (403, "UPLOAD_FOLDER_NOT_WRITABLE"): throw MessageError(message: "the server can't write to this library's folder.")
+        case (403, _) where replacing:
+            throw MessageError(message: "your account isn't allowed to replace books (Settings → Users → your account → Can Update and Can Delete).")
+        default: return try checkStatus(answer.status, server: .audiobookshelf)
+        }
+        if let problem = place.problem { throw MessageError(message: problem) }
     }
 
     /// A file of a form being uploaded: from disk, or made in memory.
@@ -135,19 +189,19 @@ package enum HomeServerAPI {
     }
 
     /// Sends `request` with the body in `file`, telling how much is across (0…1), and returns
-    /// the answer's status. Stopping the task stops the upload.
-    private static func uploadFile(_ request: URLRequest, from file: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> Int {
+    /// the answer. Stopping the task stops the upload.
+    private static func uploadFile(_ request: URLRequest, from file: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> Web.Answer {
         let session = URLSession(configuration: .ephemeral)
         defer { session.finishTasksAndInvalidate() }
         let running = RunningTask()
         return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Int, any Error>) in
-                let task = session.uploadTask(with: request, fromFile: file) { _, response, error in
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Web.Answer, any Error>) in
+                let task = session.uploadTask(with: request, fromFile: file) { data, response, error in
                     running.finish()
                     if let error {
                         continuation.resume(throwing: error)
                     } else {
-                        continuation.resume(returning: (response as? HTTPURLResponse)?.statusCode ?? 0)
+                        continuation.resume(returning: Web.Answer(data: data ?? Data(), status: (response as? HTTPURLResponse)?.statusCode ?? 0))
                     }
                 }
                 running.start(task)

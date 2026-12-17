@@ -82,7 +82,7 @@ export interface PluginWork {
 
 export interface Question {
   id: string
-  kind: 'language' | 'sources'
+  kind: 'language' | 'sources' | 'replace'
   title: string
   message: string
   choices: { id: string; label: string; destructive: boolean }[]

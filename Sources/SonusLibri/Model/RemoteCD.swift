@@ -55,7 +55,8 @@ final class RemoteCD {
         // Pictures show a made-up server, never the person's own.
         let pictured = DocumentRegistry.isForPictures
         address = pictured ? "server:8080" : Platform.settings.string(forKey: Self.addressKey) ?? ""
-        token = pictured ? "made-up" : Platform.secrets.secret(for: Self.tokenService) ?? ""
+        // The self-test draws the window too; it leaves the person's token in the keychain.
+        token = pictured ? "made-up" : DocumentRegistry.leavesServicesAlone ? "" : Platform.secrets.secret(for: Self.tokenService) ?? ""
         chosen = Platform.settings.bool(forKey: Self.chosenKey)
         usesDrive = Platform.settings.object(forKey: Self.usesDriveKey) as? Bool ?? true
         ripHere = Platform.settings.bool(forKey: Self.ripHereKey)

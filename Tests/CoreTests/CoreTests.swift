@@ -1204,6 +1204,24 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
         #expect(defaults.stringArray(forKey: "plugins.on") == [], "switched on but never set up, it isn't switched on")
     }
 
+    /// A book made again lies beside its first file as "Name 2"; on the server it takes that
+    /// file's place, and a name that ends in a number of its own keeps it.
+    @Test func aBookMadeAgainIsSentUnderItsOwnName() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("names-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func sent(_ files: [String], title: String) -> [String] {
+            HomeServerTarget.sentNames(files.map { folder.appendingPathComponent($0) }, title: title)
+        }
+        #expect(sent(["Winter Harbour 2.m4b"], title: "Winter Harbour") == ["Winter Harbour.m4b"], "also when the first file is gone")
+        #expect(sent(["Harbour 2.m4b"], title: "Harbour 2") == ["Harbour 2.m4b"])
+        #expect(sent(["Harbour 2 3.m4b"], title: "Harbour 2") == ["Harbour 2.m4b"])
+        #expect(sent(["Chapter 1.m4b", "Chapter 2.m4b"], title: "Tales") == ["Chapter 1.m4b", "Chapter 2.m4b"])
+        for name in ["Chapter 1.m4b", "Chapter 2.m4b"] { try Data().write(to: folder.appendingPathComponent(name)) }
+        #expect(sent(["Chapter 1 2.m4b", "Chapter 2 2.m4b"], title: "Tales") == ["Chapter 1.m4b", "Chapter 2.m4b"])
+        #expect(sent(["Chapter 2.m4b", "Chapter 2 2.m4b"], title: "Tales") == ["Chapter 2.m4b", "Chapter 2 2.m4b"], "two files never become one")
+    }
+
     @Test func homeServerAnswersAreRead() throws {
         let libraries = Data("""
             {"libraries":[{"id":"lib1","name":"Audiobooks","mediaType":"book","folders":[{"id":"fol1","fullPath":"/audiobooks"},{"id":"fol2","fullPath":"/more"}]},
@@ -1228,6 +1246,20 @@ private func file(_ name: String, _ seconds: Double, rate: Double = 32_000) -> A
         #expect(HomeServerAPI.canUpload(["type": "user", "permissions": ["upload": false]]) == false)
         #expect(HomeServerAPI.canUpload(["type": "admin", "permissions": ["upload": false]]))
         #expect(HomeServerAPI.canUpload(nil))
+
+        // Why an upload wasn't taken, in words (Audiobookshelf 2.39).
+        func refusal(_ status: Int, _ body: String, replacing: Bool = false) -> String? {
+            do { try HomeServerAPI.checkUpload(Web.Answer(data: Data(body.utf8), status: status), replacing: replacing); return nil }
+            catch { return error.localizedDescription }
+        }
+        #expect(refusal(200, "OK") == nil)
+        #expect(refusal(409, #"{"code":"UPLOAD_PATH_EXISTS","error":"File already exists"}"#) == "it's already there.")
+        #expect(refusal(409, #"{"code":"UPLOAD_LIBRARY_ITEM_EXISTS","libraryItemTitle":"Old Tales"}"#)?.contains("the folder of “Old Tales”") == true)
+        #expect(refusal(403, #"{"code":"UPLOAD_FOLDER_NOT_WRITABLE"}"#) == "the server can't write to this library's folder.")
+        #expect(refusal(403, "Forbidden", replacing: true)?.contains("Can Update and Can Delete") == true)
+        #expect(refusal(403, "Forbidden") == "it didn't accept the API token.")
+        #expect(refusal(500, "") == "it answered with error 500.")
+        #expect(HomeServerAPI.folderName("Martin Luther King Jr.") == "Martin Luther King Jr" && HomeServerAPI.folderName("A  B. ") == "A B")
         #expect(try HomeServerAPI.baseURL("http://nas.local:13378/").absoluteString == "http://nas.local:13378")
         #expect(throws: MessageError.self) { try HomeServerAPI.baseURL("nas.local:13378") }
     }

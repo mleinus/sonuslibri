@@ -35,6 +35,11 @@ package enum Web {
         package var data: Data
         package var status: Int
         package var ok: Bool { status == 0 || (200..<300).contains(status) }
+
+        package init(data: Data, status: Int) {
+            self.data = data
+            self.status = status
+        }
     }
 
     /// Asks for `url`; throws only when the service can't be reached. With `retryWhenBusy`, a

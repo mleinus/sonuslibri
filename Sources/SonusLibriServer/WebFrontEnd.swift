@@ -13,7 +13,7 @@ struct Question: Encodable, Identifiable {
     }
 
     var id = UUID()
-    /// "language" or "sources".
+    /// "language", "sources" or "replace".
     var kind: String
     var title: String
     var message: String
@@ -89,6 +89,16 @@ final class WebFrontEnd: FrontEnd {
             return nil
         }
         return chosen
+    }
+
+    func askToReplace(_ titles: [String], on server: String) async -> Bool {
+        let words = LibraryEngine.replaceWords(titles, on: server)
+        let question = Question(kind: "replace", title: words.title, message: words.message,
+                                choices: [Question.Choice(id: "skip", label: words.skip),
+                                          Question.Choice(id: "replace", label: words.replace, destructive: true)], books: [])
+        return await withCheckedContinuation { continuation in
+            ask(question) { choice, _ in continuation.resume(returning: choice == "replace") }
+        }
     }
 
     func askAboutSources(_ books: [Book], originals: [String], in engine: LibraryEngine) {

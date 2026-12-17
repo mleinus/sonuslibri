@@ -94,15 +94,15 @@ package struct HomeServerTarget: OutputTarget {
                 Title, with the cover as cover.jpg and its details as metadata.json (series, readers, \
                 description, genres, language, ISBN). Or it is copied into the library's folder (a \
                 shared folder from the server open on the Mac), and the server asked to scan. The token \
-                is kept in the keychain. Sending again replaces the files of the same name.
+                is kept in the keychain. A book that is already there is replaced only if you say so.
                 """
         case .plex, .jellyfin:
             return """
                 Each audiobook is copied into the folder the server's library reads (a shared folder \
                 from the server open on the Mac) as Author/Title, with the cover as cover.jpg; \(server.name) \
                 reads the rest from the audiobook's tags. With its address and \(server.tokenName), it is \
-                asked to scan afterwards. The key is kept in the keychain. Sending again replaces the \
-                files of the same name.
+                asked to scan afterwards. The key is kept in the keychain. A book that is already there \
+                is replaced only if you say so.
                 """
         }
     }
@@ -170,11 +170,45 @@ package struct HomeServerTarget: OutputTarget {
         try await send(files, book: book, cover: cover) { _ in }
     }
 
-    /// Sends one book's files, telling how far it is (0…1) as it goes.
-    package func send(_ files: [URL], book: Metadata, cover: Data?, progress: @escaping @Sendable (Double) -> Void) async throws {
+    /// What is where this book would go on the server. Throws when the server can't be asked.
+    package func place(of book: Metadata) async throws -> HomeServerAPI.Place {
+        let parts = Self.subfolder(for: book, server: server).components(separatedBy: "/")
+        if uploads, let target = shelfFolder {
+            guard let token = HomeServerToken.read(server) else { return .free }
+            return try await HomeServerAPI.place(of: parts, in: target, address: address, token: token)
+        }
+        let there = try? FileManager.default.contentsOfDirectory(atPath: destination(parts).path)
+        return there?.contains { !$0.hasPrefix(".") } == true ? .taken : .free
+    }
+
+    /// The names the files go by on the server. A file made while an older one of its name was
+    /// still in the folder is called "Name 2" here; sent as that, it would lie beside the older
+    /// one on the server, and the book would play twice.
+    package static func sentNames(_ files: [URL], title: String) -> [String] {
+        let own = files.map(\.lastPathComponent), whole = AudiobookFiles.safeFileName(title)
+        let names = files.map { file in
+            let name = file.deletingPathExtension().lastPathComponent
+            guard let number = name.range(of: " [0-9]+$", options: .regularExpression), name != whole else { return file.lastPathComponent }
+            let plain = String(name[..<number.lowerBound]), plainFile = "\(plain).\(file.pathExtension)"
+            let older = file.deletingLastPathComponent().appendingPathComponent(plainFile)
+            let wasTaken = files.count == 1 && plain == whole || FileManager.default.fileExists(atPath: older.path) && !own.contains(plainFile)
+            return wasTaken ? plainFile : file.lastPathComponent
+        }
+        return Set(names.map { $0.lowercased() }).count == names.count ? names : own
+    }
+
+    /// The book's own folder in the library folder.
+    private func destination(_ parts: [String]) -> URL {
+        parts.reduce(URL(fileURLWithPath: folder, isDirectory: true)) { $0.appendingPathComponent($1, isDirectory: true) }
+    }
+
+    /// Sends one book's files, telling how far it is (0…1) as it goes. A book the server has
+    /// already is written over only when `replacing`.
+    package func send(_ files: [URL], book: Metadata, cover: Data?, replacing: Bool = false, progress: @escaping @Sendable (Double) -> Void) async throws {
         if let missing { throw MessageError(message: "\(name) needs \(missing) first: Settings → Services → \(name).") }
         let metadata = server == .audiobookshelf ? Self.metadataJSON(book) : nil
         let parts = Self.subfolder(for: book, server: server).components(separatedBy: "/")
+        let names = Self.sentNames(files, title: book.title)
         if uploads, let target = shelfFolder {
             guard let token = HomeServerToken.read(server) else {
                 throw MessageError(message: "The \(server.tokenName) couldn't be read from the keychain.")
@@ -187,8 +221,9 @@ package struct HomeServerTarget: OutputTarget {
             } catch {
                 throw MessageError(message: "Nothing was sent: \(name) isn't answering (\(Web.why(error))).")
             }
-            try await HomeServerAPI.upload(files, cover: cover, metadata: metadata, layout: parts, to: target,
-                                           address: address, token: token, progress: progress)
+            if !replacing, let problem = try await place(of: book).problem { throw MessageError(message: problem) }
+            try await HomeServerAPI.upload(files, names: names, cover: cover, metadata: metadata, layout: parts, to: target,
+                                           address: address, token: token, replacing: replacing, progress: progress)
             do {
                 try await HomeServerAPI.scanShelf(address: address, token: token, library: target.libraryID)
             } catch {
@@ -200,8 +235,8 @@ package struct HomeServerTarget: OutputTarget {
         guard FileManager.default.fileExists(atPath: folder, isDirectory: &isFolder), isFolder.boolValue else {
             throw MessageError(message: "The library folder “\(folder)” isn't there. Is the server's shared folder open in the Finder?")
         }
-        let destination = parts.reduce(URL(fileURLWithPath: folder, isDirectory: true)) { $0.appendingPathComponent($1, isDirectory: true) }
-        try Self.copy(files, cover: cover, metadata: metadata, into: destination, progress: progress)
+        if !replacing, let problem = try await place(of: book).problem { throw MessageError(message: problem) }
+        try Self.copy(files, names: names, cover: cover, metadata: metadata, into: destination(parts), progress: progress)
         guard !address.isEmpty, hasToken, let token = HomeServerToken.read(server) else { return }
         do {
             try await HomeServerAPI.scan(server, address: address, token: token, folder: folder)
@@ -356,16 +391,16 @@ package struct HomeServerTarget: OutputTarget {
     /// Copies the files, the cover (as cover.jpg) and the details file into `folder`, each
     /// through a hidden file first, so a copy stopped halfway leaves no broken file under the
     /// real name; a file of the same name is replaced. `progress` hears how far it is (0…1).
-    package static func copy(_ files: [URL], cover: Data?, metadata: Data?, into folder: URL,
+    package static func copy(_ files: [URL], names: [String]? = nil, cover: Data?, metadata: Data?, into folder: URL,
                              progress: ((Double) -> Void)? = nil) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
         let sizes = files.map { ((try? fm.attributesOfItem(atPath: $0.path))?[.size] as? NSNumber)?.int64Value ?? 0 }
         let total = max(1, sizes.reduce(0, +))
         var done: Int64 = 0
-        for (file, size) in zip(files, sizes) {
+        for (i, (file, size)) in zip(files, sizes).enumerated() {
             let before = done
-            try place(folder.appendingPathComponent(file.lastPathComponent)) { temp in
+            try place(folder.appendingPathComponent(names?[i] ?? file.lastPathComponent)) { temp in
                 try copyFile(file, to: temp) { copied in progress?(Double(before + copied) / Double(total)) }
             }
             done += size

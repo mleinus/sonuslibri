@@ -105,6 +105,7 @@ import SonusLibriServer
                 _ = try await client.ask(.post, "/api/send", json: ["books": [id.uuidString], "server": "audiobookshelf"])
                 #expect(await FakePlatform.wait { engine.activity == nil })
                 #expect(front.notes.count == 1, "switched off, sending says nothing: \(front.notes)")
+                #expect(front.replaceQuestions == [["Lähetettävä kirja"], ["Lähetettävä kirja"]], "sent again, it is asked about")
             }
         }
     }
@@ -169,12 +170,25 @@ import SonusLibriServer
 
     /// A stand-in Audiobookshelf the app is set up to upload to, for as long as `work` runs.
     /// It takes the token "oikea" and no other.
-    static func withUploads(token: String = "oikea", _ work: (HomeServerTarget, TinyServer) async throws -> Void) async throws {
+    /// It has the books whose folder is in `has`, and then takes an upload only to write over
+    /// them, as Audiobookshelf does since 2.39.
+    static func withUploads(token: String = "oikea", has: [String] = [], _ work: (HomeServerTarget, TinyServer) async throws -> Void) async throws {
         let shelf = try #require(Plugins.registry.plugin(id: "audiobookshelf") as? HomeServerTarget)
         let there = try TinyServer { request in
             guard request.headers["authorization"] == "Bearer oikea" else { return .init(status: 401, body: Data("{}".utf8)) }
             if request.path == "/api/libraries" {
                 return .init(body: Data(#"{"libraries":[{"id":"kirjat","name":"Kirjat","mediaType":"book","folders":[{"id":"f1","fullPath":"/kirjat"}]}]}"#.utf8))
+            }
+            if request.path == "/api/filesystem/pathexists" {
+                let directory = ((try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any])?["directory"] as? String ?? ""
+                return .init(body: Data(#"{"exists":\#(has.contains(directory))}"#.utf8))
+            }
+            if request.path == "/api/upload" {
+                let form = String(decoding: request.body, as: UTF8.self)
+                let known = has.contains { form.contains(($0 as NSString).lastPathComponent) }
+                if known, !form.contains("name=\"overwrite\"") {
+                    return .init(status: 409, body: Data(#"{"code":"UPLOAD_PATH_EXISTS","error":"File already exists"}"#.utf8))
+                }
             }
             return .init(body: Data("{}".utf8))
         }
@@ -258,6 +272,97 @@ import SonusLibriServer
             engine.services.forgetTokens()
             await engine.services.check(asking: false)
             #expect(engine.services.statuses.first?.standing == .checking, "a token changed in Settings is asked for anew")
+        }
+    }
+
+    @Test func aBookThatDidNotGoIsNotSaidToBeSent() async throws {
+        let (engine, _, _) = FakePlatform.engine()
+        try await Self.withUploads(token: "väärä") { shelf, _ in
+            engine.send(try Self.items(["Winter Harbour"]), to: shelf)
+            #expect(await FakePlatform.wait { engine.activity == nil })
+            #expect(engine.status?.text == "“Winter Harbour” wasn't sent to Audiobookshelf" && engine.alert != nil, "got \(engine.status?.text ?? "")")
+        }
+    }
+
+    /// Titles of the books uploaded, and whether each was to be written over.
+    private static func uploaded(_ there: TinyServer, _ titles: [String]) -> [String: Bool] {
+        var found: [String: Bool] = [:]
+        for request in there.requests where request.path == "/api/upload" {
+            let form = String(decoding: request.body, as: UTF8.self)
+            for title in titles where form.contains(title) { found[title] = form.contains("name=\"overwrite\"") }
+        }
+        return found
+    }
+
+    private static func items(_ titles: [String]) throws -> [LibraryEngine.ServerItem] {
+        try titles.map { title in
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).m4b")
+            try Data("sound".utf8).write(to: file)
+            return LibraryEngine.ServerItem(title: title, files: [file], metadata: Metadata(title: title, author: "Ada Marsh"), cover: nil)
+        }
+    }
+
+    @Test func whatTheServerHasIsAskedAboutOnceAndReplacedOnlyOnAYes() async throws {
+        let titles = ["Winter Harbour", "Quiet Engines", "The Lantern Road"]
+        for yes in [true, false] {
+            let (engine, front, _) = FakePlatform.engine()
+            front.replaces = yes
+            try await Self.withUploads(has: ["Ada Marsh/Winter Harbour", "Ada Marsh/The Lantern Road"]) { shelf, there in
+                engine.send(try Self.items(titles), to: shelf)
+                #expect(await FakePlatform.wait { engine.activity == nil })
+                #expect(front.replaceQuestions == [["Winter Harbour", "The Lantern Road"]], "one question for all of them")
+                #expect(engine.alert == nil, "\(engine.alert?.message ?? "")")
+                let sent = Self.uploaded(there, titles)
+                #expect(sent == (yes ? ["Winter Harbour": true, "Quiet Engines": false, "The Lantern Road": true] : ["Quiet Engines": false]), "got \(sent)")
+                #expect(engine.status?.text == (yes ? "Sent 3 audiobooks to Audiobookshelf"
+                    : "Sent 1 of 3 audiobooks to Audiobookshelf; 2 audiobooks already there were left as they are"), "got \(engine.status?.text ?? "")")
+            }
+        }
+    }
+
+    /// An audiobook made anew goes to the server by itself: what is there is asked about then
+    /// too, and a no leaves the book in the library even when sent books are removed.
+    @Test func aBookMadeAnewAsksBeforeItReplacesTheOneOnTheServer() async throws {
+        try await TestServer.with { client, engine in
+            let front = RecordingFrontEnd()
+            engine.frontEnd = front
+            front.replaces = false
+            let id = try await TestServer.addBook("Uudelleen tehty", to: engine)
+            let author = try #require(engine.data.books.first { $0.id == id }).metadata
+            let folder = HomeServerTarget.subfolder(for: author, server: .audiobookshelf)
+            let after = AppSettings.shared.afterSending
+            defer { AppSettings.shared.afterSending = after }
+            AppSettings.shared.afterSending = .remove
+            try await Self.withUploads(has: [folder]) { shelf, there in
+                Plugins.shared.setOn(shelf, true)
+                _ = try await client.ask(.post, "/api/create", json: ["books": [id.uuidString]])
+                #expect(await FakePlatform.wait { front.replaceQuestions.count == 1 })
+                try await Task.sleep(nanoseconds: 200_000_000)
+                #expect(!there.requests.contains { $0.path == "/api/upload" }, "a no sends nothing")
+                #expect(engine.data.books.contains { $0.id == id }, "what didn't go stays in the library")
+                #expect(engine.alert == nil)
+            }
+        }
+    }
+
+    @Test func thePageIsAskedAndItsAnswerReplaces() async throws {
+        try await TestServer.withServer { client, server in
+            try await Self.withUploads(has: ["Ada Marsh/Winter Harbour"]) { shelf, there in
+                server.engine.send(try Self.items(["Winter Harbour"]), to: shelf)
+                var waiting: [String: Any]?
+                for _ in 0..<200 where waiting == nil {
+                    waiting = (try await client.ask(.get, "/api/state").json["questions"] as? [[String: Any]])?.first
+                    if waiting == nil { try await Task.sleep(nanoseconds: 50_000_000) }
+                }
+                let asked = try #require(waiting)
+                #expect(asked["kind"] as? String == "replace" && asked["title"] as? String == "“Winter Harbour” is already on Audiobookshelf. Replace it?")
+                #expect((asked["choices"] as? [[String: Any]])?.map { $0["id"] as? String } == ["skip", "replace"])
+                #expect(!there.requests.contains { $0.path == "/api/upload" }, "nothing goes before the answer")
+                let answered = try await client.ask(.post, "/api/questions/\(try #require(asked["id"] as? String))", json: ["choice": "replace"])
+                #expect(answered.status == .ok, "\(answered.words)")
+                #expect(await FakePlatform.wait { server.engine.activity == nil })
+                #expect(Self.uploaded(there, ["Winter Harbour"]) == ["Winter Harbour": true])
+            }
         }
     }
 
