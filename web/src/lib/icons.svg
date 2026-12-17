@@ -42,5 +42,6 @@
   <symbol id="gear" viewBox="0 0 18 18"><circle cx="9" cy="9" r="2.3"/><path d="M9 2.5v2M9 13.5v2M2.5 9h2M13.5 9h2M4.4 4.4l1.4 1.4M12.2 12.2l1.4 1.4M13.6 4.4l-1.4 1.4M5.8 12.2l-1.4 1.4"/></symbol>
   <symbol id="bookmark" viewBox="0 0 18 18"><path d="M5.5 3h7v12L9 12l-3.5 3z" fill="currentColor"/></symbol>
   <symbol id="help" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.6"/><path d="M7.05 7.1a2 2 0 1 1 2.75 1.85c-.5.2-.8.62-.8 1.15v.45M9 12.75v.02"/></symbol>
+  <symbol id="update" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5"/><path d="M9 12.2V6M6.4 8.5L9 5.9l2.6 2.6"/></symbol>
   <symbol id="lock" viewBox="0 0 18 18"><rect x="4" y="8" width="10" height="7" rx="1.5"/><path d="M6.2 8V6a2.800 2.800 0 015.600 0v2"/></symbol>
 </svg>

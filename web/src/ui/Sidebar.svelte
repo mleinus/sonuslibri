@@ -5,6 +5,7 @@
   import { page } from '../lib/page.svelte'
   import { route } from '../lib/route.svelte'
   import Icon from './Icon.svelte'
+  import Update from './Update.svelte'
 
   let { element = $bindable() }: { element?: HTMLElement } = $props()
 
@@ -34,14 +35,18 @@
       {/each}
     </ul>
   {/each}
-  <ul class="foot">
-    <li><button aria-current={route.parts[0] === 'queue' ? 'page' : undefined} onclick={() => route.go(route.parts[0] === 'queue' ? '' : 'queue')}><Icon name="list" />Queue<small>{underWay(app.state) || ''}</small></button></li>
-    <li><button aria-current={route.parts[0] === 'check' ? 'page' : undefined} onclick={() => route.go(route.parts[0] === 'check' ? '' : 'check')}><Icon name="done" />Check Library</button></li>
-    <li><button aria-current={settings ? 'page' : undefined} onclick={() => route.go(settings ? '' : 'settings')}><Icon name="gear" />Settings</button></li>
-    {#if app.about?.access === 'password'}<li><button onclick={() => app.signOut()}><Icon name="lock" />Sign Out</button></li>{/if}
-  </ul>
+  <div class="foot">
+    <Update />
+    <ul>
+      <li><button aria-current={route.parts[0] === 'queue' ? 'page' : undefined} onclick={() => route.go(route.parts[0] === 'queue' ? '' : 'queue')}><Icon name="list" />Queue<small>{underWay(app.state) || ''}</small></button></li>
+      <li><button aria-current={route.parts[0] === 'check' ? 'page' : undefined} onclick={() => route.go(route.parts[0] === 'check' ? '' : 'check')}><Icon name="done" />Check Library</button></li>
+      <li><button aria-current={settings ? 'page' : undefined} onclick={() => route.go(settings ? '' : 'settings')}><Icon name="gear" />Settings</button></li>
+      {#if app.about?.access === 'password'}<li><button onclick={() => app.signOut()}><Icon name="lock" />Sign Out</button></li>{/if}
+    </ul>
+  </div>
 </nav>
 
 <style>
-  .foot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+  .foot { margin-top: auto; }
+  .foot ul { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
 </style>

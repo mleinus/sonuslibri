@@ -55,6 +55,10 @@ struct LibraryWindow: View {
             await doc.services.check(asking: false)
             await doc.services.watch()
         }
+        .task {
+            guard !DocumentRegistry.leavesServicesAlone else { return }
+            await doc.updates.watch()
+        }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             LibraryWindow.loadURLs(providers) { urls in doc.addFiles(urls, into: doc.addTarget) }
             return true

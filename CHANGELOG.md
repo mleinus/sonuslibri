@@ -3,6 +3,15 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.10 (31)
+
+### New
+
+- **A notice at the foot of the sidebar says when there is a newer version.** On the Mac, it opens the
+  download page. On the web page, it shows the command that updates Docker, ready to copy. SonusLibri
+  asks GitHub once a day while it is open; turn that off in Settings → General. Versions before this
+  one don't check, so update those by hand.
+
 ## 1.9 (30)
 
 ### Fixes

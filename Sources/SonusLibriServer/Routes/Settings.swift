@@ -182,6 +182,10 @@ extension EngineServer {
                         $0 == .keep ? "Keep the Book Here" : AfterSending.remove.title
                     },
                 ]),
+                SettingsGroup(title: "Updates", settings: [
+                    .toggle("checkForUpdates", "Check for a new version once a day",
+                            "GitHub is asked for the latest version. Nothing about you or your books is sent.", \.checkForUpdates),
+                ]),
             ]),
             ("output", "Output", [
                 SettingsGroup(title: "Folders and file names",

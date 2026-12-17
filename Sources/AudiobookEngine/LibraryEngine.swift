@@ -84,6 +84,8 @@ package final class LibraryEngine {
     @ObservationIgnored package lazy var chapterHearing = ChapterHearing(doc: self)
     /// Whether the services books are sent to are there.
     package let services = ServiceWatch()
+    /// Whether there is a newer version of the program.
+    package let updates = UpdateWatch()
     /// Adding files or making audiobooks; discs being ripped are in `rips`. Either one of these
     /// runs, or one or more rips (one per drive), never both.
     package var activity: Activity? {

@@ -86,6 +86,17 @@ listening, a disc for a rip, a puzzle piece for a plugin. Click them for the det
 On the web page, **Check Library**, **Settings** and **Sign Out** are at the bottom. On the Mac,
 they are **File → Check Library…** and **SonusLibri → Settings…**.
 
+### The update notice
+
+When there is a newer version, **Update Available** shows at the bottom of the sidebar, with the
+version you have and the new one.
+
+- **On the Mac**, click it to open the download page. Replace SonusLibri in Applications with the new one.
+- **On the web page**, click it for the command that updates Docker. Copy it and run it in a terminal on
+  the computer SonusLibri runs on.
+
+To stop checking, turn off **Check for a new version once a day** in [Settings → General](settings.md#general).
+
 ### The To Do lists
 
 A book leaves a list when what it needed is done.

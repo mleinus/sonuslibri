@@ -19,6 +19,10 @@ import SonusLibriServer
             #expect(book["chapters"] as? Int == 2 && book["seconds"] as? Double == 1200 && book["created"] as? String == "notCreated")
             #expect(state.json["revision"] as? Int != nil && state.json["activity"] is NSNull)
             #expect(state.json["canUndo"] as? Bool == true, "adding can be undone")
+            #expect(state.json["update"] is NSNull, "nothing newer is known")
+            engine.updates.picture(NewerVersion(version: "99.0 (9999)", page: URL(string: "https://github.com/mleinus/sonuslibri/releases")!))
+            let update = try await client.ask(.get, "/api/state").json["update"] as? [String: Any]
+            #expect(update?["version"] as? String == "99.0 (9999)" && update?["page"] as? String == "https://github.com/mleinus/sonuslibri/releases")
             let queue = try #require(state.json["queue"] as? [String: Any])
             #expect(queue["paused"] as? Bool == false && (queue["creating"] as? [String])?.isEmpty == true)
         }

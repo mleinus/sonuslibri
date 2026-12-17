@@ -22,6 +22,7 @@ On the web page, settings that name programs, folders or servers are locked unti
 | **What it was made from** | What happens to a book's audio [after the audiobook is made](making-audiobooks.md#after-an-audiobook-is-made) |
 | **Send new audiobooks to a server** (Mac) | The same switches as in [Services](#services) |
 | **Once it is sent** (Mac) or **Once it is sent to a server** (web page) | Keeps the book (at first), or removes the book and its files once every server has it |
+| **Check for a new version once a day** | Shows [a notice in the sidebar](library.md#the-update-notice) when there is one. Nothing about you or your books is sent. On at first |
 
 ## Output
 

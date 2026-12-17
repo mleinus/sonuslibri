@@ -19,7 +19,7 @@ import CataloguePlugins
         #expect(s.fillFromFileTags && s.detectBookDetails && s.listenAfterPauses && s.checkHeardNames && s.prepareAddedBooks)
         #expect(s.perChapterPartNames == .chapterName)
         #expect(s.discReader == "" && s.largestPicture == 1500 && s.cdRipFolder == "")
-        #expect(s.ejectAfterCD && !s.cdLossless && s.continueDiscs && s.notifyAfterCD && s.notifyCreated && s.listenWhileRipping)
+        #expect(s.ejectAfterCD && !s.cdLossless && s.continueDiscs && s.notifyAfterCD && s.notifyCreated && s.listenWhileRipping && s.checkForUpdates)
         #expect(s.sourceCleanup == .ask && s.afterSending == .keep && s.ripMode == .audiobook && !s.musicLossless)
         #expect(s.preferredSources.isEmpty)
         #expect(s.searchCatalogues == registry.plugins((any BookInfoProvider).self).map(\.catalogue.rawValue))

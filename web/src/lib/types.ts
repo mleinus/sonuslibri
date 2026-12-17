@@ -105,6 +105,8 @@ export interface StateView {
   discs: DiscsView
   finding: FindingView | null
   services: ServiceStatus[]
+  /// A newer version of the program, when there is one.
+  update: { version: string; page: string } | null
 }
 
 /// How a service set up in Settings is doing, as its icon shows it.
