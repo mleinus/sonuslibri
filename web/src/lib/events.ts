@@ -7,7 +7,7 @@ export interface Known {
 }
 
 /// The slices of the state that come as events of their own, each whole.
-const slices = ['library', 'activity', 'rips', 'plugins', 'queue', 'status', 'alert', 'questions', 'discs', 'finding', 'services'] as const
+const slices = ['library', 'activity', 'rips', 'plugins', 'queue', 'status', 'alert', 'questions', 'discs', 'finding', 'services', 'update'] as const
 
 /// Takes one event from `/api/events` into what the page knows. Returns false for an event
 /// that changes nothing here (a sound, a notice, one older than what is known).

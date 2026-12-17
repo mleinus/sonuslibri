@@ -297,12 +297,49 @@ struct LibrarySidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let newer = doc.updates.newer { UpdateNotice(newer: newer) }
+        }
     }
 
     private func row(_ filter: LibraryFilter) -> some View {
         Label(filter.title, systemImage: filter.symbol)
             .badge(doc.books(in: filter).count)
             .tag(Item.books(filter))
+    }
+}
+
+/// The foot of the sidebar while there is a newer version: which one, and its page on a click.
+struct UpdateNotice: View {
+    let newer: NewerVersion
+    @Environment(\.openURL) private var openURL
+    @ViewState private var hovered = false
+
+    var body: some View {
+        Button { openURL(newer.page) } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.up.circle").imageScale(.large).foregroundStyle(.linkText)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Update Available").foregroundStyle(.linkText)
+                    Text(verbatim: "\(AppVersion.shown) → \(newer.version)")
+                        .font(.detail)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondaryText)
+                }
+                .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(.quaternary.opacity(hovered ? 1 : 0), in: .rect(cornerRadius: 6))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .padding(10)
+        .help("SonusLibri \(newer.version) is available. Opens its page, with what is new and the download")
+        .accessibilityLabel("Update available: version \(newer.version). You have \(AppVersion.shown)")
+        .accessibilityHint("Opens its download page")
     }
 }
 

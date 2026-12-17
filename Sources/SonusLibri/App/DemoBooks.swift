@@ -49,6 +49,10 @@ enum DemoBooks {
             RemoteCD.shared.picture(ServiceStatus(id: "sonuslibri", name: "SonusLibri Server", standing: .up, words: "Connected", lastSeen: Date()))
             doc.services.picture([ServiceStatus(id: "audiobookshelf", name: "Audiobookshelf", standing: .trouble, words: "Not answering", detail: "It refused the connection")])
         }
+        // `--demo-books update`: the notice that there is a newer version.
+        if mode == "update" {
+            doc.updates.picture(NewerVersion(version: "2.2 (43)", page: URL(string: "https://github.com/mleinus/sonuslibri/releases")!))
+        }
         func chapters(_ prefix: String, _ count: Int, minutes: Double) -> [Chapter] {
             (1...count).map { n in
                 let name = "\(prefix) \(n)"

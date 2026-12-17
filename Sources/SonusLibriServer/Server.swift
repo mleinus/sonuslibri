@@ -212,7 +212,7 @@ package func runServer(engine: LibraryEngine, options: ServerOptions) async thro
     // Services are stopped last one first: the work is wound up and the pages let go before
     // the HTTP server is asked to stop, which waits for every answer still being sent.
     let group = ServiceGroup(configuration: .init(
-        services: [application, WindingUp(server: server), LettingGo(engine: engine), Watching(server: server), LookingAtMacs(server: server)],
+        services: [application, WindingUp(server: server), LettingGo(engine: engine), Watching(server: server), LookingForUpdates(server: server), LookingAtMacs(server: server)],
         gracefulShutdownSignals: [.sigterm, .sigint],
         logger: application.logger))
     do {
@@ -250,6 +250,17 @@ private struct Watching: Service {
     func run() async throws {
         await cancelWhenGracefulShutdown {
             await server.engine.services.watch { @MainActor in server.events.pages > 0 && server.access.whyLocked == nil }
+        }
+    }
+}
+
+/// Asks once a day whether there is a newer version, while a page is open to show it.
+private struct LookingForUpdates: Service {
+    let server: EngineServer
+
+    func run() async throws {
+        await cancelWhenGracefulShutdown {
+            await server.engine.updates.watch { @MainActor in server.events.pages > 0 }
         }
     }
 }

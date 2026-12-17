@@ -49,8 +49,9 @@ the catalogues' pictures itself. Building the page needs Node.js and these packa
 
 ## Services it asks
 
-There is no account, analytics or update check. SonusLibri contacts a service only when a feature
-needs it. The catalogues and databases are [plugins](addons.md) you can switch off.
+There is no account and no analytics. SonusLibri contacts a service only when a feature needs it. The
+catalogues and databases are [plugins](addons.md) you can switch off, and so is the
+[check for a new version](settings.md#general).
 
 | Service | Asked when | What is sent |
 |---|---|---|
@@ -65,6 +66,7 @@ needs it. The catalogues and databases are [plugins](addons.md) you can switch o
 | **Finna** (finna.fi) | Fetch Metadata, Choose Cover, a disc's CD set | The search words |
 | **Suomalainen Kirjakauppa** | Fetch Metadata, Choose Cover, a disc's CD set | The search words |
 | **Hugging Face** (huggingface.co) | You download a Whisper model (Settings → AI Models on the Mac, Tools on the web page) | The model's name |
+| **GitHub** (github.com) | When SonusLibri opens, then once a day, for the latest version | Nothing about you or your books |
 | Your **Audiobookshelf** | A book is sent there | The audiobook, its cover and details |
 | Your **Speech Server** (Docker, if you set one up) | Chapters are found by listening | The sound of the book, to that server only |
 

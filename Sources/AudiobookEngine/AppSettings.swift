@@ -172,6 +172,8 @@ package final class AppSettings {
     }
     /// Rip music CDs as Apple Lossless.
     package var musicLossless: Bool { didSet { defaults.set(musicLossless, forKey: "musicLossless") } }
+    /// Ask GitHub once a day whether there is a newer version (`UpdateWatch`).
+    package var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") } }
     /// macOS answered that notifications are off for the app (System Settings → Notifications),
     /// so Settings can say why none arrive. Asked again at each start.
     package var notificationsDenied = false
@@ -232,6 +234,7 @@ package final class AppSettings {
         sourceCleanup = SourceCleanup(rawValue: defaults.string(forKey: "sourceCleanup") ?? "") ?? .ask
         afterSending = AfterSending(rawValue: defaults.string(forKey: "afterSending") ?? "") ?? .keep
         listenWhileRipping = defaults.object(forKey: "listenWhileRipping") as? Bool ?? true
+        checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
         // Discs are only ripped as audiobooks for now (owner, December 2026): a saved choice of
         // music is read as audiobook. Music comes back by reading "ripMode" here again.
         ripMode = .audiobook

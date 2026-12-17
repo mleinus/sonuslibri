@@ -457,6 +457,16 @@ struct SettingsView: View {
                     }
                 }
                 PluginSwitches(section: .general, title: "Features")
+                Section {
+                    Toggle("Check for a new version once a day", isOn: $s.checkForUpdates)
+                } header: {
+                    Text("Updates")
+                } footer: {
+                    Text("GitHub is asked for the latest version. Nothing about you or your books is sent.")
+                        .font(.caption)
+                        .foregroundStyle(.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .formStyle(.grouped)
             .toggleStyle(GreenSwitchStyle())

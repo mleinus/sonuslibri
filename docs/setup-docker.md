@@ -200,13 +200,23 @@ or to get [browser notifications](guide/settings.md#notifications), which need `
 
 ## Updating
 
-On Unraid, choose **Docker → Check for Updates**, then **apply update**. With Docker, run:
+The page says when there is a newer version, at the bottom of the sidebar.
+
+On Unraid, choose **Docker → Check for Updates**, then **apply update**.
+
+With Docker Compose, run this in the folder of your `docker-compose.yml`:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+With Docker alone, run:
 
 ```bash
 docker pull ghcr.io/mleinus/sonuslibri:edge
 ```
 
-Then remove the old container and start it again with the same command, or `docker compose up -d`.
+Then remove the old container and start it again with the same command.
 
 Your settings, library and models stay in their folders. A disc that was being ripped goes on
 where it stopped.
