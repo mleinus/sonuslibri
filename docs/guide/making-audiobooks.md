@@ -181,7 +181,11 @@ supported.
   web page, use **Send to Audiobookshelf** in the book's **Audiobook** section.
 
 Audiobookshelf gets each book as `Author/Series/Book 2 - Title` with a cover and details, and is asked to
-scan. Sending a book again replaces its files.
+scan.
+
+**If the server already has the book**, SonusLibri asks before it replaces it. Replacing writes over the files
+of the same name there, also the cover and details, and can't be undone. Files with other names stay, so if
+you have changed how the book is split into files, delete it on the server first.
 
 **Once it is sent** in [Settings → General](settings.md#general) can remove the book when every server has
 it. A book that didn't arrive always stays.

@@ -3,6 +3,18 @@
 What changed in SonusLibri, newest first. A version reads like 1.1 (3): a fix raises only
 the build in brackets, a small feature the second number, a big change the first.
 
+## 1.10 (32)
+
+### Fixes
+
+- **Sending a book that Audiobookshelf already has asks before it replaces it.** Audiobookshelf 2.39
+  refuses to write over a book, so sending one again ended in "error 409". Now you choose: replace it, or
+  leave the one that is there. Several books are asked about at once. Books copied into the server's
+  folder are asked about too; before, they were replaced without a word.
+- A book made again and sent again takes the place of the one on the server. Its file could end up beside
+  the old one, so the book played twice.
+- When Audiobookshelf doesn't take a book, the message says why instead of giving a number.
+
 ## 1.10 (31)
 
 ### New

@@ -16,6 +16,8 @@ package protocol FrontEnd: AnyObject {
     func askLanguage(of books: [Book], in engine: LibraryEngine) async -> String?
     /// Asks what becomes of the files made books were made from, and does what is answered.
     func askAboutSources(_ books: [Book], originals: [String], in engine: LibraryEngine)
+    /// Asks whether audiobooks the server has already are to be replaced there (`replaceWords`).
+    func askToReplace(_ titles: [String], on server: String) async -> Bool
     /// Asks where audiobooks are to be written, when Settings says to ask each time.
     func chooseOutputFolder() -> URL?
 }
@@ -29,5 +31,6 @@ package final class QuietFrontEnd: FrontEnd {
     package func notify(title: String, body: String) {}
     package func askLanguage(of books: [Book], in engine: LibraryEngine) async -> String? { nil }
     package func askAboutSources(_ books: [Book], originals: [String], in engine: LibraryEngine) {}
+    package func askToReplace(_ titles: [String], on server: String) async -> Bool { false }
     package func chooseOutputFolder() -> URL? { nil }
 }

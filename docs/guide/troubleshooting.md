@@ -233,6 +233,10 @@ A book that didn't arrive stays in the library. The message gives the reason:
 | "Nothing was sent: *server* isn't answering (…)." | Check that the server is running and that its address is right. SonusLibri asks before it uploads |
 | "Nothing was sent to *server*: it didn't accept the *token*." | Make a new token in the server |
 | "your account isn't allowed to upload (Settings → Users → your account → Can Upload)" | Allow it in Audiobookshelf |
+| "your account isn't allowed to replace books (Settings → Users → your account → Can Update and Can Delete)" | Allow both in Audiobookshelf, or delete the book there and send it again |
+| "it's already there." | Delete the book in Audiobookshelf, with its files, and send it again |
+| "it would go inside the folder of “*book*” there…" | Audiobookshelf takes the author's folder for one book, because audio files lie loose in it. Move them into a folder of their own on the server and scan |
+| "the server can't write to this library's folder." | Give Audiobookshelf the right to write there, on the server |
 | "Connected, but Audiobookshelf has no book library" | Make a book library in Audiobookshelf |
 | "The audiobook was uploaded, but Audiobookshelf couldn't be asked to scan: …" | The book is there. Start the scan in Audiobookshelf |
 | "The library folder “*folder*” isn't there…" (Mac) | Open the shared folder in the Finder |

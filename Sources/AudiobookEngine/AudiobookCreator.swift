@@ -586,27 +586,49 @@ package enum AudiobookCreator {
         }
         // A home server switched on before its settings were filled in is passed over.
         let targets = Plugins.registry.enabled((any OutputTarget).self).filter { ($0 as? HomeServerTarget)?.isReady != false }
-        var arrived: [Metadata] = []
-        for group in groups {
-            let format = group[0].format
-            var servers = 0, failed = false
-            for target in targets where target.formats.contains(format) {
-                do {
-                    let (files, book, cover) = (group.map(\.url), group[0].book, group[0].cover)
-                    try await doc.atWork(target) { try await target.deliver(files, format: format, book: book, cover: cover) }
-                    if target is HomeServerTarget { servers += 1 }
-                } catch is CancellationError {
-                    if target is HomeServerTarget { failed = true }
+        // How many home servers each book reached, and the books that missed one.
+        var reached = groups.map { _ in 0 }
+        var missed: Set<Int> = []
+        func hand(_ i: Int, to target: any OutputTarget, replacing: Bool = false) async {
+            let (files, format, book, cover) = (groups[i].map(\.url), groups[i][0].format, groups[i][0].book, groups[i][0].cover)
+            let server = target as? HomeServerTarget
+            do {
+                try await doc.atWork(target) {
+                    if let server {
+                        try await server.send(files, book: book, cover: cover, replacing: replacing) { _ in }
+                    } else {
+                        try await target.deliver(files, format: format, book: book, cover: cover)
+                    }
+                }
+                if server != nil { reached[i] += 1 }
+            } catch {
+                if server != nil { missed.insert(i) }
+                if error is CancellationError {
                     doc.status = StatusNote(text: "\(target.name) stopped")
-                } catch {
-                    if target is HomeServerTarget { failed = true }
-                    doc.alert = WindowAlert(title: "\(target.name) didn't get “\(group[0].book.title)”",
-                                             message: error.localizedDescription)
+                } else {
+                    doc.alert = WindowAlert(title: "\(target.name) didn't get “\(book.title)”", message: error.localizedDescription)
                 }
             }
-            if servers > 0, !failed { arrived.append(group[0].book) }
         }
-        return arrived
+        // Nobody may be there to answer, so what a server has already is asked about last, at once.
+        var there: [(server: HomeServerTarget, books: [Int])] = []
+        for (i, group) in groups.enumerated() {
+            for target in targets where target.formats.contains(group[0].format) {
+                if let server = target as? HomeServerTarget, (try? await server.place(of: group[0].book)) == .taken {
+                    if let known = there.firstIndex(where: { $0.server.id == server.id }) { there[known].books.append(i) } else { there.append((server, [i])) }
+                } else {
+                    await hand(i, to: target)
+                }
+            }
+        }
+        for (server, books) in there {
+            if await doc.front.askToReplace(books.map { groups[$0][0].book.title }, on: server.name) {
+                for i in books { await hand(i, to: server, replacing: true) }
+            } else {
+                missed.formUnion(books)
+            }
+        }
+        return groups.indices.filter { reached[$0] > 0 && !missed.contains($0) }.map { groups[$0][0].book }
     }
 
     // MARK: Pictures

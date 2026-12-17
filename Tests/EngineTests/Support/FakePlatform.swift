@@ -162,6 +162,10 @@ final class RecordingFrontEnd: FrontEnd {
     var isInFront: Bool { false }
     func play(sound name: String) { sounds.append(name) }
     func notify(title: String, body: String) { notes.append(title) }
+    /// What it was asked to replace on a server, and what it answers.
+    var replaceQuestions: [[String]] = []
+    var replaces = true
+    func askToReplace(_ titles: [String], on server: String) async -> Bool { replaceQuestions.append(titles); return replaces }
     var languageQuestions = 0
     func askLanguage(of books: [Book], in engine: LibraryEngine) async -> String? { languageQuestions += 1; return nil }
     func askAboutSources(_ books: [Book], originals: [String], in engine: LibraryEngine) {}
